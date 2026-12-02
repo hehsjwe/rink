@@ -2,7 +2,7 @@
 
 > 상태: 세계관 **STRATA + Seeker Light CONFIRMED** (2026-12-02). 목록 자체는 **PROPOSED**이며 세부 형태·재질은 STEP 2 검증 후 갱신한다. 사이트 언어 English, 사운드 포함(Category F) CONFIRMED.
 > Category B 모델은 **Higgsfield 3D 생성을 우선 검토**(`MODEL_EVALUATION_PLAN.md`)하고, 품질 부족 시 Blender·절차적·외부 에셋으로 대체한다.
-> 비용 표기: `cr` = Higgsfield 크레딧(B안 기준), `$0` = 무료/CC0.
+> 비용 표기: `cr` = Higgsfield 크레딧, `$0` = 무료/CC0. ⚠️ 2026-12-02 예산 개정(400cr)으로 이 표의 크레딧 수치는 참고용이다. **현행 제작 방식·비용은 `ASSET_SOURCING_MATRIX.md`와 `ASSET_BUDGET_PLAN.md`를 따른다** (예: 3D는 형상 우선 7–12cr, 대체 이미지·프리비즈는 0cr).
 > 원칙: **고품질이 필요한 영역에 임시 모델을 쓰는 경우 반드시 `PLACEHOLDER`로 표시하며, 최종본이라 주장하지 않는다.**
 
 열 약어: **D/M** = 데스크톱/모바일 활용 · **난** = 난이도(1–5) · **P** = 우선순위(P0 필수 → P2 선택) · **사용자** = 사용자 제공/결정 필요 여부

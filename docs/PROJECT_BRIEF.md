@@ -1,7 +1,7 @@
 # PROJECT BRIEF
 
 > 프로젝트 코드명: **rink** (저장소명 기준) · 세계관: **STRATA** (+ Seeker Light)
-> 문서 기준일: 2026-12-02 · 현재 단계: **STEP 1 승인 완료 / STEP 2 작업 프롬프트 대기** (에셋 생성·웹사이트 구현 미시작)
+> 문서 기준일: 2026-12-02 · 현재 단계: **STEP 1 승인 완료 · 예산 400cr로 개정 / STEP 2-A 작업 지시 대기** (유료 생성·웹사이트 구현 미시작)
 
 ## 1. 목적
 고퀄리티 3D 웹 기술과 디자인 구현을 **연습**하기 위한 독창적 시네마틱 인터랙티브 3D 웹 경험. 실제 기업·제품 홍보가 아니며, 단순한 3D 기술 데모가 아닌 **시네마틱 경험** 자체가 목표다.
@@ -10,7 +10,7 @@
 | 항목 | 내용 |
 |---|---|
 | Purpose | 고퀄리티 3D 웹 기술 및 디자인 구현 연습 |
-| Reference | QUAI NETWORK 레퍼런스 영상 — 원리만 참고, 복제 금지, **원본·프레임은 내부 분석용만(저장소·배포본 제외)** |
+| Reference | QUAI NETWORK 레퍼런스 영상 — 원리만 참고, 복제 금지, **원본·프레임은 내부 분석용만(저장소·배포본 제외), 최종 웹사이트 에셋으로 사용 금지** |
 | World | **A. STRATA** 기본 + B. HADAL CHOIR의 **마우스 기반 조명 인터랙션** 결합 |
 | Experience Core | 거대한 수직 지하 공간, 압도적 구조물, 지층에 저장된 기록, 신비로운 에너지, 어두운 공간 |
 | Interaction | Scroll = 깊숙이 하강 · Mouse = 구조물에 빛이 반응 · Click = 카메라 접근 + 세부 탐색 |
@@ -21,16 +21,21 @@
 | Sound | **포함** — 깊이 환경음, 구조물 저주파 진동음, 오브젝트 활성화음, 장면 전환음 / 사용자 입력 이후 활성화 / 음소거 기능 |
 | Dev Environment | Claude Code |
 | AI Asset Tool | Higgsfield (Plus 플랜, 이미지·영상·3D·오디오 생성 카탈로그 확인) |
-| Asset Budget | **약 850 크레딧 = 잠정 상한 후보** (전체 사용 승인 아님) |
-| Asset Workflow | Phase A 콘셉트 → B 아트 디렉션 확정 → C 3D 생성 테스트 → D 품질 검증 → E 추가 에셋. **Phase마다 대상·모델·수량·예상 크레딧 사전 보고 후 승인** |
+| Asset Budget | **STEP 2–5 전체 최대 400 크레딧 하드 리밋** (다 쓸 필요 없음, 850 계획 폐기). 초기 배분 A 30 / B 70 / C 120 / D 0 / E 140 / Reserve 40 |
+| Asset Workflow | Phase A 콘셉트 → B 스타일 기준·키프레임 → C 3D 생성 테스트 → D 품질 검증(무료 도구) → E 추가 핵심 에셋. **모든 유료 생성 전 목적·모델·수량·예상 크레딧·누적 사용량·남은 예산 보고 후 승인.** Phase 초과·Reserve 사용도 승인 필요. 현재 유료 생성 미승인 |
+| Cost Strategy | 크레딧 절감은 품질이 아닌 제작 방식으로 — Higgsfield는 핵심 에셋에만, 반복 구조물은 절차적, 복잡한 3D는 소량 생성 후 Blender 수정·재활용 |
+| 3D Environment | **CPU 헤드리스 Blender = 기본 제작·수정 환경 (승인)**. 유료 GPU 대여 미승인 |
+| STEP 2 Structure | 2-A World-Building & Art Direction → 2-B Concept Image & Keyframe → 2-C Storyboard, Camera & Motion → 2-D Core 3D Asset Generation & Validation (하위 단계별 승인) |
 | Higgsfield 3D | 적극 검토, 품질 충분 시 적극 활용, 부족 시 대안 제안 |
 | Workflow | 5단계 분할, 단계별 사용자 승인 후 진행 |
 
 ## 3. 제안 상태 (PROPOSED — 승인 대기)
 | 항목 | 내용 | 문서 |
 |---|---|---|
-| Blender 환경 | 컨테이너 CPU 헤드리스 Blender 주력(실측 동작 확인) + Higgsfield 3D + 필요 시 GPU 임대/사용자 PC | `BLENDER_ENVIRONMENT.md` |
-| Phase별 크레딧 배분 | A 45 / B 135 / C 150 / D 60 / E 460 | `ASSET_BUDGET_PLAN.md` |
+| Phase 재배분 | A 30 / B 55 / C 120 / D 0 / E 140 / Reserve 55 (예상 사용 약 180–300) | `ASSET_BUDGET_PLAN.md` |
+| 에셋 제작 방식 분류 | 절차적·Blender·CC0·Higgsfield | `ASSET_SOURCING_MATRIX.md` |
+| 레퍼런스 잔존 이슈 | 저장소 비공개 전환 → GitHub 지원 요청 | `REFERENCE_CONTENT_STATUS.md` |
+| STEP 2-A 계획 | 세계 규칙·공간·챕터·아트 디렉션 + Phase A 12+4장 | `STEP_2A_PLAN.md` |
 
 ## 4. 제작 단계
 | STEP | 내용 | 상태 |
@@ -50,7 +55,11 @@
 ## 6. 문서 지도
 | 문서 | 내용 |
 |---|---|
-| `STEP_01_FINALIZATION.md` | **STEP 1 확정 보고 — 먼저 읽을 것** |
+| `STEP_2A_PLAN.md` | **다음 작업: STEP 2-A 계획 + 첫 콘셉트 이미지 견적** |
+| `ASSET_BUDGET_PLAN.md` | **400cr 예산 계획 (현행)** |
+| `ASSET_SOURCING_MATRIX.md` | 에셋별 제작 방식(절차적/Blender/CC0/Higgsfield) |
+| `REFERENCE_CONTENT_STATUS.md` | 레퍼런스 노출 점검·해결 방법 |
+| `STEP_01_FINALIZATION.md` | STEP 1 확정 보고 (예산 항목은 400cr 계획으로 대체됨) |
 | `STEP_01_REPORT.md` | STEP 1 분석 요약 보고 |
 | `DESIGN_BIBLE.md` | 원칙·결정 기록·미확인 문제 (기준 문서) |
 | `REFERENCE_ANALYSIS.md` | 레퍼런스 장면 분해·품질 해체 |
@@ -63,7 +72,6 @@
 | `ASSET_PRODUCTION_PLAN.md` | 에셋 목록(A–F) |
 | `HIGGSFIELD_PIPELINE.md` | 기능 확인 결과·일관성 파이프라인 |
 | `MODEL_EVALUATION_PLAN.md` | Higgsfield 3D 모델 테스트 계획 |
-| `ASSET_BUDGET_PLAN.md` | 제작안 비교 + Phase A–E 배분 |
 | `PERFORMANCE_STRATEGY.md` | 품질 프로파일·예산 |
 | `QUALITY_CRITERIA.md` | 검증 프레임워크 |
 | `RISK_REGISTER.md` | 위험 요소 |

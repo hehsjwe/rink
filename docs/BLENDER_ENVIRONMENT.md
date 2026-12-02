@@ -1,6 +1,7 @@
 # BLENDER ENVIRONMENT — 대안 비교와 추천
 
-> 작성 2026-12-02 · 상태: 추천안 **PROPOSED**, 최종 선택 **PENDING (사용자 승인)**
+> 작성 2026-12-02 · 상태: **CPU 기반 헤드리스 Blender = 기본 3D 에셋 제작·수정 환경으로 승인 (CONFIRMED, 2026-12-02)** · **유료 GPU 대여는 현재 미승인 (CONFIRMED)**
+> 승인 범위: Procedural Modeling · Geometry Optimization · UV Mapping · PBR Material Setup · Lightmap Baking · Texture Baking · GLB Export · Asset Validation
 > 원칙: 이 문서는 시각적 품질을 낮추는 방향으로 결정하지 않는다. 모든 대안은 "베이크 조명 품질을 유지하는 방법"으로 비교한다.
 
 ## 1. 확인된 사실 (2026-12-02 실측·조회)
@@ -80,3 +81,30 @@ CC0/외부 모델 ─────┘          • 하이→로우 노멀 베이�
 | GLB 최적화·Meshopt·KTX2 변환 | gltf-transform 등 CLI (KTX2 인코더 설치 가능 여부는 STEP 3에서 확인) |
 | 재질 | CC0 PBR + 트라이플래너 셰이더 |
 | UI·사운드 | DOM, Web Audio |
+
+## 5. 승인 이후 운영 계획 (2026-12-02)
+
+### 5.1 작업 범위별 스크립트 계획 (`art/blender/scripts/`, STEP 2-D부터 작성)
+| 작업 | 스크립트(예정) | 검증 출력 |
+|---|---|---|
+| Procedural Modeling | `build_*.py` (챔버, 디테일 키트, 파라메트릭 계단 등) | 미리보기 렌더 PNG, 삼각형 수 |
+| Geometry Optimization | `optimize_mesh.py` (데시메이트·리메시·병합·노멀 정리) | 전/후 삼각형 수, 실루엣 비교 렌더 |
+| UV Mapping | `unwrap.py` (UV1 텍스처용, UV2 라이트맵용) | UV 겹침률·공간 활용률 리포트 |
+| PBR Material Setup | `apply_materials.py` (공용 재질 라이브러리 적용) | 재질 할당 리포트 |
+| Lightmap Baking | `bake_lightmap.py` (드래프트 → 최종 2단계) | 베이크 시간·메모리 로그, EXR/PNG |
+| Texture Baking | `bake_maps.py` (노멀·AO·곡률, 하이→로우) | 맵 미리보기 |
+| GLB Export | `export_glb.py` (+ gltf-transform 압축은 Node 측) | 파일 크기 |
+| Asset Validation | `validate_asset.py` (비다양체·퇴화면·스케일·UV2 유무) + glTF Validator | JSON 리포트 |
+
+### 5.2 단계별 성능 측정 (벤치마크 일반화 금지)
+기존 수치(1.5만 삼각형)는 **테스트 씬 한정**이다. 실제 장면은 아래 단계로 늘려가며 매 단계 **처리 시간(wall-clock)과 최대 메모리(RSS)**를 기록한다(`/usr/bin/time -v`).
+
+| 단계 | 대상 | 측정 항목 | 통과 후 다음 단계 |
+|---|---|---|---|
+| S1 | 단일 소품 (AI 메시 정리 1개) | 정리·UV·베이크 시간, 메모리 | 결과 품질 확인 |
+| S2 | 챔버 1개 블록아웃 (예상 5–15만 삼각형) | 라이트맵 512² 드래프트 | 노이즈·이음새 확인 |
+| S3 | 챔버 1개 디테일 | 1K → 2K 라이트맵, 샘플 수별 시간 | 품질/시간 곡선 작성 |
+| S4 | 챕터 전체 (챔버 + 벽 구간 + 소품) | 전체 베이크, 메모리 피크 | 15GB RAM 대비 여유 확인 |
+| S5 | 전 챕터 배치 실행 | 총 소요 시간 | 운영 계획 확정 |
+
+중단 기준(보고 후 사용자 결정): 단일 베이크가 30분 초과, 메모리 피크 12GB 초과, 또는 품질 목표 미달. 이 경우 대안(베이크 분할, 해상도 조정, 디노이즈 비중 확대, 베이크 대상 축소)을 품질 차이와 함께 보고한다. **GPU 대여는 대안 목록에 포함하되 승인 없이 사용하지 않는다.**

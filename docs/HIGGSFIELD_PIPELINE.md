@@ -56,6 +56,8 @@
 | AI 3D | Tripo H3.1 · detailed · PBR | **18** |
 | AI 3D | Meshy 7 · textured · PBR | **38** |
 
+**재견적 (2026-12-02, 400cr 계획용):** GPT Image 2.6 low 1K 0.75 / high 1K 1.25 / high 2K 2 (batch 4 = 8, 할인 없음) / xhigh 2K 3.5 · Seedream 5.5 2K 1.5 · FLUX 3 1K 2 · Nano Banana Pro 1K 2 · **3D 형상 전용: Hunyuan3D Geometry 7, Tripo H3.1 detailed geometry(텍스처 없음) 12** · Tripo H3.1 standard PBR 9 · Tripo H3.1 Multiview detailed PBR 18 · Hunyuan3D PBR+face_count 19 · Meshy 7 텍스처 없음 25 · Tripo P2 standard PBR 34. 전체 단가표: `ASSET_BUDGET_PLAN.md §2`.
+
 **주의:** ① 참조 이미지·길이·해상도가 바뀌면 실제 비용이 달라질 수 있다. ② 크레딧↔원화/달러 환산율은 이 환경에서 조회하지 않았다(PENDING). ③ 업스케일 비용 미확인.
 
 ## 2. AI Asset Production Plan — 활용 가능성 평가
@@ -124,17 +126,20 @@
 |---|---|---|
 | A | 대표 콘셉트 이미지 제작·검증 (STRATA + Seeker Light) | 생성 전: 대상·모델·수량·견적 보고 → 승인 / 생성 후: 결과 선택 |
 | B | 세계관·아트 디렉션 확정 (Style Anchor·팔레트·재질·키프레임·멀티뷰) | 동일 + DESIGN_BIBLE 확정 기록 |
-| C | 핵심 3D 모델 생성 테스트 | 동일 + 생성기 비교 결과 보고 |
+| C | 핵심 3D 모델 생성 테스트 (STEP 2-D) | 동일 + 생성기 비교 결과 보고 |
 | D | 모델 품질 검증 (`MODEL_EVALUATION_PLAN.md`, 대부분 크레딧 0) | 판정 보고 → 채택/대안 결정 |
 | E | 필요한 추가 에셋 | 항목별 견적 보고 → 승인 |
 
-- 예산 상한 후보: 850cr (`ASSET_BUDGET_PLAN.md`). 매 Phase 보고에 **누적 사용량 / 상한 대비 비율**을 포함한다.
+- **예산: STEP 2–5 전체 최대 400cr 하드 리밋** (850cr 계획 폐기, 2026-12-02). Phase 상한(초기 기준): A 30 / B 70(제안 55) / C 120 / D 0 / E 140 / Reserve 40(제안 55).
+- **모든 유료 생성 전** 목적·모델·수량·예상 크레딧·누적 사용량·남은 프로젝트 예산 보고 → 승인. Phase 상한 초과·Reserve 사용도 승인 필요. 보고 양식: `ASSET_BUDGET_PLAN.md §6`.
+- 현재 유료 이미지·3D 생성은 **미승인**.
 - 견적은 실제 생성 직전에 다시 받는다(참조 이미지 첨부 시 단가가 달라질 수 있음).
 
 ## 5. Higgsfield 3D 파이프라인 (CONFIRMED 방침: 적극 검토)
 ```
-Phase B 멀티뷰 시트(배경 제거, 균일 조명, 정면·측면·후면)
-   → Phase C 생성 (Tripo H3.1 / Hunyuan3D v3 / Meshy 7 비교, PBR 켬, 스케일 자동)
+Phase C0 멀티뷰 시트(2×2 그리드 1장 → 로컬 분할, 배경 제거, 균일 조명)
+   → Phase C1 생성기 비교: Hunyuan3D Geometry(7) / Tripo H3.1 detailed geometry(12) / Tripo H3.1 Multiview detailed PBR(18)
+   → 승자 설정으로 나머지 히어로 소품 (형상 우선 — 재질은 프로젝트 공용 PBR로 입힘)
    → Phase D 검증 (MODEL_EVALUATION_PLAN 10개 항목)
    → 판정: 채택 / 정리 후 채택(컨테이너 Blender 스크립트) / 레퍼런스만 / 불채택(대안)
    → 공통 후처리: UV2 생성 → 라이트맵 베이크 → Meshopt + KTX2 → three.js 검증 페이지
@@ -142,3 +147,10 @@ Phase B 멀티뷰 시트(배경 제거, 균일 조명, 정면·측면·후면)
 - AI 3D가 특히 유리할 것으로 예상: 유기적 석재 조형물, 파손된 장비 등 **형태가 복잡하고 대칭성이 낮은 중경 소품**.
 - 절차적 생성이 유리할 것으로 예상: 지층 벽, 계단·난간, CODEX 석판 등 **반복·정밀 구조물**(인스턴싱 효율이 핵심).
 - 위 예상은 Phase C 결과로 검증한다.
+
+## 6. 400cr 예산에서의 사용 범위 (CONFIRMED 원칙, 2026-12-02)
+- Higgsfield 사용처: ① 콘셉트·스타일 기준·키프레임 이미지 ② 복잡·비정형 히어로 소품 3–5종의 **형상** ③ (선택) 환경음 베드.
+- 사용하지 않는 곳: 반복·단순 구조물(절차적), 카메라 동선 테스트(three.js/Blender), 대체 경험 이미지(실제 씬 렌더), 영상 전반, 4K 이미지.
+- 탐색 = 1K medium, 확정 = 2K high. xhigh(3.5cr)는 사용자가 요청할 때만.
+- 재생성 규칙: 결과 분석(무엇이·왜 실패했는지, 프롬프트/참조/모델 중 무엇을 바꿀지) 기록 후에만 요청.
+- 분류 전체: `ASSET_SOURCING_MATRIX.md`.

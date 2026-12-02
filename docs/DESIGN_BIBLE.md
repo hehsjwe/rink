@@ -2,7 +2,7 @@
 
 > 프로젝트의 **단일 기준 문서**. 모든 디자인·기술 결정은 여기에 기록되고, 다른 문서와 충돌하면 이 문서가 우선한다.
 > 상태 표기: **CONFIRMED** (사용자 확정) · **PROPOSED** (전문가 제안, 미승인) · **PENDING** (결정/확인 필요)
-> 최종 갱신: 2026-12-02 (STEP 1 Final Decisions 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
+> 최종 갱신: 2026-12-02 (STEP 1 Final Approval & Asset Budget Revision 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
 
 ---
 
@@ -24,7 +24,8 @@
 | P12 | 장식용 인터랙션 금지. 호버·클릭·조명 반응은 세계 안에서 의미를 가진다 | CONFIRMED |
 | P13 | 임시 모델은 `PLACEHOLDER`로 표시하며 최종이라 주장하지 않는다 | CONFIRMED |
 | P14 | 측정·확인하지 않은 성능·기능·품질을 보고하지 않는다 | CONFIRMED |
-| P15 | Higgsfield 크레딧은 **Phase별 사전 보고(대상·모델·수량·예상 크레딧) → 사용자 승인 후에만** 사용. 일괄 사용 금지 | CONFIRMED |
+| P15 | Higgsfield 크레딧은 **모든 유료 생성 전 사전 보고(목적·모델·수량·예상 크레딧·누적 사용량·남은 프로젝트 예산) → 사용자 승인 후에만** 사용. Phase 예산 초과·Reserve 사용도 승인 필요. 일괄 사용 금지 | CONFIRMED |
+| P18 | **크레딧 절감은 품질이 아니라 제작 방식으로** — Higgsfield는 시각적 영향력이 큰 핵심 에셋에만, 반복·단순 구조물은 절차적, 복잡한 3D는 소량 생성 후 Blender 수정·재활용, 1K 탐색 후 확정만 2K, 카메라 테스트는 three.js/Blender, 분석 없는 재생성 금지 | CONFIRMED |
 | P16 | **시각적 품질을 낮추는 결정은 임의로 하지 않는다.** 품질-성능/비용 충돌은 원인·대안·품질 차이를 보고하고 사용자가 결정 | CONFIRMED |
 | P17 | 사용 권한이 확인되지 않은 제3자 레퍼런스(영상·프레임)는 **내부 분석용으로만** 보관하고 저장소·배포본에 포함하지 않는다 | CONFIRMED |
 
@@ -82,15 +83,21 @@
 | 그래픽 API | WebGL2 (WebGPU는 이후 실험) | PROPOSED |
 | 톤매핑 | AgX vs ACES | PENDING (STEP 3 프레임 비교) |
 | 압축 | Meshopt + KTX2 | PROPOSED |
-| **Blender 환경** | 주: 컨테이너 CPU 헤드리스 Blender(실측 동작 확인) / 보조: Higgsfield 3D 생성 / 확장: Blender Studio GPU 단기 임대 또는 사용자 PC (`BLENDER_ENVIRONMENT.md`) | **PROPOSED — 사용자 승인 대기** |
+| **Blender 환경** | **CPU 기반 헤드리스 Blender = 기본 3D 에셋 제작·수정 환경** (절차적 모델링·지오메트리 최적화·UV·PBR 재질·라이트맵/텍스처 베이크·GLB 익스포트·에셋 검증) | **CONFIRMED** |
+| 벤치마크 해석 | 1.5만 삼각형 테스트 결과를 실제 장면에 일반화하지 않는다. 복잡한 장면은 단계별 테스트로 처리 시간·메모리 측정 | **CONFIRMED** |
+| 유료 GPU 대여 (Blender Studio) | **현재 미승인** | **CONFIRMED** |
 | 검증 해상도 | 1440×900, 390×844 | PROPOSED |
 
 ### 3.6 에셋·예산
 | 항목 | 값 | 상태 |
 |---|---|---|
-| 전체 에셋 예산 | **약 850 크레딧 = 잠정 상한 후보** (사용 승인 아님) | **CONFIRMED (상한 후보로서)** |
-| 집행 방식 | Phase A(콘셉트) → B(아트 디렉션 확정) → C(3D 생성 테스트) → D(품질 검증) → E(추가 에셋), **Phase마다 사전 보고·승인** | **CONFIRMED** |
-| Phase별 배분 | `ASSET_BUDGET_PLAN.md §Phase 배분` | PROPOSED |
+| 전체 에셋 예산 | **최대 400 크레딧 하드 리밋 (STEP 2–5 전체)**. 다 쓸 필요 없음. 이전 850 계획 폐기 | **CONFIRMED** |
+| 사용자 초기 배분 | A 30 / B 70 / C 120 / D 0(무료 도구) / E 140 / Reserve 40 | **CONFIRMED (초기 기준)** |
+| 제안 재배분 | A 30 / **B 55** / C 120 / D 0 / E 140 / **Reserve 55** — 예상 사용 약 180–300 (`ASSET_BUDGET_PLAN.md §4`) | PROPOSED |
+| 현재 유료 생성 승인 | 이미지·3D 모두 **미승인** | **CONFIRMED** |
+| 집행 방식 | Phase A → B → C → D → E, 모든 유료 생성 전 사전 보고·승인 | **CONFIRMED** |
+| 에셋 제작 방식 분류 | `ASSET_SOURCING_MATRIX.md` (절차적·Blender·CC0·Higgsfield) | PROPOSED |
+| 3D 생성 전략 | 형상(geometry) 우선 생성 + 공용 PBR 재질 (`MODEL_EVALUATION_PLAN.md`) | PROPOSED |
 | Higgsfield 3D | 적극 검토. 품질 충분 시 적극 활용, 부족 시 대안 제안 (`MODEL_EVALUATION_PLAN.md`) | **CONFIRMED (방침)** |
 | 외부 유료 에셋 | 기본 0원 | PROPOSED |
 
@@ -98,7 +105,20 @@
 | 항목 | 값 | 상태 |
 |---|---|---|
 | 레퍼런스 영상·추출 프레임 | 내부 분석용만. 저장소 `/private/`(gitignore), 배포본 미포함 | **CONFIRMED** |
-| 저장소 상태 (2026-12-02 확인) | 저장소 `hehsjwe/rink`는 **공개(public)**. 첫 커밋에 포함됐던 프레임 시트 4장을 **커밋 이력에서 제거하고 강제 푸시 완료**. 단, 이전 커밋 객체는 GitHub에서 SHA로 직접 접근 시 아직 조회됨(GitHub 내부 정리 전까지) | 조치 완료 / 잔여 이슈 PENDING |
+| 저장소 상태 (2026-12-02 재확인) | 저장소 `hehsjwe/rink`는 **공개(public)**. 브랜치 이력에서는 프레임 시트 제거 완료. **그러나 이전 커밋 `9858899`의 이미지 4장은 API와 raw URL(HTTP 200)로 여전히 공개 접근 가능** | 잔여 이슈 — 해결 방법 사용자 결정 대기 |
+| 우선 검토안 | 저장소 **비공개 전환** → 이후 필요 시 GitHub 지원팀에 이전 커밋 객체·캐시 삭제 요청 (`REFERENCE_CONTENT_STATUS.md`) | PROPOSED |
+| 되돌리기 어려운 작업 | 저장소 삭제·추가 이력 강제 변경은 사용자 승인 없이 수행하지 않음 | **CONFIRMED** |
+| 최종 웹사이트 | 제3자 레퍼런스 콘텐츠를 실제 에셋으로 사용하지 않음 | **CONFIRMED** |
+
+### 3.8 STEP 2 진행 구조
+| 하위 단계 | 내용 | 크레딧 Phase | 상태 |
+|---|---|---|---|
+| 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`) | A | **CONFIRMED (구조)** / 계획 PROPOSED |
+| 2-B | Concept Image & Keyframe Production | B | CONFIRMED (구조) |
+| 2-C | Storyboard, Camera Choreography & Motion Design (three.js/Blender로 카메라 테스트, 0cr) | — | CONFIRMED (구조) |
+| 2-D | Core 3D Asset Generation & Validation | C + D | CONFIRMED (구조) |
+
+각 하위 단계는 결과 검토·승인 후 다음 단계로. Phase E·Reserve는 STEP 2–5 전체에서 필요 시 승인 사용.
 
 ## 4. 디자인 토큰 (STEP 2에서 채움)
 ```css
@@ -124,11 +144,14 @@
 | U8 | Mirelo SFX 모델의 일반 사용 가능 여부("Game pipeline only" 표기) | 사운드 제작 전 |
 | U9 | KTX2 인코더(toktx/basisu) 컨테이너 설치 가능 여부 | STEP 3 |
 | U10 | 볼류메트릭 라이트 샤프트 + 실시간 Seeker Light 동시 사용 시 모바일 성능 | STEP 3 실측 |
-| U11 | 공개 저장소에 남은 이전 커밋 객체의 완전 삭제(GitHub 지원 요청 또는 저장소 재생성 필요) | 사용자 결정 |
+| U11 | 이전 커밋 이미지가 raw URL로 공개 접근 가능 — 비공개 전환 / GitHub 지원 요청 / 저장소 재생성 중 선택 | 사용자 결정 |
 | U12 | 컨테이너 세션마다 Blender 재설치 자동화(환경 설정 스크립트) | 사용자 승인 시 |
+| U13 | 복잡한 실제 장면(챔버·전체 갱도)의 Blender CPU 처리 시간·메모리 | STEP 2-D / STEP 3 단계별 측정 |
+| U14 | 형상 전용 3D 생성 결과에 공용 재질을 입혔을 때의 품질 | STEP 2-D |
 
 ## 6. Change Log
 | 날짜 | 변경 | 근거 |
 |---|---|---|
 | 2026-12-02 | 문서 생성, STEP 1 결정 사항 기록 | STEP 1 |
+| 2026-12-02 | **예산 850 → 400cr 하드 리밋**, Phase 초기 배분, 품질 우선 비용 최적화 원칙(P18), CPU Blender 기본 환경 승인, GPU 대여 미승인, STEP 2를 2-A~2-D로 분리, 레퍼런스 잔존 이슈 재확인 | 사용자 STEP 01 Final Approval & Asset Budget Revision |
 | 2026-12-02 | 세계관 STRATA + Seeker Light 확정, 850cr 잠정 상한 + Phase A–E 승인 절차, 영어 기본 언어, 사운드 포함, 레퍼런스 내부 전용 정책, Blender 환경 추천안 추가 | 사용자 STEP 01 Final Decisions |

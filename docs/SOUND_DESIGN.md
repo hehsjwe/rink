@@ -45,7 +45,7 @@
 | Higgsfield 경유 Epidemic Sound 효과음 카탈로그 | 검색 동작 확인(예: "Ambience, Underground, Cave, Deep, Wind" 120초 등) | 미확인 | **웹사이트 임베드 사용 가능 여부 PENDING** |
 | CC0 라이브러리(예: Freesound CC0 필터) | 미조사 | 0 | CC0 개별 확인 |
 
-**사운드 예산(PROPOSED, Phase E에 포함):** 환경음 베드 4개(챕터별) × 60초 × 8.72cr × 재생성 2 ≈ 70cr + 효과음 12종 × 0.75cr × 재생성 2 ≈ 18cr → **약 90cr**. 드론·Seeker·UI는 절차적 합성으로 0cr.
+**사운드 예산(PROPOSED, 400cr 계획 Phase E 내):** 환경음 베드 4개 × 60초 × 8.72cr ≈ **35cr**(재생성은 Reserve 승인) + 효과음은 Mirelo 사용 가능 시 ≈ 10cr, 불가 시 CC0·라이브러리·절차적 레이어링으로 0cr → **0–45cr**. 드론·Seeker·UI는 절차적 합성으로 0cr. 환경음도 CC0로 품질이 충분하면 0cr.
 
 ## 6. 검증 기준
 - 첫 사용자 입력 전 오디오 재생 0건(자동 테스트로 확인).
