@@ -1,0 +1,10 @@
+# Internal-only material: third-party reference footage and extracted frames.
+# Usage rights are not confirmed — never commit or deploy these.
+/private/
+*.mp4
+*.mov
+
+# Tooling
+node_modules/
+dist/
+.DS_Store
