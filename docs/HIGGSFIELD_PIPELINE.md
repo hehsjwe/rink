@@ -30,7 +30,9 @@
 | Image-to-3D (GLB) | ✅ 카탈로그 확인 (요청 항목 외 추가 발견) | Meshy 7, Tripo H3.1(단일/멀티뷰), Hunyuan3D v3, SAM 3 3D | PBR 맵 옵션 존재. 실제 메시 품질 미검증 |
 | Text-to-3D | ✅ 카탈로그 확인 | Meshy 6, Hunyuan 3D v3.1, Tripo | |
 | Outpaint | ✅ 카탈로그 확인 | FLUX.2 Pro Outpaint | 21:9 원경 파노라마 확장에 유용 |
-| Blender/3D 씬 빌더 | ❓ 도구 존재만 확인 | `scene_builder_3d_*` 도구군(Blender Studio로 보임) | **기능·비용·익스포트 가능 여부 미조사 (PENDING)** — STEP 2에서 확인 |
+| 3D Jutsu (호스팅 Blender 씬) | ✅ 문서 확인 (2026-12-02 추가 조사) | `scene_builder_3d_*` — Blender 5.2 헤드리스, bpy 스크립트, **구축·편집·렌더 무료**, 작업당 약 5분, GLB/.blend 반출, PNG/JPEG/MP4 아티팩트 | **카탈로그 에셋만 임포트 가능 → 생성 메시를 들여와 정리하는 용도로는 불가.** 실사용 미검증 |
+| Blender Studio (GPU 임대) | ✅ 가격 조회 | L40S 71cr/h, RTX PRO 6000 98cr/h, H100 120cr/h 등 | 초당 과금, 임대하지 않음 |
+| 오디오 생성 | ✅ 카탈로그·견적 (추가 조사) | ElevenLabs Music v2.5(60초 ≈ 8.72cr), Mirelo SFX(3초 ≈ 0.75cr, "Game pipeline only" 표기), Epidemic Sound 효과음 검색 | `SOUND_DESIGN.md` |
 
 ### 1.3 견적 결과 (무료 estimate, 참조 이미지 없이 산출)
 | 용도 | 모델 · 설정 | 크레딧/건 |
@@ -116,3 +118,27 @@
 3. `count`(변형 수)는 탐색 단계에서만 2–4, 확정 단계에서는 1.
 4. 각 배치 전에 견적(estimate) → 사용자 승인 → 생성.
 5. 결과 기록: 모델·프롬프트·시드·참조 ID·비용을 `art/concepts/LOG.md`에 남겨 재생성 시 재현.
+
+## 4. Phase 운영 (CONFIRMED 절차, 2026-12-02)
+| Phase | 내용 | 승인 게이트 |
+|---|---|---|
+| A | 대표 콘셉트 이미지 제작·검증 (STRATA + Seeker Light) | 생성 전: 대상·모델·수량·견적 보고 → 승인 / 생성 후: 결과 선택 |
+| B | 세계관·아트 디렉션 확정 (Style Anchor·팔레트·재질·키프레임·멀티뷰) | 동일 + DESIGN_BIBLE 확정 기록 |
+| C | 핵심 3D 모델 생성 테스트 | 동일 + 생성기 비교 결과 보고 |
+| D | 모델 품질 검증 (`MODEL_EVALUATION_PLAN.md`, 대부분 크레딧 0) | 판정 보고 → 채택/대안 결정 |
+| E | 필요한 추가 에셋 | 항목별 견적 보고 → 승인 |
+
+- 예산 상한 후보: 850cr (`ASSET_BUDGET_PLAN.md`). 매 Phase 보고에 **누적 사용량 / 상한 대비 비율**을 포함한다.
+- 견적은 실제 생성 직전에 다시 받는다(참조 이미지 첨부 시 단가가 달라질 수 있음).
+
+## 5. Higgsfield 3D 파이프라인 (CONFIRMED 방침: 적극 검토)
+```
+Phase B 멀티뷰 시트(배경 제거, 균일 조명, 정면·측면·후면)
+   → Phase C 생성 (Tripo H3.1 / Hunyuan3D v3 / Meshy 7 비교, PBR 켬, 스케일 자동)
+   → Phase D 검증 (MODEL_EVALUATION_PLAN 10개 항목)
+   → 판정: 채택 / 정리 후 채택(컨테이너 Blender 스크립트) / 레퍼런스만 / 불채택(대안)
+   → 공통 후처리: UV2 생성 → 라이트맵 베이크 → Meshopt + KTX2 → three.js 검증 페이지
+```
+- AI 3D가 특히 유리할 것으로 예상: 유기적 석재 조형물, 파손된 장비 등 **형태가 복잡하고 대칭성이 낮은 중경 소품**.
+- 절차적 생성이 유리할 것으로 예상: 지층 벽, 계단·난간, CODEX 석판 등 **반복·정밀 구조물**(인스턴싱 효율이 핵심).
+- 위 예상은 Phase C 결과로 검증한다.

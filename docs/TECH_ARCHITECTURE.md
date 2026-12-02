@@ -1,6 +1,7 @@
 # TECH ARCHITECTURE
 
-> 상태: 전체 **PROPOSED**. 개발 환경 Claude Code는 **CONFIRMED**. 실제 코드는 STEP 3부터 작성.
+> 상태: 설계 방향 **승인됨**(2026-12-02), 세부는 **PROPOSED**. 개발 환경 Claude Code는 **CONFIRMED**. 실제 코드는 STEP 3부터 작성.
+> 2026-12-02 추가: Audio System(사운드 포함 CONFIRMED), Seeker Light 모듈, Blender 스크립트 파이프라인(`BLENDER_ENVIRONMENT.md`).
 
 ## 1. 기술 스택 평가
 
@@ -18,7 +19,8 @@
 | **GLSL / Custom Shaders** | ✅ 채택 | 지층·발광·라이트 샤프트·입자·전환 | 품질 차별화의 핵심. `onBeforeCompile` 또는 CustomShaderMaterial로 PBR 확장 |
 | **postprocessing (pmndrs)** + @react-three/postprocessing | ✅ 채택 | 후처리 | 효과 병합(EffectPass)으로 패스 수 최소화. N8AO 포함 |
 | **zustand** | ✅ 채택(추가 제안) | 전역 UI/상태 스토어 | 프레임 루프에서 `getState()`로 리렌더 없이 읽기 가능 |
-| **Blender** | ✅ 채택 | 핵심 모델·라이트맵/AO 베이크·glTF 익스포트 | 실시간에서 불가능한 GI 품질 확보. **사용자 PC 또는 Higgsfield의 Blender 환경 필요 (PENDING)** |
+| **Blender** | ✅ 채택 | 핵심 모델·AI 메시 정리·라이트맵/AO 베이크·glTF 익스포트 | 실시간에서 불가능한 GI 품질 확보. **이 컨테이너에서 CPU 헤드리스 Blender 5.3 실행·베이크 실측 확인** — 추천안은 `BLENDER_ENVIRONMENT.md` (PROPOSED) |
+| **Web Audio API** (+ three.js AudioListener/PositionalAudio) | ✅ 채택 | 환경음·드론 합성·효과음 | 추가 라이브러리 없이 필터·잔향·위치화·절차적 합성 가능. Howler/Tone.js는 필요 시에만 |
 | **gltf-transform CLI** | ✅ 채택(추가 제안) | Meshopt/Draco 압축, KTX2 변환, 정리 | 빌드 파이프라인 자동화 |
 | **Higgsfield MCP** | ✅ 채택 | 콘셉트·키비주얼·원경·대체 이미지·AI 3D 초안 | `HIGGSFIELD_PIPELINE.md` |
 | **Playwright** | ✅ 채택 | 시각 회귀·대표 프레임 캡처·성능 측정 | 이 환경에 Chromium + Playwright 설치되어 있음(확인됨) |
@@ -43,6 +45,8 @@
 | **Material & Shader System** (`engine/materials/`) | 공유 재질 레지스트리, 셰이더 청크, 유니폼(시간·포인터·p) 일괄 업데이트 | — |
 | **Asset Loader** (`engine/assets/`) | 매니페스트 기반 단계적 로딩, KTX2/Meshopt 디코더 설정, 캐시, dispose | — |
 | **Postprocessing Pipeline** (`engine/post/`) | 효과 체인을 품질 프로파일별로 구성 | — |
+| **Seeker Light** (`engine/lighting/SeekerLight`) | 포인터 레이 → 프록시 충돌점 → 스프링 추종 SpotLight, Record Reveal 셰이더 유니폼(빛 위치·방향·원뿔) 공급, 상태별 강도 | 카메라 제어 |
+| **Audio System** (`engine/audio/`) | 사용자 입력 후 컨텍스트 생성, 음소거, p 기반 환경음 크로스페이드, 드론 합성, FSM 이벤트 → 효과음 | 시각 상태 변경 |
 | **HTML / DOM UI** (`ui/`) | 챕터 텍스트, 내비, 포커스 패널, 로딩, 대체 경험 | 3D 계산 |
 | **Responsive Quality Controller** (`engine/quality/`) | 프로파일 선택, 런타임 FPS 감시 → 단계 하향/상향(히스테리시스) | — |
 | **Error Handling** (`app/errors/`) | WebGL 미지원/컨텍스트 손실/로딩 실패 → 대체 경험 전환 | — |
@@ -53,9 +57,12 @@
 ```
 rink/
 ├─ docs/                         # 설계 문서 (현재 단계)
+├─ private/                      # ⛔ gitignore — 제3자 레퍼런스 등 내부 전용 (커밋·배포 금지)
 ├─ art/                          # 소스 아트 (git LFS 검토 — PENDING)
-│  ├─ concepts/                  # Higgsfield 출력 (승인본만)
-│  ├─ blender/                   # .blend 원본
+│  ├─ concepts/                  # Higgsfield 출력 (승인본만, 이용 조건 확인 후)
+│  ├─ blender/
+│  │  ├─ scripts/                # 헤드리스 Blender 파이프라인 (모델링·정리·UV2·베이크·익스포트)
+│  │  └─ *.blend                 # 원본(용량 정책 PENDING)
 │  └─ textures-src/
 ├─ public/
 │  └─ assets/
@@ -63,6 +70,7 @@ rink/
 │     ├─ textures/               # *.ktx2
 │     ├─ lightmaps/
 │     ├─ fallback/               # 정지 대체 이미지 (avif/webp)
+│     ├─ audio/                  # *.webm(Opus) + *.m4a(AAC)
 │     └─ manifest.json           # 챕터별 에셋 목록·우선순위
 ├─ src/
 │  ├─ app/                       # 부팅, 기능 감지, 에러 바운더리, 라우팅
@@ -75,7 +83,8 @@ rink/
 │  │  ├─ picking/ Picker.ts
 │  │  ├─ state/   InteractionFSM.ts, store.ts (zustand)
 │  │  ├─ timeline/ timeline.ts, remap.ts, data/chapters.json
-│  │  ├─ lighting/
+│  │  ├─ lighting/ SeekerLight.ts, chapterRig.ts
+│  │  ├─ audio/   AudioEngine.ts, AmbienceMixer.ts, DroneSynth.ts, SfxPlayer.ts
 │  │  ├─ materials/ registry.ts, chunks/*.glsl
 │  │  ├─ post/
 │  │  ├─ assets/  loader.ts, manifest.ts, dispose.ts
@@ -104,7 +113,9 @@ rink/
 2. State      InteractionFSM.tick()
 3. Timeline   sample(p) → camera base pose, chapter params
 4. Camera     CameraRig.compose(base, focus, pointer) → spring → camera
-5. World      오브젝트 업데이트 (유니폼: time, p, pointerWorld)
+5. Light      SeekerLight.update(pointer ray, state) → 유니폼(seekerPos/Dir/Cone)
+5b. World     오브젝트 업데이트 (유니폼: time, p, seeker*)
+5c. Audio     AudioSystem.update(p, state, seeker hits)  ※ 사용자 입력 후에만 활성
 6. Quality    monitor.sample(dt)
 7. Render     composer.render()
 8. DOM        (React) 챕터 텍스트는 p 구독(throttled) 또는 CSS 변수로 직접 쓰기
