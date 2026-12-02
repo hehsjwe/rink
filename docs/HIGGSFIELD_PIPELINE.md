@@ -96,7 +96,7 @@
 [7] 모션 프리비즈(선택)       start/end 키프레임 → 480p 드래프트로만 검증
 ```
 
-### 3.1 고정 프롬프트 블록 (예시 — STRATA, PROPOSED)
+### 3.1 고정 프롬프트 블록 (STEP 1 초안 — **현행은 `HIGGSFIELD_CONCEPT_PROMPTS.md` Master v1 / Avoidance v1**)
 ```
 [WORLD] a colossal vertical shaft cut through layered stone strata, brutalist precision,
         thin seams of light between rock layers, abandoned archive civilization

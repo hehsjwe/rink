@@ -1,7 +1,7 @@
 # PROJECT BRIEF
 
 > 프로젝트 코드명: **rink** (저장소명 기준) · 세계관: **STRATA** (+ Seeker Light)
-> 문서 기준일: 2026-12-02 · 현재 단계: **STEP 1 승인 완료 · 예산 400cr로 개정 / STEP 2-A 작업 지시 대기** (유료 생성·웹사이트 구현 미시작)
+> 문서 기준일: 2026-12-02 · 현재 단계: **STEP 2-A 설계 완료 / 사용자 검토 및 STEP 2-B 생성 승인 대기** (유료 생성·웹사이트 구현 미시작, 크레딧 사용 0/400)
 
 ## 1. 목적
 고퀄리티 3D 웹 기술과 디자인 구현을 **연습**하기 위한 독창적 시네마틱 인터랙티브 3D 웹 경험. 실제 기업·제품 홍보가 아니며, 단순한 3D 기술 데모가 아닌 **시네마틱 경험** 자체가 목표다.
@@ -11,6 +11,7 @@
 |---|---|
 | Purpose | 고퀄리티 3D 웹 기술 및 디자인 구현 연습 |
 | Reference | QUAI NETWORK 레퍼런스 영상 — 원리만 참고, 복제 금지, **원본·프레임은 내부 분석용만(저장소·배포본 제외), 최종 웹사이트 에셋으로 사용 금지** |
+| Repository | 개발 단계 **비공개 관리** 방향 승인(전환은 소유자 직접 — 세션에서 설정 변경 불가). 저장소 삭제·강제 푸시·이력 변경 미승인 |
 | World | **A. STRATA** 기본 + B. HADAL CHOIR의 **마우스 기반 조명 인터랙션** 결합 |
 | Experience Core | 거대한 수직 지하 공간, 압도적 구조물, 지층에 저장된 기록, 신비로운 에너지, 어두운 공간 |
 | Interaction | Scroll = 깊숙이 하강 · Mouse = 구조물에 빛이 반응 · Click = 카메라 접근 + 세부 탐색 |
@@ -21,7 +22,7 @@
 | Sound | **포함** — 깊이 환경음, 구조물 저주파 진동음, 오브젝트 활성화음, 장면 전환음 / 사용자 입력 이후 활성화 / 음소거 기능 |
 | Dev Environment | Claude Code |
 | AI Asset Tool | Higgsfield (Plus 플랜, 이미지·영상·3D·오디오 생성 카탈로그 확인) |
-| Asset Budget | **STEP 2–5 전체 최대 400 크레딧 하드 리밋** (다 쓸 필요 없음, 850 계획 폐기). 초기 배분 A 30 / B 70 / C 120 / D 0 / E 140 / Reserve 40 |
+| Asset Budget | **STEP 2–5 전체 최대 400 크레딧 하드 리밋** (다 쓸 필요 없음). **확정 배분 A 30 / B 55 / C 120 / D 0 / E 140 / Reserve 55** — 배분 승인일 뿐, 모든 유료 생성은 개별 승인 |
 | Asset Workflow | Phase A 콘셉트 → B 스타일 기준·키프레임 → C 3D 생성 테스트 → D 품질 검증(무료 도구) → E 추가 핵심 에셋. **모든 유료 생성 전 목적·모델·수량·예상 크레딧·누적 사용량·남은 예산 보고 후 승인.** Phase 초과·Reserve 사용도 승인 필요. 현재 유료 생성 미승인 |
 | Cost Strategy | 크레딧 절감은 품질이 아닌 제작 방식으로 — Higgsfield는 핵심 에셋에만, 반복 구조물은 절차적, 복잡한 3D는 소량 생성 후 Blender 수정·재활용 |
 | 3D Environment | **CPU 헤드리스 Blender = 기본 제작·수정 환경 (승인)**. 유료 GPU 대여 미승인 |
@@ -32,7 +33,6 @@
 ## 3. 제안 상태 (PROPOSED — 승인 대기)
 | 항목 | 내용 | 문서 |
 |---|---|---|
-| Phase 재배분 | A 30 / B 55 / C 120 / D 0 / E 140 / Reserve 55 (예상 사용 약 180–300) | `ASSET_BUDGET_PLAN.md` |
 | 에셋 제작 방식 분류 | 절차적·Blender·CC0·Higgsfield | `ASSET_SOURCING_MATRIX.md` |
 | 레퍼런스 잔존 이슈 | 저장소 비공개 전환 → GitHub 지원 요청 | `REFERENCE_CONTENT_STATUS.md` |
 | STEP 2-A 계획 | 세계 규칙·공간·챕터·아트 디렉션 + Phase A 12+4장 | `STEP_2A_PLAN.md` |
@@ -55,7 +55,17 @@
 ## 6. 문서 지도
 | 문서 | 내용 |
 |---|---|
-| `STEP_2A_PLAN.md` | **다음 작업: STEP 2-A 계획 + 첫 콘셉트 이미지 견적** |
+| `STEP_2A_REPORT.md` | **STEP 2-A 결과 보고 — 먼저 읽을 것** |
+| `WORLD_BUILDING.md` | 세계 규칙·역사·Seeker의 의미·경험 이야기 |
+| `SPATIAL_DESIGN.md` | Bore 구조·스케일 체계·지층별 건축·구도 |
+| `CODEX_CONCEPTS.md` | CODEX 후보 3종 |
+| `LIGHTING_DESIGN.md` | 조명 계층·장면별 리그·베이크/실시간 |
+| `MATERIAL_SYSTEM.md` | 재질 M01–M07 + 공통 재질 스택 |
+| `ART_DIRECTION.md` | 무드·컬러 토큰·타이포·UI |
+| `VISUAL_DNA.md` | 고정 시각 기준·일관성 전략 |
+| `HIGGSFIELD_CONCEPT_PROMPTS.md` | Phase A 12장 프롬프트(생성 미승인) |
+| `CONCEPT_EVALUATION_CRITERIA.md` | 콘셉트 이미지 평가 기준 |
+| `STEP_2A_PLAN.md` | STEP 2-A 계획 |
 | `ASSET_BUDGET_PLAN.md` | **400cr 예산 계획 (현행)** |
 | `ASSET_SOURCING_MATRIX.md` | 에셋별 제작 방식(절차적/Blender/CC0/Higgsfield) |
 | `REFERENCE_CONTENT_STATUS.md` | 레퍼런스 노출 점검·해결 방법 |

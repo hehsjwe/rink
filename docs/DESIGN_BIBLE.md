@@ -2,7 +2,7 @@
 
 > 프로젝트의 **단일 기준 문서**. 모든 디자인·기술 결정은 여기에 기록되고, 다른 문서와 충돌하면 이 문서가 우선한다.
 > 상태 표기: **CONFIRMED** (사용자 확정) · **PROPOSED** (전문가 제안, 미승인) · **PENDING** (결정/확인 필요)
-> 최종 갱신: 2026-12-02 (STEP 1 Final Approval & Asset Budget Revision 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
+> 최종 갱신: 2026-12-02 (STEP 2-A World-Building & Art Direction 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
 
 ---
 
@@ -41,19 +41,23 @@
 | 결합 요소 | B. HADAL CHOIR의 **마우스 기반 조명 인터랙션**("Seeker Light": 커서 = 방문자의 빛) | **CONFIRMED** |
 | 경험의 중심 | 거대한 수직 지하 공간 · 압도적인 구조물 · 지층에 저장된 기록 · 신비로운 에너지 · 어두운 공간 | **CONFIRMED** |
 | 핵심 동작 | Scroll = 공간 깊숙이 하강 / Mouse = 주변 구조물에 빛이 반응 / Click = 카메라가 오브젝트에 접근해 세부 탐색 | **CONFIRMED** |
-| 세부 색상·재질·구조물 형태·공간 구성 | `CREATIVE_CONCEPTS.md`의 STRATA 안은 출발점일 뿐 | **PENDING (STEP 2 시각 검증으로 확정)** |
-| 시그니처 오브젝트 CODEX, 코어 샘플 클릭 | 제안 유지 | PROPOSED (STEP 2 검증) |
+| 세부 색상·재질·구조물 형태·공간 구성 | STEP 2-A 설계안: `WORLD_BUILDING.md`·`SPATIAL_DESIGN.md`·`LIGHTING_DESIGN.md`·`MATERIAL_SYSTEM.md`·`ART_DIRECTION.md`·`VISUAL_DNA.md`. **`CREATIVE_CONCEPTS.md` STRATA 초안의 챕터 팔레트(특히 CH2 적동색)는 폐기** — 레퍼런스 적색과의 거리 확보 | PROPOSED → STEP 2-B 이미지 검증 후 CONFIRMED |
+| CODEX | 후보 3종: LEDGER / **SPINE(추천)** / ROOT (`CODEX_CONCEPTS.md`) | **PENDING (Phase A D1–D3 이미지 검토 후 사용자 선택)** |
+| 세계 규칙 R1–R6 | 빛=시간의 기록, 빛으로만 깨어나는 기록, 이음새 에너지, CODEX 수렴, 깎고 끼워 넣는 건축 (`WORLD_BUILDING.md §2`) | PROPOSED |
+| 장면 구성 | RIM → I IRON → II CARVED → III DEEP → IV INDEX → ASCENT/ARCHIVE, 챔버(넓음)–목(좁음) 리듬, 깊이 ~1.1km | PROPOSED |
 | 미선정 콘셉트 | C. PERIHELION, B의 나머지 요소 | 보관(사용 안 함) |
 
 ### 3.2 아트 디렉션
 | 항목 | 값 | 상태 |
 |---|---|---|
-| Style Anchor 이미지 | — | PENDING (STEP 2 Phase B) |
-| 챕터별 팔레트 | `CREATIVE_CONCEPTS.md` STRATA 표(초안) | PROPOSED → STEP 2 확정 |
-| 재질 칩 | — | PENDING (STEP 2) |
-| 서체 | OFL 영문 서체(디스플레이/본문/HUD)에서 선정 | PENDING (STEP 2) |
+| Style Anchor 이미지 | — | PENDING (STEP 2-B Phase B) |
+| 컬러 시스템 | 토큰 `ART_DIRECTION.md §2` — 무채 세계 + 빛의 색(Seeker 3800K·기록 금·Skyfall 청회) + 희소 액센트 청록 `#7FE6D6`. 빨강·마젠타·보라 금지 | PROPOSED |
+| 재질 시스템 | M01–M07 명세 + 공통 Strata Material Stack(`MATERIAL_SYSTEM.md`) — Higgsfield 메시는 원 텍스처 대신 공통 재질 적용 | PROPOSED |
+| 서체 | 추천 안 A: Cormorant Garamond / Inter / IBM Plex Mono (OFL) — 대안 B·C (`ART_DIRECTION.md §3`) | PENDING (사용자 선택) |
+| 조명 기준 | 어둠 50–70%, 발광 ≤5%, 주인공 빛 1개, 베이크/실시간 분리 (`LIGHTING_DESIGN.md`) | PROPOSED |
+| Visual DNA | `VISUAL_DNA.md` 고정 기준 + 체크리스트 | PROPOSED → Style Anchor 승인 시 CONFIRMED |
 | **사이트 기본 언어** | **English** (설계 문서는 한국어 유지) | **CONFIRMED** |
-| 고정 프롬프트 블록 | `HIGGSFIELD_PIPELINE.md §3.1` | PROPOSED → Phase B 확정 |
+| 고정 프롬프트 블록 | Master v1 / Avoidance v1 (`HIGGSFIELD_CONCEPT_PROMPTS.md`) | PROPOSED (Phase A 결과로 v2 갱신 가능) |
 
 ### 3.3 인터랙션
 | 항목 | 값 | 상태 |
@@ -92,8 +96,8 @@
 | 항목 | 값 | 상태 |
 |---|---|---|
 | 전체 에셋 예산 | **최대 400 크레딧 하드 리밋 (STEP 2–5 전체)**. 다 쓸 필요 없음. 이전 850 계획 폐기 | **CONFIRMED** |
-| 사용자 초기 배분 | A 30 / B 70 / C 120 / D 0(무료 도구) / E 140 / Reserve 40 | **CONFIRMED (초기 기준)** |
-| 제안 재배분 | A 30 / **B 55** / C 120 / D 0 / E 140 / **Reserve 55** — 예상 사용 약 180–300 (`ASSET_BUDGET_PLAN.md §4`) | PROPOSED |
+| **확정 배분** | **A 30 / B 55 / C 120 / D 0 / E 140 / Reserve 55 = 400** (배분 승인일 뿐 생성 승인 아님) | **CONFIRMED (2026-12-02)** |
+| 예상 사용 | 약 180–300 (`ASSET_BUDGET_PLAN.md §4`) | PROPOSED |
 | 현재 유료 생성 승인 | 이미지·3D 모두 **미승인** | **CONFIRMED** |
 | 집행 방식 | Phase A → B → C → D → E, 모든 유료 생성 전 사전 보고·승인 | **CONFIRMED** |
 | 에셋 제작 방식 분류 | `ASSET_SOURCING_MATRIX.md` (절차적·Blender·CC0·Higgsfield) | PROPOSED |
@@ -105,16 +109,17 @@
 | 항목 | 값 | 상태 |
 |---|---|---|
 | 레퍼런스 영상·추출 프레임 | 내부 분석용만. 저장소 `/private/`(gitignore), 배포본 미포함 | **CONFIRMED** |
-| 저장소 상태 (2026-12-02 재확인) | 저장소 `hehsjwe/rink`는 **공개(public)**. 브랜치 이력에서는 프레임 시트 제거 완료. **그러나 이전 커밋 `9858899`의 이미지 4장은 API와 raw URL(HTTP 200)로 여전히 공개 접근 가능** | 잔여 이슈 — 해결 방법 사용자 결정 대기 |
-| 우선 검토안 | 저장소 **비공개 전환** → 이후 필요 시 GitHub 지원팀에 이전 커밋 객체·캐시 삭제 요청 (`REFERENCE_CONTENT_STATUS.md`) | PROPOSED |
+| 저장소 상태 (2026-12-02 STEP 2-A 확인) | 소유자 `hehsjwe`(개인 계정, 관리자 권한), **아직 public**. 포크 0, Pages·워크플로 없음, 최근 14일 클론 0회·조회 1회(고유 1). 이전 커밋 `9858899` 이미지는 비로그인 raw URL로 여전히 HTTP 200 | 비공개 전환 대기 |
+| 비공개 관리 | **개발 단계 비공개 관리 방향 승인됨.** 단 이 세션의 GitHub 연결은 저장소 설정 변경이 차단되어(HTTP 403) **소유자가 직접 전환 필요** (`REFERENCE_CONTENT_STATUS.md §5`) | CONFIRMED (방향) / 실행 대기 |
+| 금지 작업 | 저장소 삭제·강제 푸시·커밋 이력 변경 **미승인** | **CONFIRMED** |
 | 되돌리기 어려운 작업 | 저장소 삭제·추가 이력 강제 변경은 사용자 승인 없이 수행하지 않음 | **CONFIRMED** |
 | 최종 웹사이트 | 제3자 레퍼런스 콘텐츠를 실제 에셋으로 사용하지 않음 | **CONFIRMED** |
 
 ### 3.8 STEP 2 진행 구조
 | 하위 단계 | 내용 | 크레딧 Phase | 상태 |
 |---|---|---|---|
-| 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`) | A | **CONFIRMED (구조)** / 계획 PROPOSED |
-| 2-B | Concept Image & Keyframe Production | B | CONFIRMED (구조) |
+| 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`, 결과 `STEP_2A_REPORT.md`) | 없음(설계만) | **설계 완료 · 사용자 검토 대기** |
+| 2-B | Concept Image & Keyframe Production — Phase A 탐색 12장(`HIGGSFIELD_CONCEPT_PROMPTS.md`) → 정제 4장 → Phase B Style Anchor·키프레임 | A + B | CONFIRMED (구조) · 생성 승인 대기 |
 | 2-C | Storyboard, Camera Choreography & Motion Design (three.js/Blender로 카메라 테스트, 0cr) | — | CONFIRMED (구조) |
 | 2-D | Core 3D Asset Generation & Validation | C + D | CONFIRMED (구조) |
 
@@ -122,10 +127,15 @@
 
 ## 4. 디자인 토큰 (STEP 2에서 채움)
 ```css
-/* PENDING — STEP 2 Phase B에서 Style Anchor 확정 후 작성 */
+/* PROPOSED (STEP 2-A) — STEP 2-B Style Anchor 승인 시 CONFIRMED. 전체 토큰: ART_DIRECTION.md §2 */
 :root {
-  --c-base: ;  --c-mid: ;  --c-light: ;  --c-accent: ;  --c-text: ;
-  --f-display: ;  --f-body: ;  --f-hud: ;
+  --bg-abyss: #07080A;  --bg-basalt: #111316;  --bg-slate: #1B1E22;
+  --stone-ash: #4A4844; --stone-lime: #8E877C; --stone-sand: #7A6550;
+  --metal-bronze: #8A6B44; --metal-verdigris: #4E6B60; --metal-alloy: #B4B6B8;
+  --light-sky: #9FB2C4; --light-dormant: #C98B4A; --light-record: #E8B872; --light-seeker: #FFE2BE;
+  --accent-lumen: #7FE6D6;
+  --text-bone: #E9E4DA; --text-dust: #A39C90; --text-faint: #6B665E;
+  --f-display: "Cormorant Garamond", serif;  --f-body: "Inter", sans-serif;  --f-data: "IBM Plex Mono", monospace;
   --ease-enter: cubic-bezier(.16,1,.3,1);   /* PROPOSED */
   --ease-exit:  cubic-bezier(.7,0,.84,0);   /* PROPOSED */
 }
@@ -153,5 +163,6 @@
 | 날짜 | 변경 | 근거 |
 |---|---|---|
 | 2026-12-02 | 문서 생성, STEP 1 결정 사항 기록 | STEP 1 |
+| 2026-12-02 | **STEP 2-A**: 배분 A30/B55/C120/D0/E140/R55 확정, 세계 규칙·공간·CODEX 후보·조명·재질·컬러·타이포·Visual DNA·Phase A 프롬프트 제안, 비공개 관리 방향 승인(실행은 소유자) | 사용자 STEP 02-A 지시 |
 | 2026-12-02 | **예산 850 → 400cr 하드 리밋**, Phase 초기 배분, 품질 우선 비용 최적화 원칙(P18), CPU Blender 기본 환경 승인, GPU 대여 미승인, STEP 2를 2-A~2-D로 분리, 레퍼런스 잔존 이슈 재확인 | 사용자 STEP 01 Final Approval & Asset Budget Revision |
 | 2026-12-02 | 세계관 STRATA + Seeker Light 확정, 850cr 잠정 상한 + Phase A–E 승인 절차, 영어 기본 언어, 사운드 포함, 레퍼런스 내부 전용 정책, Blender 환경 추천안 추가 | 사용자 STEP 01 Final Decisions |

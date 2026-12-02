@@ -1,6 +1,6 @@
 # STEP 2-A PLAN — World-Building & Art Direction
 
-> 작성 2026-12-02 · 상태: **계획(PROPOSED)** — 실행은 별도 STEP 2-A 작업 지시 후. **유료 생성은 현재 미승인.**
+> 작성 2026-12-02 · 상태: **설계 작업(2A-1~2A-8) 완료 — `STEP_2A_REPORT.md`**. 사용자 STEP 02-A 지시에 따라 Phase A 이미지 생성(2A-9~2A-11)은 **STEP 2-B 생성 승인 후**로 이동. 산출물 파일명은 지시에 맞춰 `WORLD_BUILDING.md`·`SPATIAL_DESIGN.md`·`CODEX_CONCEPTS.md` 등으로 변경되었다.
 > STEP 2 구성(CONFIRMED): 2-A World-Building & Art Direction → 2-B Concept Image & Keyframe Production → 2-C Storyboard, Camera Choreography & Motion Design → 2-D Core 3D Asset Generation & Validation. 각 하위 단계는 검토·승인 후 다음으로.
 > 중심(CONFIRMED): STRATA의 거대한 수직 공간 · 지층에 저장된 시간의 기록 · Seeker Light.
 
