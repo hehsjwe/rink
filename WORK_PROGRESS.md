@@ -1,17 +1,24 @@
 # WORK PROGRESS
 
-**STEP 2-D: complete (2026-12-03), waiting for user review.** Do not start STEP 3 without approval.
+**STEP 3 (S3 high-fidelity vertical slice): IN PROGRESS, started 2026-12-03.** Only S3 is in scope. Do not start other scenes.
 
-- Report: `docs/STEP_2D_REPORT.md` · Assets: `docs/ASSET_PLAN_2D.md` · Scene direction: `docs/SCENE_DIRECTION_2D.md`
-- Asset test (S3 record module): private artifact https://claude.ai/artifact/NiyDc5K8qdFX371wmNxvyW · source `prototype/asset-test/`
-- Graybox preview (STEP 2-C): https://claude.ai/artifact/WpjM6rC93iKjH35iSBVAxz · source `prototype/graybox/`
-- Higgsfield credits: **24.5 / 400 used** (Phase A 12 + B-1 12.5). Account balance after B-1: 2165.51. No further paid generation is authorized.
-- B-1 originals: local only, `art/concepts/phase-b1/originals/` (gitignored). They are also in the Higgsfield generation history (job IDs in `art/concepts/phase-b1/jobs.json`).
+## User decisions for STEP 3 (keep after any context reset)
+- B-1 verdicts and the overall direction are approved. The architecture is a **round main Bore with rectilinear inner passages and galleries**.
+- KB-01 piers become monolithic (not stacked blocks). KB-02 mobile must match the round Bore. KB-06 basalt becomes natural hexagonal columnar jointing. OPEN SPINE stays.
+- **KB-03** (scale and architecture), **KB-04** and **KB-05** (record wall, Seeker, close exploration) are the S3 visual targets.
+- S3 has no audio. First-person only: no third-person figure. Design bible and forbidden elements unchanged.
+- Records are carved into the rock, not framed displays. Metal rims are rare. Each record has its own engraving and weathering. No chart-like patterns. Gold rises in the grooves under the Seeker. Real light and glow stay separate. Keep the 1.7 s afterglow and click / approach / return. No white clipping.
+- No full-screen brightening, heavy bloom or neon. Mobile gets cheaper look-alike effects and quality profiles.
+- Experience: narrow passage → reveal of the gallery → scale → explore records → Seeker → activate → approach the selected record → return to the path.
+- Targets: 60 fps desktop and ≥ 30 fps mobile, only claimed after real-device checks. SwiftShader is never performance.
+- Blender is not installed here. Do not report it as used.
+- **Higgsfield budget for STEP 3: 0 credits.** Project total stays at **24.5 / 400**. B-2, more images, video, 3D generation and upscaling all need separate approval.
+- Never commit generated originals, private material, references or secrets. The repo stays public.
+- Keep the graybox and the record module unchanged. The S3 slice is a separate preview.
 
-## If work resumes in a new container
-```bash
-cd prototype/asset-test && npm install && npx vite build && (cd dist && python3 -m http.server 4174 &)
-node tests/shot.cjs http://localhost:4174 test-output   # captures + stats (SwiftShader, ~5 min)
-node tests/click.cjs http://localhost:4174              # real click selection
-```
-The graybox works the same way from `prototype/graybox` (port 4173, `tests/review.cjs`).
+## Done in STEP 3
+- B-1 backup ZIP (originals, prompts, job IDs, sheets) sent to the user. Not in the repo.
+
+## Earlier steps
+- STEP 2-D report: `docs/STEP_2D_REPORT.md`. Asset test: https://claude.ai/artifact/NiyDc5K8qdFX371wmNxvyW (`prototype/asset-test/`)
+- Graybox (STEP 2-C): https://claude.ai/artifact/WpjM6rC93iKjH35iSBVAxz (`prototype/graybox/`)
