@@ -168,7 +168,7 @@ float rust = smoothstep(0.66, 0.8, streakN) * isVert * smoothstep(0.2, 0.7, text
 rockCol = mix(rockCol, rockCol * vec3(1.18, 0.82, 0.58), rust * 0.65);
 float calc = smoothstep(0.7, 0.82, texture2D(tNoise, vWPos.xz * 0.05 + vWPos.y * 0.03).b + 0.15 * triORM.b) * (1.0 - isUp * 0.5);
 rockCol = mix(rockCol, cChalk * 1.15, calc * 0.45);
-rockCol = mix(rockCol, vec3(0.5, 0.475, 0.44) * (0.85 + 0.3 * triORM.b), isUp * 0.6);
+rockCol = mix(rockCol, vec3(0.43, 0.41, 0.38) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
 // ---- records ----
 float isRec = step(0.999, vRecW);
 float kindN = floor(vRec.y / 10.0 + 0.001);

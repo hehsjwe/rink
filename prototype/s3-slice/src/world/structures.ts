@@ -138,6 +138,32 @@ export function buildSeamBackers(): THREE.BufferGeometry {
 }
 
 /**
+ * Shadow-only rock mass. The walls and ceiling are single heightfield sheets, so seams, door holes and
+ * niche cracks let the (static) sky light leak through as thin bright lines. These closed boxes sit behind
+ * the walls and above the ceiling: drawn only into shadow maps, never visible. The skylight wells stay open.
+ */
+export function buildShadowMass(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => {
+    const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    parts.push(g);
+  };
+  const W = HALL.hw + 5, zA = 2, zB = HALL.zFar - 6, yTop = HALL.ceil + 2;
+  for (const s of [1, -1]) box(s * (HALL.hw + 1.8), s * W, HALL.floor - 5, HALL.ceil + 30, zA, zB);
+  // ceiling cap: full width between skylights, side strips beside each skylight
+  const sk = [...SKYLIGHTS].sort((a, b) => b.z0 - a.z0);
+  let z = zA;
+  for (const k of sk) {
+    box(-W, W, yTop, yTop + 2.5, z, k.z0);
+    for (const s of [1, -1]) box(s * k.hw, s * W, yTop, yTop + 2.5, k.z0, k.z1);
+    z = k.z1;
+  }
+  box(-W, W, yTop, yTop + 2.5, z, zB);
+  return mergeGeometries(parts.map((g) => g.toNonIndexed()))!;
+}
+
+/**
  * Railings: pale alloy posts every 2 m, a top rail and a mid rail, and a base plate with two bolts at
  * every post where metal meets stone. All instanced.
  */

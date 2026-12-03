@@ -15,7 +15,7 @@ import { S3_KEYS, CHAPTERS } from './world/path';
 import { HALL, BRIDGES, SEGMENTS, SEG, buildRecords, buildColliders, rayBoxes, distToBoxes, type RecordInfo } from './world/layout';
 import { buildHeightfield } from './world/heightfield';
 import { wallSegmentSpec, shellSpecs, boreGeometry, WALL_CHUNKS, sliceSpec } from './world/walls';
-import { buildPiers, buildLedges, buildBridges, buildRubble, buildBoreRings, buildSeamBackers, buildRailings, pinMatrices } from './world/structures';
+import { buildPiers, buildLedges, buildBridges, buildRubble, buildBoreRings, buildSeamBackers, buildShadowMass, buildRailings, pinMatrices } from './world/structures';
 import { makeRockMaps } from './render/textures';
 import { makeRockMaterial, makeMetalMaterial, makeEnvironment } from './render/materials';
 import { AtmospherePass, GrainShader } from './fx/atmosphere';
@@ -154,6 +154,7 @@ async function buildWorld() {
     addMesh(boreGeometry(), boreMat.material, 'bore', false);
     addMesh(buildBoreRings(), boreMat.material, 'boreRings', false);
     addMesh(buildSeamBackers(), backer, 'seamBackers', false);
+    { const m = addMesh(buildShadowMass(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'shadowMass', true); m.receiveShadow = false; }
     const R = buildRailings();
     addMesh(R.rails, alloy, 'rails');
     const inst = (geo: THREE.BufferGeometry, mats: THREE.Matrix4[], mat: THREE.Material, name: string) => {
@@ -206,6 +207,10 @@ function buildPost() {
   const w = innerWidth, h = innerHeight;
   const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: P.msaa, depthTexture: new THREE.DepthTexture(w, h) });
   composer = new EffectComposer(renderer, rt);
+  // the composer clones rt, and a cloned DepthTexture shares its GL source: without MSAA (low profile) the
+  // atmosphere pass would then sample the depth texture attached to the framebuffer it writes (a feedback
+  // loop, black frame). Give the second target its own depth texture.
+  composer.renderTarget2.depthTexture = new THREE.DepthTexture(w, h);
   composer.addPass(new RenderPass(scene, camera));
   atmo = new AtmospherePass(camera, maps.noise);
   composer.addPass(atmo);
@@ -446,7 +451,9 @@ const api = {
   pathReport, focusReport, meanLuma, flushBuild,
   quality: (q: ProfileName) => applyProfile(q),
   setSeeker: (on: boolean) => { seeker.enabled = on; },
-  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean }) => {
+  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number }) => {
+    if (o.sun !== undefined) sun.intensity = o.sun;
+    if (o.hemi !== undefined) hemi.intensity = o.hemi;
     if (o.dust !== undefined) dust.points.visible = o.dust;
     if (o.atmo !== undefined) atmo.enabled = o.atmo;
     if (o.nrm !== undefined) rock.uniforms.uNrmStrength.value = o.nrm;
