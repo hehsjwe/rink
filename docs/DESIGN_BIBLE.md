@@ -173,6 +173,7 @@
 | 날짜 | 변경 | 근거 |
 |---|---|---|
 | 2026-12-02 | 문서 생성, STEP 1 결정 사항 기록 | STEP 1 |
+| 2026-12-03 | **STEP 2-D**: Scene and camera direction fixed (`SCENE_DIRECTION_2D.md`: one silhouette per scene, vertical descent ≤ 25%). B-1 keyframes 7 images (12.5 cr, total 24.5/400). Free S3 record module asset test running (`prototype/asset-test`). Asset plan, OPEN SPINE strategy, S3 vertical slice plan (`STEP_2D_REPORT.md`, `ASSET_PLAN_2D.md`) | User STEP 2-D instruction |
 | 2026-12-03 | **STEP 2-C**: 스토리보드·카메라 타임라인·실행 가능한 그레이박스(SPINE A/B 포함), 아트 디렉션 수정·어둠 기준 확정 기록, B OPEN SPINE 추천, 모바일 조명 방식, Phase B 키프레임 계획(생성 0, 크레딧 0) | 사용자 STEP 02-C 지시 |
 | 2026-12-03 | **STEP 2-B**: Phase A 콘셉트 12장 생성(12cr, 누적 12/400), 평가·CODEX 비교, 저장소 Public 유지 결정 기록, 프롬프트 v2·어둠 기준 재정의 제안 | 사용자 STEP 02-B 지시 |
 | 2026-12-02 | **STEP 2-A**: 세계관·공간·조명·재질·아트 디렉션·Visual DNA·콘셉트 프롬프트 설계 | 사용자 STEP 02-A 지시 |

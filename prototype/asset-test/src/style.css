@@ -1,0 +1,13 @@
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #1a1c1f; overflow: hidden; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d8d4cc; }
+#app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#ui { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); pointer-events: none; }
+.panel { display: inline-block; max-width: min(520px, 100%); background: rgba(16,17,19,.72); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 10px 12px; pointer-events: auto; backdrop-filter: blur(6px); }
+.title { letter-spacing: .08em; text-transform: uppercase; font-size: 11px; color: #e8c79a; margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+button { font: inherit; color: #ece8e0; background: #2a2b2e; border: 1px solid #44454a; border-radius: 5px; padding: 5px 9px; cursor: pointer; min-height: 30px; }
+button:hover { background: #35363a; }
+.hint { color: #9a968e; margin: 4px 0; }
+pre { margin: 6px 0 0; white-space: pre-wrap; color: #b9b5ad; font-size: 11px; }
+.nogl { padding: 24px; color: #e8c79a; }
+@media (max-width: 600px) { .panel { padding: 8px; } pre { display: none; } }

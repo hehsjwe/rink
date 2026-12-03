@@ -1,0 +1,266 @@
+{
+ "res": [
+  {
+   "name": "close_lit",
+   "r": 15,
+   "s": {
+    "calls": 51,
+    "triangles": 53619,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 1,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 911,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "close_dark",
+   "r": 0,
+   "s": {
+    "calls": 51,
+    "triangles": 53619,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 0,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 763,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "close_graybox",
+   "r": 15,
+   "s": {
+    "calls": 51,
+    "triangles": 53619,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 1,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 862,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "afterglow",
+   "r": 25,
+   "s": {
+    "calls": 51,
+    "triangles": 53619,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 4,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 754,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "selected",
+   "r": 34,
+   "s": {
+    "calls": 51,
+    "triangles": 53619,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 3,
+    "selected": 34,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 755,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "wide",
+   "r": 0,
+   "s": {
+    "calls": 54,
+    "triangles": 53703,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 23,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 876,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "grazing",
+   "r": 0,
+   "s": {
+    "calls": 57,
+    "triangles": 53787,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 22,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 832,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "corner",
+   "r": 0,
+   "s": {
+    "calls": 57,
+    "triangles": 53787,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 7,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "high",
+    "post": true,
+    "texMB": 37,
+    "texGenMs": 830,
+    "gpu": "WebKit WebGL"
+   }
+  },
+  {
+   "name": "mobile_close_low",
+   "r": 15,
+   "s": {
+    "calls": 22,
+    "triangles": 35680,
+    "instances": {
+     "modules": 90,
+     "slabs": 80,
+     "rims": 80,
+     "piers": 6
+    },
+    "trisPerPiece": {
+     "module": 82,
+     "slab": 28,
+     "rim": 96,
+     "pier": 28
+    },
+    "awake": 2,
+    "selected": -1,
+    "dpr": 1,
+    "fps": 0,
+    "quality": "low",
+    "post": false,
+    "texMB": 9.2,
+    "texGenMs": 290,
+    "gpu": "WebKit WebGL"
+   }
+  }
+ ],
+ "errors": []
+}

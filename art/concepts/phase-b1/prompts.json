@@ -1,0 +1,128 @@
+{
+ "requests": [
+  {
+   "index": 1,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-01 Rim, opening shot. Eye-level forward dolly between a colonnade of monolithic rectangular stone piers, about 14 m tall, with a massive cantilevered stone lintel overhead. The nearest pier fills the left fifth of the frame, softly out of focus (foreground parallax). Through the gap: carved rim terraces stepping down, and beyond them a functional bronze mine headframe - a tall rectilinear riveted tower with a sheave wheel of plain solid disc and thick cables - standing over the edge of the vast circular shaft. The shaft void is the dark centre; the far rim wall is 300 m away, banded strata, faint amber seams. Cold blue-grey dusk sky in the top third silhouettes the headframe. A small warm bronze lamp on a plinth sits on the nearest terrace, the only warm light. One tiny human figure near the headframe for scale. 24mm lens, camera height 1.7 m, horizon visible in the upper third. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "d41edea5-54c8-43d8-90d1-a460ac1d3e28",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 2,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-02 Rim, mobile portrait. Looking down about 55 degrees past the chamfered edge of a cantilevered stone landing that occupies the bottom fifth of the frame. Two thick headframe cables run from the top of the frame straight down the centre into the shaft, giving the vertical axis. The shaft wall on the right shows horizontal strata bands and a thin alloy stair; far below, the shaft narrows to a rectangular-edged throat with a faint amber rim. Cold dusk light from above fading with depth. Subject kept in the central 60% of the width. 20mm lens. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "1f83b0d5-8211-495c-9021-e16aeb83a572",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 3,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-03 The Carved Stratum, architectural fly-through. A rectilinear cathedral-scale hall carved into rock, about 220 m long and 90 m high, NOT circular. Both long walls are stacked grids of rectangular chamfered niches, each niche holding a dark engraved stone record slab with a thin bronze rim; a few slabs hold a faint dormant gold. Three levels of slender pale alloy bridges cross the hall at different heights; the camera flies just under the lowest bridge, whose underside crosses the top of the frame (foreground). Monolithic square piers in the middle ground. At the far end a tall rectangular throat opening with a faint amber lip. Light: a cold shaft of light from a high slot at the far end, plus dormant gold specks; walls are readable mid-grey stone, not black. One tiny human figure on the middle bridge. 28mm lens, one-point perspective slightly off-centre. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "2fb1093d-fbc8-4c5e-b66c-4e13fb7791b3",
+      "role": "image_references"
+     },
+     {
+      "value": "9b8397d4-0d13-418e-9c9f-e92001d3dce1",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 4,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-04 First-person Seeker at the record wall. First-person view: no person, no hands, the lamp itself is just out of frame at the lower right. A warm narrow beam enters from the lower right and falls on a wall of rectangular chamfered niches 3-5 m away. Only the slabs inside the beam wake: their engraved lines (abstract horizontal grooves and small notches, not letters) glow gold from within; slabs just outside the beam keep a fading gold afterglow; everything else is unlit stone with dormant specks. The real light on the stone (warm spot with soft falloff) is clearly different from the gold glow inside the engravings. Dust motes visible only in the beam. Niche edges are chipped. Eye height 1.6 m, 35mm lens, slight upward angle. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "c6a675a4-9a5b-4146-b748-41ba664425f9",
+      "role": "image_references"
+     },
+     {
+      "value": "7dfeffb4-fc88-4a59-8a9e-53d8a7f02d1d",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 5,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-05 First-person Seeker, mobile portrait. First-person view, no person or hands; the lamp is just out of frame at the lower right. A warm beam rises from the lower right across a single tall column of rectangular niches. Three slabs in the beam glow gold in their engraved grooves (abstract lines, not letters); one above holds a fading afterglow; the rest is readable grey stone in darkness. Subject in the central 60% of the width. 28mm lens. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "6fbe837e-024b-4cb5-9520-e16fb0a2e41c",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 6,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-06 Deep stratum, lateral tracking shot. A natural cavern deep below the carved levels: a dense forest of tall hexagonal black basalt columns (columnar jointing), some broken into stumps. A slender pale alloy walkway with a thin rail threads between the columns at mid height. Two column stumps cross the left foreground out of focus. In the background a narrow vertical fissure in the cavern wall holds one large engraved record slab with a faint gold glow. Sparse thin teal crystal veins run in cracks of a few columns, under 5% of the frame. Light: a cool overhead shaft from a hole in the cavern roof lights the columns' faceted tops; the Seeker's warm light grazes the walkway rail. No rings, no circles. 35mm lens, camera moving sideways along the walkway. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "65788def-868f-4f3d-8e49-a81ab8d120e7",
+      "role": "image_references"
+     },
+     {
+      "value": "6fbe837e-024b-4cb5-9520-e16fb0a2e41c",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 7,
+   "params": {
+    "model": "gpt_image_2_6",
+    "prompt": "Photorealistic cinematic still, shot like a large-format film photograph: fine natural grain, low saturation, wide dynamic range with readable detail inside deep shadows; mid-tones are clearly readable, the frame is not murky. World: STRATA - a colossal vertical shaft cut straight down into layered rock by a vanished civilization that stored the light of each age inside horizontal stone strata. Architecture is subtractive and rectilinear: chambers and galleries carved out of massive stone, with only thin, precisely machined pale alloy rails, frames and bridges inserted into the rock. Openings and niches are rectangular with crisp chamfered edges; no arches. Horizontal strata bands run across vertical surfaces; thin seams between layers hold a faint dormant amber glow. Materials: weathered limestone and banded sandstone, rough and honed black basalt, oxidized bronze, satin pale alloy; visible wear, chipped chamfers, dust in recesses. Lighting is motivated and sparse: one hero light per frame, height fog whose color shifts with depth, dust visible only where light passes. Clear separation between foreground, middle ground and background. KB-07 Iron stratum, low-angle monumental. Looking up from below through a heavy steel floor grating (foreground, out of focus at the bottom edge) at massive horizontal riveted iron box trusses spanning the shaft at two heights, crossing the frame diagonally. A functional gantry hoist rides the upper truss: a plain rectangular trolley, block pulleys, a hanging chain, and a stack of rectangular cast-iron counterweights. Oxidized bronze and dark iron with rust streaks; no glow on the metal. Above the trusses, the shaft's circular opening admits cold skylight in visible beams through dust. Shaft walls of banded stone with faint amber seams. 20mm lens, looking up about 40 degrees. Avoid: arches, vaults with keystones, Roman or Gothic or medieval fantasy architecture; steampunk spoked wheels and ornate gears; portal or stargate rings; wood grain; red, magenta or purple casts; teal or cyan dominating the frame; neon; cyberpunk; sci-fi panels; cubes or voxel blocks; circuit patterns; fantasy magic, floating runes or glowing symbols in the air; lens flares; full-frame bloom haze; illustration, painting or video-game render look; readable text, letters, logos, watermarks or UI; brick masonry; organic blob shapes; crushed pure-black shadows; repeated identical cylinders.",
+    "aspect_ratio": "16:9",
+    "resolution": "2k",
+    "quality": "high",
+    "medias": [
+     {
+      "value": "70aeaaa0-6202-4694-babd-88d3ca3bdf00",
+      "role": "image_references"
+     }
+    ]
+   }
+  }
+ ]
+}
