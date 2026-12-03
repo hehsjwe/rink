@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fbm3, noise3, smooth, mulberry, clamp } from './noise';
 import { faceNoise } from './walls';
-import { HALL, LEVELS, LEDGE, PIERS, BRIDGES, LANDING, RAIL, SKYLIGHTS, BORE, SEGMENTS, SEG, PIL, type RecordInfo, CELL, wallFrame } from './layout';
+import { HALL, PASSAGE, LEVELS, LEDGE, PIERS, BRIDGES, LANDING, RAIL, SKYLIGHTS, BORE, SEGMENTS, SEG, PIL, type RecordInfo, CELL, wallFrame } from './layout';
 
 /**
  * Monolithic stone pieces (piers, ledges, decks, landing) are subdivided boxes displaced by world-space noise.
@@ -160,6 +160,10 @@ export function buildShadowMass(): THREE.BufferGeometry {
     z = k.z1;
   }
   box(-W, W, yTop, yTop + 2.5, z, zB);
+  // the narrow cut: rock beside and above it
+  const ph = PASSAGE.hw, pz0 = PASSAGE.z0 - 0.2, pz1 = PASSAGE.z1 + 1;
+  for (const s of [1, -1]) box(s * (ph + 0.6), s * (ph + 6), -4, PASSAGE.h + 8, pz0, pz1);
+  box(-(ph + 6), ph + 6, PASSAGE.h + 0.6, PASSAGE.h + 3, pz0, pz1);
   return mergeGeometries(parts.map((g) => g.toNonIndexed()))!;
 }
 

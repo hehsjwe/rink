@@ -1,0 +1,24 @@
+# S3 slice functional verification, headless Chromium + SwiftShader (behaviour only, not performance)
+# 640x360, High profile, run with tests/multi.cjs + tests/verify.js, 2026-12-03
+{"path":{"minClear":0.5581442134604545,"minAt":0.5060000000000003,"minName":"endNearR","maxTurnPer1":25.549113253308636,"maxTurnAt":0.9360000000000007,"minClearPortrait":0.5581442134604545,"samples":501}}
+{"focusReport":{"recordsInReach":149,"minClearFromStructures":0.9471747539879621,"worstId":796,"blockedSightLines":0}}
+{"id":569}
+{"inactive":0.001}
+{"rise_every_0.1s":[0.201,0.346,0.452,0.529,0.584,0.625,0.654,0.675,0.691,0.702]}
+{"afterglow_every_0.1s":[0.695,0.675,0.644,0.604,0.556,0.502,0.443,0.382,0.32,0.259,0.201,0.146,0.098,0.058,0.027,0.007,0.001,0.001,0,0,0,0,0,0,0]}
+{"select":"enter"}
+{"approach_every_0.1s":[["FOCUS_ENTERING",0.001,0.17],["FOCUS_ENTERING",0.012,0.33],["FOCUS_ENTERING",0.039,0.5],["FOCUS_ENTERING",0.093,0.67],["FOCUS_ENTERING",0.182,0.83],["FOCUS_ENTERING",0.315,1],["FOCUS_ENTERING",0.5,1],["FOCUS_ENTERING",0.685,1],["FOCUS_ENTERING",0.818,1],["FOCUS_ENTERING",0.907,1],["FOCUS_ENTERING",0.961,1],["FOCUS_ENTERING",0.988,1]]}
+{"focusCam":{"pos":[22.531,1.398,-47.593],"dir":[1,-0.001,-0.015],"fov":40.09}}
+{"panel":"0 "}
+{"return_every_0.1s":[["FOCUS_EXITING",0.949],["FOCUS_EXITING",0.863],["FOCUS_EXITING",0.713],["FOCUS_EXITING",0.481],["FOCUS_EXITING",0.261],["FOCUS_EXITING",0.121],["FOCUS_EXITING",0.043],["FOCUS_EXITING",0.009],["FOCUS_EXITING",0],["IDLE",0],["IDLE",0],["IDLE",0]]}
+{"returnCam":{"pos":[22.05,1.65,-46.2],"dir":[0.63,-0.048,-0.775],"fov":48}}
+{"scrollPreserved":[3888,3888,0.72]}
+{"reverse":{"fwd":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"back":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"dPos":0,"dDir":0}}
+{"qualitySwitch":{"high":33.89,"toLow":[34.99,35.08,35.08],"toHigh":[33.77,33.91,33.88],"lowCallMs":1,"highCallMs":0}}
+{"navigation":"navigate"}
+{"stats":{"calls":135,"trianglesDrawn":1319441,"geometries":133,"textures":24,"sceneTrisAllLods":1811344,"lod0Tris":986400,"programs":32,"records":4032,"afterglow":1.7,"profile":"high","dpr":1,"buffer":[640,360]}}
+{"timings":{"textures":1606,"wallsLod1":224,"shells":58,"structures":103}}
+{"ms":607331,"res":"done","errs":[]}
+
+# Low-profile black-frame fix check (640x360): meanLuma 0-255
+{"low":35.04,"high":33.87,"lowAgain1":34.94,"lowAgain2":35.05}  (before the fix: low 0.31)

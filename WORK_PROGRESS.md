@@ -1,6 +1,6 @@
 # WORK PROGRESS
 
-**STEP 3 (S3 high-fidelity vertical slice): IN PROGRESS, started 2026-12-03.** Only S3 is in scope. Do not start other scenes.
+**STEP 3 (S3 high-fidelity vertical slice): COMPLETE 2026-12-03, waiting for user review.** Report: `docs/STEP_3_REPORT.md`. Artifact: https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N Only S3 is in scope. Do not start other scenes.
 
 ## User decisions for STEP 3 (keep after any context reset)
 - B-1 verdicts and the overall direction are approved. The architecture is a **round main Bore with rectilinear inner passages and galleries**.
@@ -34,11 +34,23 @@
   - Lit dust; AgX tone mapping; bloom on high only.
   - Fixed: inverted shadow bias (speckle), shaft veil, haze-cone blow-out in the abyss view.
   - Rejected: a per-sample penumbra jitter for the shafts. It made speckle on every wall.
-- **Next: 3-C**
-  - focus approach and return, reverse scroll, afterglow timing, mobile touch
-- **Next: 3-D**
-  - `pathReport`, `focusReport`, quality switch without a blank frame, 0 errors
-  - comparison sheets, Artifact, report, push
+- **3-C camera and interaction: done.**
+  - Focus approach (~1.2 s) and return (~0.9 s) to the same scroll position.
+  - Reverse scroll is identical.
+  - Afterglow is 1.7 s.
+  - Portrait targets centre a record.
+- **3-D optimisation and verification: done.**
+  - 11/11 functional checks pass, with 0 errors.
+  - Fixed: Low black frame (shared depth texture) and sun leaks (shadow-only rock mass).
+  - Sheets are in `docs/s3-slice/`. The KB comparison is local only (scratchpad) and was sent to the user.
+- **Open items** (see report §6):
+  - close-up rock reads as plaster
+  - flat throat and Bore
+  - Low draws 1.2 M triangles
+  - Low shaft dither
+  - portrait abyss framing
+  - no real-device test
+- **Do not start S1–S6 or the next step without user approval.**
 
 ## Earlier steps
 - STEP 2-D report: `docs/STEP_2D_REPORT.md`. Asset test: https://claude.ai/artifact/NiyDc5K8qdFX371wmNxvyW (`prototype/asset-test/`)

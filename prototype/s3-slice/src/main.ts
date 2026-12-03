@@ -30,7 +30,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 type ProfileName = 'high' | 'low';
 const PROFILES = {
   high: { dprMax: 1.75, msaa: 4, steps: 28, bloom: true, seekerMap: 1024, sunMap: 4096, dust: 7000, lod0R: 34, grain: 0.035, buildMs: 7, bounce: true },
-  low: { dprMax: 1.25, msaa: 0, steps: 12, bloom: false, seekerMap: 512, sunMap: 2048, dust: 2200, lod0R: 20, grain: 0.03, buildMs: 4, bounce: false },
+  low: { dprMax: 1.25, msaa: 0, steps: 16, bloom: false, seekerMap: 512, sunMap: 2048, dust: 2200, lod0R: 20, grain: 0.03, buildMs: 4, bounce: false },
 };
 function storedProfile(): ProfileName | null { try { const v = localStorage.getItem('strata-s3-q'); return v === 'high' || v === 'low' ? v : null; } catch { return null; } }
 let profileName: ProfileName = (params.get('q') as ProfileName) || storedProfile() || (touch ? 'low' : 'high');
@@ -392,18 +392,20 @@ function statsText() {
 
 // ---------------------------------------------------------------- test API (capture mode steps only through this)
 function pathReport(step = 0.002) {
-  const out = { minClear: Infinity, minAt: 0, minName: '', maxTurnPer1: 0, maxTurnAt: 0, minClearPortrait: Infinity, samples: 0 };
+  const out = { minClear: Infinity, minAt: 0, minName: '', maxTurnPer1: 0, maxTurnAt: 0, minClearPortrait: Infinity, maxTurnPer1Portrait: 0, maxTurnAtPortrait: 0, samples: 0 };
   const pose = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50 };
-  const prevDir = new THREE.Vector3(); let has = false;
+  const prevDir = new THREE.Vector3(), prevDirP = new THREE.Vector3(); let has = false;
   for (let p = 0; p <= 1.00001; p += step) {
     timeline.sample(p, false, pose);
     const d = distToBoxes(colliders, pose.pos);
     if (d.d < out.minClear) { out.minClear = d.d; out.minAt = p; out.minName = d.name; }
     const dir = pose.target.clone().sub(pose.pos).normalize();
     if (has) { const turn = THREE.MathUtils.radToDeg(dir.angleTo(prevDir)) * (0.01 / step); if (turn > out.maxTurnPer1) { out.maxTurnPer1 = turn; out.maxTurnAt = p; } }
-    prevDir.copy(dir); has = true;
     timeline.sample(p, true, pose);
     out.minClearPortrait = Math.min(out.minClearPortrait, distToBoxes(colliders, pose.pos).d);
+    const dirP = pose.target.clone().sub(pose.pos).normalize();
+    if (has) { const turn = THREE.MathUtils.radToDeg(dirP.angleTo(prevDirP)) * (0.01 / step); if (turn > out.maxTurnPer1Portrait) { out.maxTurnPer1Portrait = turn; out.maxTurnAtPortrait = p; } }
+    prevDir.copy(dir); prevDirP.copy(dirP); has = true;
     out.samples++;
   }
   return out;
