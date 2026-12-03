@@ -8,3 +8,10 @@
 node_modules/
 dist/
 .DS_Store
+
+# Generated concept images: usage/publication terms not yet confirmed — keep local only.
+art/concepts/**/originals/
+art/concepts/**/review/
+art/concepts/**/*.png
+art/concepts/**/*.jpg
+art/concepts/**/*.webp

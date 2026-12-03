@@ -1,6 +1,6 @@
 # HIGGSFIELD CONCEPT PROMPTS — Phase A (12장)
 
-> STEP 2-A · 작성 2026-12-02 · 상태: **준비 완료, 생성 미승인** — 실행은 사용자 승인 후 STEP 2-B 시작 시점
+> STEP 2-A · 작성 2026-12-02 · 상태: **실행 완료 (2026-12-03, STEP 2-B, 12장 · 12cr)** — 결과·평가 `STEP_2B_REPORT.md`, 기록 `art/concepts/LOG.md`. 반복 이탈(아치·3인칭 인물·장식 기계·청록 과다)을 고치는 **v2 수정안은 STEP_2B_REPORT §9 (승인 대기)**
 > 목적: "예쁜 그림"이 아니라 **실제 3D 웹사이트에서 구현 가능한 시각 목표**를 검증하는 이미지. 각 이미지는 검증할 질문 하나를 가진다.
 > 프롬프트 버전: **Master v1 / Avoidance v1**. 수정 시 버전을 올리고 `art/concepts/LOG.md`에 기록.
 

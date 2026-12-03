@@ -42,7 +42,7 @@
 | 경험의 중심 | 거대한 수직 지하 공간 · 압도적인 구조물 · 지층에 저장된 기록 · 신비로운 에너지 · 어두운 공간 | **CONFIRMED** |
 | 핵심 동작 | Scroll = 공간 깊숙이 하강 / Mouse = 주변 구조물에 빛이 반응 / Click = 카메라가 오브젝트에 접근해 세부 탐색 | **CONFIRMED** |
 | 세부 색상·재질·구조물 형태·공간 구성 | STEP 2-A 설계안: `WORLD_BUILDING.md`·`SPATIAL_DESIGN.md`·`LIGHTING_DESIGN.md`·`MATERIAL_SYSTEM.md`·`ART_DIRECTION.md`·`VISUAL_DNA.md`. **`CREATIVE_CONCEPTS.md` STRATA 초안의 챕터 팔레트(특히 CH2 적동색)는 폐기** — 레퍼런스 적색과의 거리 확보 | PROPOSED → STEP 2-B 이미지 검증 후 CONFIRMED |
-| CODEX | 후보 3종: LEDGER / **SPINE(추천)** / ROOT (`CODEX_CONCEPTS.md`) | **PENDING (Phase A D1–D3 이미지 검토 후 사용자 선택)** |
+| CODEX | 후보 3종 생성·비교 완료(D1 8.1 / **D2 SPINE 8.6** / D3 8.0, `STEP_2B_REPORT.md §4`). SPINE 우선 후보 유지. 단 생성 결과가 '꼬인 판 기둥'으로 나와 원 설계(열린 나선+코어)와 차이 | **PENDING (형태 결정 후 사용자 최종 확정)** |
 | 세계 규칙 R1–R6 | 빛=시간의 기록, 빛으로만 깨어나는 기록, 이음새 에너지, CODEX 수렴, 깎고 끼워 넣는 건축 (`WORLD_BUILDING.md §2`) | PROPOSED |
 | 장면 구성 | RIM → I IRON → II CARVED → III DEEP → IV INDEX → ASCENT/ARCHIVE, 챔버(넓음)–목(좁음) 리듬, 깊이 ~1.1km | PROPOSED |
 | 미선정 콘셉트 | C. PERIHELION, B의 나머지 요소 | 보관(사용 안 함) |
@@ -109,8 +109,8 @@
 | 항목 | 값 | 상태 |
 |---|---|---|
 | 레퍼런스 영상·추출 프레임 | 내부 분석용만. 저장소 `/private/`(gitignore), 배포본 미포함 | **CONFIRMED** |
-| 저장소 상태 (2026-12-02 STEP 2-A 확인) | 소유자 `hehsjwe`(개인 계정, 관리자 권한), **아직 public**. 포크 0, Pages·워크플로 없음, 최근 14일 클론 0회·조회 1회(고유 1). 이전 커밋 `9858899` 이미지는 비로그인 raw URL로 여전히 HTTP 200 | 비공개 전환 대기 |
-| 비공개 관리 | **개발 단계 비공개 관리 방향 승인됨.** 단 이 세션의 GitHub 연결은 저장소 설정 변경이 차단되어(HTTP 403) **소유자가 직접 전환 필요** (`REFERENCE_CONTENT_STATUS.md §5`) | CONFIRMED (방향) / 실행 대기 |
+| 저장소 공개 여부 | **웹사이트 완성까지 Public 유지, 완성 후 비공개 전환** — 비공개 전환은 다음 단계의 필수 조건이 아님 | **CONFIRMED (사용자, 2026-12-03)** |
+| 업로드 금지 | 제3자 레퍼런스 영상·이미지, API Key, 인증 정보. 새 에셋은 공개·사용 권한 확인 후에만 포함(현재 Higgsfield 콘셉트 이미지는 미포함, gitignore). 이전 커밋 레퍼런스 이미지 문제는 별도 관리 항목 | **CONFIRMED** |
 | 금지 작업 | 저장소 삭제·강제 푸시·커밋 이력 변경 **미승인** | **CONFIRMED** |
 | 되돌리기 어려운 작업 | 저장소 삭제·추가 이력 강제 변경은 사용자 승인 없이 수행하지 않음 | **CONFIRMED** |
 | 최종 웹사이트 | 제3자 레퍼런스 콘텐츠를 실제 에셋으로 사용하지 않음 | **CONFIRMED** |
@@ -119,7 +119,7 @@
 | 하위 단계 | 내용 | 크레딧 Phase | 상태 |
 |---|---|---|---|
 | 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`, 결과 `STEP_2A_REPORT.md`) | 없음(설계만) | **설계 완료 · 사용자 검토 대기** |
-| 2-B | Concept Image & Keyframe Production — Phase A 탐색 12장(`HIGGSFIELD_CONCEPT_PROMPTS.md`) → 정제 4장 → Phase B Style Anchor·키프레임 | A + B | CONFIRMED (구조) · 생성 승인 대기 |
+| 2-B | Concept Image & Keyframe Production — **Phase A 12장 생성·검토 완료 (12cr)**, 결과 `STEP_2B_REPORT.md`. 정제·Phase B 키프레임은 별도 승인 | A + B | 1차 완료 · 사용자 확인 대기 |
 | 2-C | Storyboard, Camera Choreography & Motion Design (three.js/Blender로 카메라 테스트, 0cr) | — | CONFIRMED (구조) |
 | 2-D | Core 3D Asset Generation & Validation | C + D | CONFIRMED (구조) |
 
@@ -163,6 +163,7 @@
 | 날짜 | 변경 | 근거 |
 |---|---|---|
 | 2026-12-02 | 문서 생성, STEP 1 결정 사항 기록 | STEP 1 |
-| 2026-12-02 | **STEP 2-A**: 배분 A30/B55/C120/D0/E140/R55 확정, 세계 규칙·공간·CODEX 후보·조명·재질·컬러·타이포·Visual DNA·Phase A 프롬프트 제안, 비공개 관리 방향 승인(실행은 소유자) | 사용자 STEP 02-A 지시 |
+| 2026-12-03 | **STEP 2-B**: Phase A 콘셉트 12장 생성(12cr, 누적 12/400), 평가·CODEX 비교, 저장소 Public 유지 결정 기록, 프롬프트 v2·어둠 기준 재정의 제안 | 사용자 STEP 02-B 지시 |
+| 2026-12-02 | **STEP 2-A**
 | 2026-12-02 | **예산 850 → 400cr 하드 리밋**, Phase 초기 배분, 품질 우선 비용 최적화 원칙(P18), CPU Blender 기본 환경 승인, GPU 대여 미승인, STEP 2를 2-A~2-D로 분리, 레퍼런스 잔존 이슈 재확인 | 사용자 STEP 01 Final Approval & Asset Budget Revision |
 | 2026-12-02 | 세계관 STRATA + Seeker Light 확정, 850cr 잠정 상한 + Phase A–E 승인 절차, 영어 기본 언어, 사운드 포함, 레퍼런스 내부 전용 정책, Blender 환경 추천안 추가 | 사용자 STEP 01 Final Decisions |
