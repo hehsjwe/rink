@@ -2,7 +2,7 @@
 
 > 프로젝트의 **단일 기준 문서**. 모든 디자인·기술 결정은 여기에 기록되고, 다른 문서와 충돌하면 이 문서가 우선한다.
 > 상태 표기: **CONFIRMED** (사용자 확정) · **PROPOSED** (전문가 제안, 미승인) · **PENDING** (결정/확인 필요)
-> 최종 갱신: 2026-12-02 (STEP 2-A World-Building & Art Direction 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
+> 최종 갱신: 2026-12-03 (STEP 2-C Storyboard·Camera·Graybox 반영). 변경 시 하단 Change Log에 날짜와 근거를 남긴다.
 
 ---
 
@@ -42,7 +42,7 @@
 | 경험의 중심 | 거대한 수직 지하 공간 · 압도적인 구조물 · 지층에 저장된 기록 · 신비로운 에너지 · 어두운 공간 | **CONFIRMED** |
 | 핵심 동작 | Scroll = 공간 깊숙이 하강 / Mouse = 주변 구조물에 빛이 반응 / Click = 카메라가 오브젝트에 접근해 세부 탐색 | **CONFIRMED** |
 | 세부 색상·재질·구조물 형태·공간 구성 | STEP 2-A 설계안: `WORLD_BUILDING.md`·`SPATIAL_DESIGN.md`·`LIGHTING_DESIGN.md`·`MATERIAL_SYSTEM.md`·`ART_DIRECTION.md`·`VISUAL_DNA.md`. **`CREATIVE_CONCEPTS.md` STRATA 초안의 챕터 팔레트(특히 CH2 적동색)는 폐기** — 레퍼런스 적색과의 거리 확보 | PROPOSED → STEP 2-B 이미지 검증 후 CONFIRMED |
-| CODEX | 후보 3종 생성·비교 완료(D1 8.1 / **D2 SPINE 8.6** / D3 8.0, `STEP_2B_REPORT.md §4`). SPINE 우선 후보 유지. 단 생성 결과가 '꼬인 판 기둥'으로 나와 원 설계(열린 나선+코어)와 차이 | **PENDING (형태 결정 후 사용자 최종 확정)** |
+| CODEX | D2 SPINE = 기본 방향(**CONFIRMED**, STEP 2-C 지시). 그레이박스에서 A SOLID / B OPEN 비교 → **B OPEN SPINE 추천**(`CODEX_COMPARISON.md`): 열린 이중 나선 + 금빛 코어 + 독립 석판 + 아래→위 에너지. 최종 형태·모델링은 미확정 | **B 추천 · 최종 형태 PENDING (사용자 승인)** |
 | 세계 규칙 R1–R6 | 빛=시간의 기록, 빛으로만 깨어나는 기록, 이음새 에너지, CODEX 수렴, 깎고 끼워 넣는 건축 (`WORLD_BUILDING.md §2`) | PROPOSED |
 | 장면 구성 | RIM → I IRON → II CARVED → III DEEP → IV INDEX → ASCENT/ARCHIVE, 챔버(넓음)–목(좁음) 리듬, 깊이 ~1.1km | PROPOSED |
 | 미선정 콘셉트 | C. PERIHELION, B의 나머지 요소 | 보관(사용 안 함) |
@@ -51,6 +51,8 @@
 | 항목 | 값 | 상태 |
 |---|---|---|
 | Style Anchor 이미지 | — | PENDING (STEP 2-B Phase B) |
+| 아트 디렉션 수정 (STEP 2-C) | 로마식 아치·콜로세움 인상 제거(직사각형·챔퍼 개구부), 크레인 단순화·모든 기계는 기능형, **청록은 깊은 층 광물에만**, 금빛 중심 조명, 1인칭(등불 든 3인칭 인물 없음, 작은 스케일 인물은 허용) | **CONFIRMED (사용자, 2026-12-03)** |
+| 어둠 평가 기준 | 양이 아닌 판독성 6항목 + 뭉개진 검정·밝기 손실 별도 지표 (`LIGHTING_DESIGN.md §2`) | **CONFIRMED (사용자, 2026-12-03)** |
 | 컬러 시스템 | 토큰 `ART_DIRECTION.md §2` — 무채 세계 + 빛의 색(Seeker 3800K·기록 금·Skyfall 청회) + 희소 액센트 청록 `#7FE6D6`. 빨강·마젠타·보라 금지 | PROPOSED |
 | 재질 시스템 | M01–M07 명세 + 공통 Strata Material Stack(`MATERIAL_SYSTEM.md`) — Higgsfield 메시는 원 텍스처 대신 공통 재질 적용 | PROPOSED |
 | 서체 | 추천 안 A: Cormorant Garamond / Inter / IBM Plex Mono (OFL) — 대안 B·C (`ART_DIRECTION.md §3`) | PENDING (사용자 선택) |
@@ -69,7 +71,13 @@
 | 상태머신 | IDLE / SCROLL_NAV / SCENE_TRANSITION / HOVER / FOCUS_ENTERING / FOCUS / FOCUS_EXITING | PROPOSED |
 | 포커스 중 스크롤 | 누적 임계 초과 시 복귀 | PROPOSED |
 | 스크롤 스냅 | — | PENDING (STEP 4 사용자 테스트) |
-| 모바일 조명 대체 | 터치 드래그로 빛 이동 + 유휴 시 자동 스윕 + 자이로 옵트인 | PROPOSED |
+| 모바일 조명 대체 | 그레이박스 비교 결과: **길게 누르기(350 ms) 후 드래그 = 조명**, 빠른 스와이프 = 스크롤(기본) + **Explore light 모드**(모든 드래그 = 조명, 이동은 장면 버튼) + 3초 유휴 시 자동 스윕. 자이로는 미구현 | PROPOSED (헤드리스 터치 테스트 통과, 실기기 미검증) |
+| 스토리보드 | S1 0–15 / S2 15–35 / S3 35–55 / S4 55–75 / S5 75–95 / S6 95–100% (`STORYBOARD.md`) | 구간 **CONFIRMED** · 장면 내 구도 PROPOSED |
+| 카메라 규칙 | 위치 = centripetal Catmull-Rom(키 간격으로 속도 조절), **시선 = yaw/pitch 보간(roll 0, pitch ±82°)** — 목표점 스플라인·쿼터니언 보간은 급회전·롤 뒤집힘으로 폐기. 1%당 시선 회전 ≤30°, 충돌 0, 벽 여유 ≥1.5 m (`CAMERA_TIMELINE.md`) | PROPOSED (측정 통과) |
+| 정지 후 규칙 | 기록 앞 정지 후에는 몸을 돌리지 않고 **같은 방위를 유지한 채 고개를 숙여** 다음 구간으로 | PROPOSED |
+| 카메라 단일 제어 | CameraRig만 카메라에 씀: base(p) → focus blend(FSM 가중치) → pointer(±2.5° yaw, ±1.5° pitch) → damping | PROPOSED (구현·검증) |
+| Seeker 구현 | 실제 SpotLight(8000 cd, 70 m, 22°/포커스 14°, penumbra 0.7), 기록 노출은 cone·거리·면 방향으로 계산, 잔광 약 1.7 s, 발광은 기록 자체에만(표면 조명 흉내 금지), 볼류메트릭 없음 | PROPOSED (그레이박스 수치) |
+| 엔딩 | 7단계, 전부 스크롤 위치의 순수 함수 → 역스크롤이 정확히 되감음. "깨운 기록 수"만 세션 유지 (`STORYBOARD.md`) | PROPOSED (검증) |
 
 ### 3.4 사운드
 | 항목 | 값 | 상태 |
@@ -120,7 +128,7 @@
 |---|---|---|---|
 | 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`, 결과 `STEP_2A_REPORT.md`) | 없음(설계만) | **설계 완료 · 사용자 검토 대기** |
 | 2-B | Concept Image & Keyframe Production — **Phase A 12장 생성·검토 완료 (12cr)**, 결과 `STEP_2B_REPORT.md`. 정제·Phase B 키프레임은 별도 승인 | A + B | 1차 완료 · 사용자 확인 대기 |
-| 2-C | Storyboard, Camera Choreography & Motion Design (three.js/Blender로 카메라 테스트, 0cr) | — | CONFIRMED (구조) |
+| 2-C | Storyboard, Camera Choreography & Graybox Prototype — `prototype/graybox/`, 결과 `STEP_2C_REPORT.md` (0cr) | — | **완료 · 사용자 검토 대기** |
 | 2-D | Core 3D Asset Generation & Validation | C + D | CONFIRMED (구조) |
 
 각 하위 단계는 결과 검토·승인 후 다음 단계로. Phase E·Reserve는 STEP 2–5 전체에서 필요 시 승인 사용.
@@ -150,7 +158,7 @@
 | U4 | 크레딧 ↔ 원화/달러 환산율 | 사용자 확인 또는 STEP 2 |
 | U5 | 참조 이미지 첨부 시 실제 생성 비용(현재 견적은 참조 없이 산출) | Phase A 견적 시 |
 | U6 | 업스케일 비용 | 필요 시 |
-| U7 | Higgsfield 생성물(이미지·3D·오디오)·Epidemic Sound 효과음의 웹 공개 이용 조건 | STEP 2 |
+| U7 | Higgsfield 생성물(이미지·3D·오디오)·Epidemic Sound 효과음의 웹 공개 이용 조건 — **Higgsfield 일반 약관은 확인**(소유권 주장 없음·상업 이용 제한 없음, 단 고유성 미보장·학습 라이선스, `STEP_2C_REPORT.md §6`). 개별 모델 제공사 조건·Epidemic Sound는 미확인. **약관 확인 ≠ 공개 업로드 승인** | 업로드 전 사용자 승인 |
 | U8 | Mirelo SFX 모델의 일반 사용 가능 여부("Game pipeline only" 표기) | 사운드 제작 전 |
 | U9 | KTX2 인코더(toktx/basisu) 컨테이너 설치 가능 여부 | STEP 3 |
 | U10 | 볼류메트릭 라이트 샤프트 + 실시간 Seeker Light 동시 사용 시 모바일 성능 | STEP 3 실측 |
@@ -158,12 +166,15 @@
 | U12 | 컨테이너 세션마다 Blender 재설치 자동화(환경 설정 스크립트) | 사용자 승인 시 |
 | U13 | 복잡한 실제 장면(챔버·전체 갱도)의 Blender CPU 처리 시간·메모리 | STEP 2-D / STEP 3 단계별 측정 |
 | U14 | 형상 전용 3D 생성 결과에 공용 재질을 입혔을 때의 품질 | STEP 2-D |
+| U15 | 그레이박스·최종 장면의 실제 GPU 프레임 시간(데스크톱·모바일). 클라우드는 SwiftShader 소프트웨어 렌더링이라 측정 불가 | STEP 3 실기기 |
+| U16 | iOS Safari·Android Chrome 실기기 터치(길게 누르기 조명 vs 스크롤, 주소창 높이 변화) | STEP 3 실기기 |
 
 ## 6. Change Log
 | 날짜 | 변경 | 근거 |
 |---|---|---|
 | 2026-12-02 | 문서 생성, STEP 1 결정 사항 기록 | STEP 1 |
+| 2026-12-03 | **STEP 2-C**: 스토리보드·카메라 타임라인·실행 가능한 그레이박스(SPINE A/B 포함), 아트 디렉션 수정·어둠 기준 확정 기록, B OPEN SPINE 추천, 모바일 조명 방식, Phase B 키프레임 계획(생성 0, 크레딧 0) | 사용자 STEP 02-C 지시 |
 | 2026-12-03 | **STEP 2-B**: Phase A 콘셉트 12장 생성(12cr, 누적 12/400), 평가·CODEX 비교, 저장소 Public 유지 결정 기록, 프롬프트 v2·어둠 기준 재정의 제안 | 사용자 STEP 02-B 지시 |
-| 2026-12-02 | **STEP 2-A**
+| 2026-12-02 | **STEP 2-A**: 세계관·공간·조명·재질·아트 디렉션·Visual DNA·콘셉트 프롬프트 설계 | 사용자 STEP 02-A 지시 |
 | 2026-12-02 | **예산 850 → 400cr 하드 리밋**, Phase 초기 배분, 품질 우선 비용 최적화 원칙(P18), CPU Blender 기본 환경 승인, GPU 대여 미승인, STEP 2를 2-A~2-D로 분리, 레퍼런스 잔존 이슈 재확인 | 사용자 STEP 01 Final Approval & Asset Budget Revision |
 | 2026-12-02 | 세계관 STRATA + Seeker Light 확정, 850cr 잠정 상한 + Phase A–E 승인 절차, 영어 기본 언어, 사운드 포함, 레퍼런스 내부 전용 정책, Blender 환경 추천안 추가 | 사용자 STEP 01 Final Decisions |
