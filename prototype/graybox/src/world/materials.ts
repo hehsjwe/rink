@@ -5,6 +5,7 @@ import { COLORS } from '../config';
 export const M = {
   wall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }),
   stoneLight: new THREE.MeshStandardMaterial({ color: 0x8e877c, roughness: 0.88 }),
+  stoneTerrace: new THREE.MeshStandardMaterial({ color: 0x5e5951, roughness: 0.9 }), // rim terraces: darker than stoneLight so the opening floor does not dominate
   stoneDark: new THREE.MeshStandardMaterial({ color: 0x2c2d2f, roughness: 0.8 }),
   basaltHoned: new THREE.MeshStandardMaterial({ color: 0x1e1f21, roughness: 0.38 }),
   obsidian: new THREE.MeshStandardMaterial({ color: 0x34363b, roughness: 0.32, flatShading: true }), // graybox: lighter than final so form reads
@@ -20,17 +21,18 @@ export const M = {
  * Seeker Light test; the shader adds a gold emissive term proportional to it. This is the RECORD STATE,
  * kept separate from the real SpotLight that actually lights the surrounding surfaces.
  */
-export function makeRecordMaterial(base = 0x232426) {
+export function makeRecordMaterial(base = 0x232426, dormant = 0) {
   const mat = new THREE.MeshStandardMaterial({ color: base, roughness: 0.42, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRecordGold = { value: new THREE.Color(COLORS.gold) };
-    shader.uniforms.uRecordGain = { value: 2.4 };
+    shader.uniforms.uRecordGain = { value: 1.25 }; // was 2.4: awake records clipped to white under ACES; gold must stay gold
+    shader.uniforms.uDormant = { value: dormant }; // faint sleeping glow: lets a far gallery read as a field of records
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aExposure;\nvarying float vExposure;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvExposure = aExposure;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRecordGold;\nuniform float uRecordGain;\nvarying float vExposure;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRecordGold * (vExposure * vExposure) * uRecordGain;');
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRecordGold;\nuniform float uRecordGain;\nuniform float uDormant;\nvarying float vExposure;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRecordGold * (uDormant + (vExposure * vExposure) * uRecordGain);');
   };
   return mat;
 }

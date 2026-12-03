@@ -123,7 +123,7 @@ export function buildOpenSpine(): SpineVariant {
         e.set(0.25 * open[i], -b.a, 0.12 * open[i]); q.setFromEuler(e);
         scl.set(b.d, 0.9, b.w);
         m.compose(pos, q, scl); plates.mesh.setMatrixAt(i, m);
-        plates.exp[i] = Math.max(0.08, Math.min(0.75, lit * 0.6 + (hit && lightOn ? Math.max(0, open[i] - 0.3) * 0.5 : 0)));
+        plates.exp[i] = Math.max(0.08, Math.min(0.55, lit * 0.5 + (hit && lightOn ? Math.max(0, open[i] - 0.3) * 0.5 : 0)));
       }
       plates.mesh.instanceMatrix.needsUpdate = true; plates.attr.needsUpdate = true;
       for (let k = 0; k < SEG; k++) {
@@ -131,7 +131,7 @@ export function buildOpenSpine(): SpineVariant {
         core.exp[k] = 0.15 * act.core + 0.7 * THREE.MathUtils.smoothstep(act.plates * 1.15 - h, 0, 0.1);
       }
       core.attr.needsUpdate = true;
-      coreLight.intensity = 140 * act.core + 420 * act.plates;
+      coreLight.intensity = 100 * act.core + 220 * act.plates; // was 140/420: near plates clipped to white
       coreLight.position.y = BASE + 6 + (HEIGHT - 12) * Math.min(1, act.plates);
     },
     stats: () => ({ drawCalls: 2 + 8 + 1, triangles: N * 12 + SEG * 64 + 8 * 64 * 5 * 2, movableParts: N }),

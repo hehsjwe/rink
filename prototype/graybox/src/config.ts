@@ -52,7 +52,7 @@ export const FOG_KEYS: [number, number, number][] = [
   // [y, colour, density]
   [10, 0x2a3038, 0.0042],
   [-120, 0x2b2722, 0.0050],
-  [-420, 0x1d1f22, 0.0046],
+  [-420, 0x1d1f22, 0.0030], // was 0.0046: the 220 m Carved chamber must read across on the S3 reveal
   [-760, 0x0e1416, 0.0072],
   [-1010, 0x0a0b0d, 0.0062],
 ];
@@ -66,8 +66,8 @@ export const COLORS = {
   bronze: 0x8a6b44,
 };
 
-export const SEEKER = {
-  intensity: 8000, // candela (three.js physical units)
+export const SEEKER = { calibratedDistance: 24,
+  intensity: 5000, // candela (was 8000: lit stone around records read near-white) (three.js physical units)
   distance: 70,
   angleDeg: 22,
   focusAngleDeg: 14,

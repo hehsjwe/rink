@@ -19,7 +19,7 @@ export interface CameraKey {
 export const CAMERA_KEYS: CameraKey[] = [
   // Generated layout notes: after each record dwell the view keeps its compass direction and only tilts down, so the
   // descent never spins the image; the Codex orbit is limited to ~115° around the spine.
-  { p: 0.0, pos: [-86, 26, 62], target: [0, -110, 0], fov: 40, mTarget: [-40, -120, 30], label: 'S1 start · rim reveal (lamp in foreground)' },
+  { p: 0.0, pos: [-86, 26, 62], target: [0, -38, 0], fov: 40, mTarget: [-14, -40, 10], label: 'S1 start · rim reveal (lamp in foreground)' },
   { p: 0.06, pos: [-66, 7, 50], target: [0, -150, 0], fov: 41, mTarget: [-6, -190, 0], label: 'S1 mid · push to the edge' },
   { p: 0.12, pos: [-48, -16, 36], target: [10, -130, 0], fov: 42, mTarget: [0, -190, 0], label: 'S1 · over the edge' },
   { p: 0.15, pos: [-40, -52, 26], target: [34, -82, -22], fov: 44, mTarget: [20, -120, -10], label: 'S1→S2 · into the Iron Stratum' },
@@ -29,8 +29,8 @@ export const CAMERA_KEYS: CameraKey[] = [
   { p: 0.295, pos: [-38, -164, 50], target: [-48, -172, 64], fov: 42, mTarget: [-46, -178, 62], label: 'S2 · record wall I (dwell)' },
   { p: 0.312, pos: [-24, -176, 34], target: [-41.8, -201.7, 58.9], fov: 44, mTarget: [-37.3, -208.8, 52.7], label: 'S2 · step back, keep facing the wall, tilt down' },
   { p: 0.332, pos: [10, -194, -14], target: [0.2, -261.9, -0.2], fov: 46, mTarget: [1.9, -272.8, -2.7], label: 'S2 end · look into Throat 1' },
-  { p: 0.35, pos: [5, -236, -5], target: [-1.5, -299, 4], fov: 50, mTarget: [-1.5, -315.2, 4.1], label: 'Throat 1 · fast drop' },
-  { p: 0.39, pos: [0, -272, 2], target: [34.8, -300.1, 62.2], fov: 52, mTarget: [28.7, -320.2, 51.8], label: 'S3 start · scale reveal' },
+  { p: 0.35, pos: [5, -236, -5], target: [24, -299, 10], fov: 50, mTarget: [18, -315, 6], label: 'Throat 1 · fast drop' },
+  { p: 0.39, pos: [-12, -276, -8], target: [62, -322, 52], fov: 54, mTarget: [52, -336, 44], label: 'S3 start · scale reveal' },
   { p: 0.44, pos: [15, -322, 33], target: [92, -334, -18], fov: 46, mTarget: [70, -360, -10], label: 'S3 · above the bridges, between two spans' },
   { p: 0.47, pos: [58, -360, 42], target: [102, -372, 44], fov: 42, mTarget: [100, -382, 44], label: 'S3 · approach gallery' },
   { p: 0.49, pos: [70, -368, 40], target: [101, -376, 43], fov: 41, mTarget: [101, -381, 43], label: 'S3 · settle in front of the gallery' },

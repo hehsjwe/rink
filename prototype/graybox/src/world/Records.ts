@@ -22,7 +22,7 @@ export class RecordSet {
     this.attr = new THREE.InstancedBufferAttribute(this.exposure, 1);
     this.attr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aExposure', this.attr);
-    this.mesh = new THREE.InstancedMesh(geo, makeRecordMaterial(baseColor), this.count);
+    this.mesh = new THREE.InstancedMesh(geo, makeRecordMaterial(baseColor, 0.07), this.count);
     this.mesh.name = name;
     this.centers = new Float32Array(this.count * 3);
     this.normals = new Float32Array(this.count * 3);

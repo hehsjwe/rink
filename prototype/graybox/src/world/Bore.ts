@@ -97,6 +97,13 @@ export class Bore {
     group.add(mesh);
     this.seams.push({ mesh, mat, y });
   }
+  /** Flat seam on a chamber floor (concentric with the Bore). */
+  private floorSeam(group: THREE.Group, r: number, y: number) {
+    const mat = makeSeamMaterial(); mat.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(r - 0.35, r + 0.35, 128), mat);
+    mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; group.add(mesh);
+    this.seams.push({ mesh, mat, y });
+  }
 
   private figure(group: THREE.Group, p: THREE.Vector3) {
     const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.25, 4, 8), M.figure);
@@ -111,7 +118,7 @@ export class Bore {
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i < 6; i++) { pts.push(new THREE.Vector2(90 + 6 * i, 3 * i)); pts.push(new THREE.Vector2(90 + 6 * i, 3 * (i + 1))); }
     pts.push(new THREE.Vector2(126, 18)); pts.push(new THREE.Vector2(420, 18));
-    const terr = new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(), 112), M.stoneLight);
+    const terr = new THREE.Mesh(new THREE.LatheGeometry(pts.reverse(), 112), M.stoneTerrace);
     (terr.material as THREE.Material).side = THREE.DoubleSide;
     g.add(terr);
     const a = 2.5;
@@ -252,6 +259,8 @@ export class Bore {
     }
     this.figure(g, radial(0.35, 58, -329.7));
     for (let y = -270; y > -575; y -= range(12, 22)) this.seamRing(g, R - 0.2, y);
+    this.seamRing(g, 17.6, -578); // lit lip of Throat 2: gives the drop at the end of S3 something to aim at
+    for (const r of [32, 52, 76, 98]) this.floorSeam(g, r, -579.6); // floor seams converge on Throat 2
   }
 
   // ───────────────────────── S4 Deep Stratum: raw rock, limited teal crystals, precise alloy rings, record III
@@ -299,6 +308,7 @@ export class Bore {
       'Layer 9,870 · Light from before words', 'Depth 828 m · Deep Stratum',
       'No script here. Only the pattern of the light itself, pressed into glass.');
     for (let y = -655; y > -895; y -= range(14, 24)) this.seamRing(g, R - 0.2, y);
+    this.seamRing(g, 12.6, -898); // lit lip of Throat 3
   }
 
   // ───────────────────────── S5 Index: sphere, observation ring, converging seams (the SPINE lives in Spine.ts)

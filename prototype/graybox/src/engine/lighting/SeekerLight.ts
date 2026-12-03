@@ -65,6 +65,10 @@ export class SeekerLight {
     this.light.target.updateMatrixWorld();
     const ang = THREE.MathUtils.degToRad(focused ? SEEKER.focusAngleDeg : SEEKER.angleDeg);
     this.light.angle += (ang - this.light.angle) * (this.capture ? 1 : damp(4, dt));
-    this.light.intensity = this.enabled ? SEEKER.intensity * intensityScale : 0;
+    // Lamp calibration: the beam is tuned for surfaces ~20 m away. Closer than that, inverse-square makes the
+    // lit patch clip to white, so intensity follows (distance / 20)^2 (floor 0.12). Light stays physical in shape.
+    const d = this.light.position.distanceTo(this.aim);
+    const near = THREE.MathUtils.clamp((d / SEEKER.calibratedDistance) ** 2, 0.12, 1);
+    this.light.intensity = this.enabled ? SEEKER.intensity * intensityScale * near : 0;
   }
 }

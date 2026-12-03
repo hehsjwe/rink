@@ -17,6 +17,11 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 
 // ───────────────────────── renderer / scene / camera
 const app = document.getElementById('app')!;
+if (!document.createElement('canvas').getContext('webgl2')) {
+  // No WebGL 2 (disabled GPU, very old browser, locked-down viewer): say so instead of a blank page.
+  app.innerHTML = '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#e9e4da;background:#07080a;font:15px/1.6 Inter,system-ui,sans-serif"><div><b>STRATA graybox needs WebGL 2.</b><br>This browser did not create a WebGL 2 context. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on, or run the project locally (prototype/graybox/README.md).</div></div>';
+  throw new Error('WebGL 2 unavailable');
+}
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -259,7 +264,10 @@ function update(dt: number) {
   bore.cull(camY, p > 0.955 || state.pathView);
   updateFog(camY);
   bore.skyfall.intensity = 1.4 * smooth(camY, -260, -30) + 0.03;
-  hemi.intensity = 0.55 + 0.75 * (1 - smooth(camY, -760, -120)); // graybox fill (stronger deeper) so form reads; final lighting comes from bakes
+  // graybox fill (stronger deeper) so form reads; final lighting comes from bakes.
+  // Extra fill inside the Carved chamber stands in for its baked skyfall, so the scale reveal on leaving Throat 1 reads.
+  const carved = smooth(camY, -600, -540) * (1 - smooth(camY, -275, -255));
+  hemi.intensity = 0.55 + 0.75 * (1 - smooth(camY, -760, -120)) + 1.1 * carved;
 
   const act = activation(p);
   // at the rim the lamp is only just taken (and the stone is pale): keep it soft until the descent starts

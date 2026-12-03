@@ -76,7 +76,7 @@
 | 카메라 규칙 | 위치 = centripetal Catmull-Rom(키 간격으로 속도 조절), **시선 = yaw/pitch 보간(roll 0, pitch ±82°)** — 목표점 스플라인·쿼터니언 보간은 급회전·롤 뒤집힘으로 폐기. 1%당 시선 회전 ≤30°, 충돌 0, 벽 여유 ≥1.5 m (`CAMERA_TIMELINE.md`) | PROPOSED (측정 통과) |
 | 정지 후 규칙 | 기록 앞 정지 후에는 몸을 돌리지 않고 **같은 방위를 유지한 채 고개를 숙여** 다음 구간으로 | PROPOSED |
 | 카메라 단일 제어 | CameraRig만 카메라에 씀: base(p) → focus blend(FSM 가중치) → pointer(±2.5° yaw, ±1.5° pitch) → damping | PROPOSED (구현·검증) |
-| Seeker 구현 | 실제 SpotLight(8000 cd, 70 m, 22°/포커스 14°, penumbra 0.7), 기록 노출은 cone·거리·면 방향으로 계산, 잔광 약 1.7 s, 발광은 기록 자체에만(표면 조명 흉내 금지), 볼류메트릭 없음 | PROPOSED (그레이박스 수치) |
+| Seeker 구현 | 실제 SpotLight(5000 cd, 24 m 기준 근거리 보정, 70 m, 22°/포커스 14°, penumbra 0.7), 기록 노출은 cone·거리·면 방향으로 계산, 잔광 약 1.7 s, 발광은 기록 자체에만(표면 조명 흉내 금지), 볼류메트릭 없음 | PROPOSED (그레이박스 수치) |
 | 엔딩 | 7단계, 전부 스크롤 위치의 순수 함수 → 역스크롤이 정확히 되감음. "깨운 기록 수"만 세션 유지 (`STORYBOARD.md`) | PROPOSED (검증) |
 
 ### 3.4 사운드
@@ -128,7 +128,7 @@
 |---|---|---|---|
 | 2-A | World-Building & Art Direction (`STEP_2A_PLAN.md`, 결과 `STEP_2A_REPORT.md`) | 없음(설계만) | **설계 완료 · 사용자 검토 대기** |
 | 2-B | Concept Image & Keyframe Production — **Phase A 12장 생성·검토 완료 (12cr)**, 결과 `STEP_2B_REPORT.md`. 정제·Phase B 키프레임은 별도 승인 | A + B | 1차 완료 · 사용자 확인 대기 |
-| 2-C | Storyboard, Camera Choreography & Graybox Prototype — `prototype/graybox/`, 결과 `STEP_2C_REPORT.md` (0cr) | — | **완료 · 사용자 검토 대기** |
+| 2-C | Storyboard, Camera Choreography & Graybox Prototype — `prototype/graybox/`, 결과 `STEP_2C_REPORT.md`, 미리보기 비공개 Artifact (0cr) | — | **완료 · 사용자 검토 대기** |
 | 2-D | Core 3D Asset Generation & Validation | C + D | CONFIRMED (구조) |
 
 각 하위 단계는 결과 검토·승인 후 다음 단계로. Phase E·Reserve는 STEP 2–5 전체에서 필요 시 승인 사용.
