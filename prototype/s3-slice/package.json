@@ -1,0 +1,14 @@
+{
+  "name": "strata-s3-slice",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "STRATA STEP 3: S3 The Carved Stratum, high-fidelity vertical slice",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4175"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "@types/three": "0.170.0", "typescript": "5.6.3", "vite": "5.4.11" }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>STRATA S3 Slice</title>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="spacer"></div>
+  <div id="ui">
+    <header class="id"><span class="k">STRATA</span><span class="s">S3 · The Carved Stratum</span></header>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Quality">
+        <button data-q="high" aria-pressed="false">High</button><button data-q="low" aria-pressed="false">Low</button>
+      </div>
+      <button id="explore" aria-pressed="false" hidden>Explore</button>
+    </div>
+    <p id="chapter"></p>
+    <p class="hint"><span class="d">Scroll to move · point to aim the light · click a record</span><span class="m">Swipe to move · hold, then drag to aim · tap a record</span></p>
+    <div id="rail"><div id="rail-fill"></div></div>
+    <aside id="panel" aria-live="polite">
+      <p class="t"></p><p class="m"></p><p class="b"></p>
+      <button id="close">Return to the path <kbd>Esc</kbd></button>
+    </aside>
+    <pre id="stats" hidden></pre>
+  </div>
+  <div id="load"><div class="lt">STRATA · S3</div><div class="lb"><i id="load-bar"></i></div><div id="load-msg">starting…</div></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

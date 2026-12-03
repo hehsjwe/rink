@@ -18,6 +18,27 @@
 
 ## Done in STEP 3
 - B-1 backup ZIP (originals, prompts, job IDs, sheets) sent to the user. Not in the repo.
+- **3-A assets and space: done.** In `prototype/s3-slice/`.
+  - Gallery 48 m wide, 180 m long, 166 m tall, with an abyss below.
+  - Heightfield walls with real niche geometry; 4032 records, 4 kinds.
+  - Monolithic piers, 4 bridges at 3 heights, ledges and natural metal railings.
+  - Narrow passage in, throat to the round Bore beyond.
+  - 5 skylight wells over the bridges.
+  - Chunked LOD0/LOD1 streaming.
+- **3-B visuals: done, tuning iterated.** Sheets 1–10 are kept locally in `test-output/` (gitignored).
+  - Rock shader: triplanar ORM and normal maps, strata, meandering fractures, minerals, dust, crease detection.
+  - Procedural engraving and gold fill in the grooves, driven by a record-state texture.
+  - Seeker SpotLight with a cookie, shadows and bounce.
+  - Near-field cap: the cursor hit plus 8 rim rays, so a rail at arm's length cannot blow out.
+  - Half-resolution atmosphere ray march (sun shadow map shafts, Seeker cone, height fog, Bore) with bilateral upsample.
+  - Lit dust; AgX tone mapping; bloom on high only.
+  - Fixed: inverted shadow bias (speckle), shaft veil, haze-cone blow-out in the abyss view.
+  - Rejected: a per-sample penumbra jitter for the shafts. It made speckle on every wall.
+- **Next: 3-C**
+  - focus approach and return, reverse scroll, afterglow timing, mobile touch
+- **Next: 3-D**
+  - `pathReport`, `focusReport`, quality switch without a blank frame, 0 errors
+  - comparison sheets, Artifact, report, push
 
 ## Earlier steps
 - STEP 2-D report: `docs/STEP_2D_REPORT.md`. Asset test: https://claude.ai/artifact/NiyDc5K8qdFX371wmNxvyW (`prototype/asset-test/`)

@@ -1,0 +1,286 @@
+import * as THREE from 'three';
+import type { RockMaps } from './textures';
+
+export const GOLD = new THREE.Color(1.0, 0.47, 0.1);
+
+/**
+ * One rock shader for every carved surface (walls, piers, ledges, bridges, passage, Bore).
+ * The record faces are part of the same mesh (aRec.x ≥ 0), so a whole wall segment is one draw call.
+ *
+ * Layers, all in world space (no UV seams, no repetition across modules):
+ *  - triplanar detail maps at two scales (grain, pitting, micro-fractures, chisel marks)
+ *  - strata: bands of varying thickness and lithology chosen per band, warped by low-frequency noise
+ *  - large fractures: sparse Voronoi borders in metres, rendered as depth (bump + occlusion), never as black lines
+ *  - mineral traces: iron-oxide seepage streaks, calcite crust, dust on up-facing surfaces
+ *  - baked occlusion from the geometry builder (aAO)
+ *  - records: honed face, procedural engraving (contours, arcs, notches, drill points) unique per record,
+ *    weathering per record, and gold that rises inside the grooves with the Seeker exposure.
+ */
+export function makeRockMaterial(maps: RockMaps, stateTex: THREE.DataTexture) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 });
+  const uniforms = {
+    tORM: { value: maps.orm }, tNrm: { value: maps.normal }, tNoise: { value: maps.noise }, tState: { value: stateTex },
+    uScale: { value: 0.34 }, uNrmStrength: { value: 1.0 },
+    uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
+    uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
+  };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float aAO; attribute vec4 aRec;
+uniform highp sampler2D tState;
+varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{
+  vec4 wp = modelMatrix * vec4(transformed, 1.0);
+  vWPos = wp.xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);
+  vAO = aAO; vRec = aRec; vRecW = aRec.x >= 0.0 ? 1.0 : 0.0;
+  int id = int(max(aRec.x, 0.0) + 0.5);
+  vState = aRec.x >= 0.0 ? texelFetch(tState, ivec2(id % 64, id / 64), 0) : vec4(0.0);
+}`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
+uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tNoise;
+uniform float uScale; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
+uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack;
+vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h22(vec2 p) { float n = h21(p); return vec2(n, h21(p + n * 17.0)); }
+float lowN(vec2 p) { return texture2D(tNoise, p).r; }
+vec3 perturbN(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
+  vec3 vSigmaX = dFdx(surf_pos); vec3 vSigmaY = dFdy(surf_pos); vec3 vN = surf_norm;
+  vec3 R1 = cross(vSigmaY, vN); vec3 R2 = cross(vN, vSigmaX);
+  float fDet = dot(vSigmaX, R1) * faceDirection;
+  vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
+  return normalize(abs(fDet) * surf_norm - vGrad);
+}
+// distance from p to the iso-line of f nearest to it, in metres (f varies ~linearly)
+float isoDist(float f, float k) { float d = abs(fract(f) - 0.5); return (0.5 - d) / max(k, 1e-4); }
+// procedural engraving: returns (groove 0..1, centre 0..1 = depth inside the groove, keep = weathering)
+vec3 engrave(vec2 p, vec2 size, float seed) {
+  float s1 = fract(seed * 7.13), s2 = fract(seed * 13.7), s3 = fract(seed * 29.3), s4 = fract(seed * 51.1);
+  vec2 q = p / size; // 0..1
+  float margin = 0.085;
+  vec2 dm = min(p, size - p);
+  float inside = smoothstep(margin - 0.01, margin + 0.01, min(dm.x, dm.y));
+  float g = 0.0, c = 0.0;
+  // 1. strata contours: wavy, uneven spacing, broken into runs
+  {
+    vec2 np = p * (0.55 + s1 * 0.5) + seed * 9.0;
+    float warp = (texture2D(tNoise, np * 0.08).g - 0.5) * (0.5 + s2 * 0.9) + (texture2D(tNoise, np * 0.21 + 0.3).b - 0.5) * 0.18;
+    float dens = 4.5 + s3 * 5.0; // lines per metre
+    float f = (p.y + warp) * dens + (texture2D(tNoise, vec2(p.y * 0.07, seed)).r - 0.5) * 2.0;
+    float k = dens * 1.15;
+    float w = 0.008 + 0.006 * s4;
+    float d = isoDist(f, k);
+    float runs = smoothstep(0.38, 0.47, texture2D(tNoise, vec2(p.x * 0.09 + floor(f) * 0.137, floor(f) * 0.071 + seed)).r);
+    float gl = (1.0 - smoothstep(w * 0.35, w, d)) * runs * step(0.18, s2 + 0.25);
+    c = max(c, gl * (1.0 - d / w));
+    g = max(g, gl);
+    // tally notches on a few contours
+    float lineId = floor(f);
+    float notchRow = step(0.82, h21(vec2(lineId, seed * 31.0)));
+    float nx = fract(p.x * (26.0 + s1 * 18.0) + lineId * 0.37);
+    float nm = (1.0 - smoothstep(0.08, 0.16, abs(nx - 0.5))) * (1.0 - smoothstep(0.0, 0.03, d - 0.016)) * notchRow * runs;
+    g = max(g, nm); c = max(c, nm * 0.7);
+  }
+  // 2. arcs: concentric partial rings around one or two centres (the "light ring" motif)
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    if (fi > 0.5 && s3 < 0.55) break;
+    vec2 ce = vec2(fract(s2 * 3.1 + fi * 0.43), fract(s1 * 5.3 + fi * 0.71)) * size;
+    vec2 dv = p - ce; float r = length(dv);
+    float ringN = 6.0 + s4 * 10.0;
+    float f = r * ringN;
+    float d = isoDist(f, ringN);
+    float ang = atan(dv.y, dv.x);
+    float arc = smoothstep(0.42, 0.52, texture2D(tNoise, vec2(ang * 0.25 + fi, floor(f) * 0.093 + seed)).a);
+    float lim = 1.0 - smoothstep(0.18 + s1 * 0.3, 0.24 + s1 * 0.3, r);
+    float w = 0.008;
+    float gr = (1.0 - smoothstep(w * 0.35, w, d)) * arc * lim * step(0.3, s4 + fi * 0.0);
+    g = max(g, gr); c = max(c, gr * (1.0 - d / w));
+  }
+  // 3. drilled points along a band
+  {
+    vec2 cell = floor(p / 0.06); vec2 fp = fract(p / 0.06) - 0.5 + (h22(cell + seed) - 0.5) * 0.5;
+    float pick = step(0.965 - s1 * 0.03, h21(cell + seed * 13.0)) * step(0.55, texture2D(tNoise, p * 0.05 + seed).b);
+    float d = length(fp) * 0.06;
+    float gd = (1.0 - smoothstep(0.006, 0.011, d)) * pick;
+    g = max(g, gd); c = max(c, gd * (1.0 - d / 0.011));
+  }
+  // 4. chiselled border groove, slightly wobbly
+  {
+    float wob = (texture2D(tNoise, p * 0.11 + seed).r - 0.5) * 0.02;
+    float d = abs(min(dm.x, dm.y) - margin - wob);
+    float gb = (1.0 - smoothstep(0.004, 0.011, d)) * step(0.25, s3);
+    g = max(g, gb); c = max(c, gb * (1.0 - d / 0.011));
+  }
+  g *= mix(1.0, inside, 0.92);
+  // weathering per record: worn-away patches, calcite crust, a chipped corner
+  float wear = texture2D(tNoise, p * 0.18 + seed * 3.7).g + texture2D(tNoise, p * 0.6 + seed).b * 0.4;
+  float keep = smoothstep(0.42, 0.62, wear + 0.25 * q.y - 0.12 * s2);
+  return vec3(g * keep, c * keep, keep);
+}`)
+      .replace('#include <map_fragment>', `
+vec3 wn0 = normalize(vWNrm);
+vec3 triW = pow(abs(wn0), vec3(4.0)); triW /= (triW.x + triW.y + triW.z);
+vec3 tp = vWPos * uScale;
+vec4 ormA = tri(tORM, tp, triW);
+vec4 ormB = tri(tORM, tp * 0.29 + 0.37, triW);
+vec4 triORM = mix(ormA, ormB, 0.4);
+// ---- strata: per-band lithology ----
+vec2 hz = vWPos.xz * 0.0035;
+float sy = vWPos.y + (lowN(hz + 0.1) - 0.5) * 9.0 + (texture2D(tNoise, vWPos.xz * 0.011 + vWPos.y * 0.004).g - 0.5) * 2.2;
+float bf = sy * 0.11 + (lowN(vec2(sy * 0.006, 0.3)) - 0.5) * 1.6;
+float bid = floor(bf), bt = fract(bf);
+float lith = h21(vec2(bid, 7.0)), lith2 = h21(vec2(bid + 1.0, 7.0));
+vec3 cLime = vec3(0.42, 0.39, 0.34), cSand = vec3(0.47, 0.335, 0.215), cMud = vec3(0.2, 0.19, 0.175), cChalk = vec3(0.55, 0.53, 0.48), cBas = vec3(0.13, 0.13, 0.135);
+vec3 colA = lith < 0.38 ? cLime : lith < 0.66 ? cSand : lith < 0.84 ? cMud : lith < 0.94 ? cChalk : cBas;
+vec3 colB = lith2 < 0.38 ? cLime : lith2 < 0.66 ? cSand : lith2 < 0.84 ? cMud : lith2 < 0.94 ? cChalk : cBas;
+vec3 rockCol = mix(colA, colB, smoothstep(0.9, 0.99, bt + (triORM.b - 0.5) * 0.08));
+// mid-scale beds (0.5–2 m) inside each band
+float mb = sy * 0.8 + (texture2D(tNoise, vec2(sy * 0.02, vWPos.x * 0.003 + vWPos.z * 0.003)).r - 0.5) * 1.2;
+rockCol *= 0.9 + 0.2 * h21(vec2(floor(mb), bid));
+rockCol *= 1.0 + 0.05 * sin(sy * 23.0 + triORM.b * 4.0);
+rockCol *= 0.6 + 0.72 * triORM.b;
+float isUp = smoothstep(0.55, 0.92, wn0.y);
+float isVert = 1.0 - smoothstep(0.35, 0.7, abs(wn0.y));
+// ---- large fractures: long meandering lines (iso-lines of warped low-frequency noise), in metres ----
+vec2 pc = abs(wn0.x) > abs(wn0.z) ? (abs(wn0.y) > abs(wn0.x) ? vWPos.xz : vWPos.zy) : (abs(wn0.y) > abs(wn0.z) ? vWPos.xz : vWPos.xy);
+vec2 fq = pc * 0.016 + (vec2(texture2D(tNoise, pc * 0.05).r, texture2D(tNoise, pc * 0.05 + 0.5).g) - 0.5) * 0.06;
+float fn = texture2D(tNoise, fq).a;
+float fe = 0.15;
+float fgx = (texture2D(tNoise, fq + vec2(fe * 0.016, 0.0)).a - fn) / fe, fgy = (texture2D(tNoise, fq + vec2(0.0, fe * 0.016)).a - fn) / fe;
+float fdist = abs(fn - 0.5) / max(length(vec2(fgx, fgy)), 1e-4); // metres to the fracture line
+float cw = 0.012 + 0.03 * texture2D(tNoise, pc * 0.021).b;
+float crackOn = smoothstep(0.52, 0.62, texture2D(tNoise, pc * 0.0071 + 0.31).g) * uCrack;
+float crack = (1.0 - smoothstep(cw * 0.25, cw, fdist)) * crackOn;
+float lip = (smoothstep(cw, cw * 1.8, fdist) - smoothstep(cw * 1.8, cw * 5.0, fdist)) * crackOn;
+float microC = triORM.a;
+rockCol *= 1.0 - crack * 0.42 - microC * 0.1;
+rockCol *= 1.0 + lip * 0.06;
+// ---- mineral traces ----
+float along = abs(wn0.x) > abs(wn0.z) ? vWPos.z : vWPos.x;
+float streakN = texture2D(tNoise, vec2(along * 0.35, vWPos.y * 0.018)).g;
+float rust = smoothstep(0.66, 0.8, streakN) * isVert * smoothstep(0.2, 0.7, texture2D(tNoise, vec2(along * 0.05, vWPos.y * 0.004 + 0.4)).r);
+rockCol = mix(rockCol, rockCol * vec3(1.18, 0.82, 0.58), rust * 0.65);
+float calc = smoothstep(0.7, 0.82, texture2D(tNoise, vWPos.xz * 0.05 + vWPos.y * 0.03).b + 0.15 * triORM.b) * (1.0 - isUp * 0.5);
+rockCol = mix(rockCol, cChalk * 1.15, calc * 0.45);
+rockCol = mix(rockCol, vec3(0.5, 0.475, 0.44) * (0.85 + 0.3 * triORM.b), isUp * 0.6);
+// ---- records ----
+float isRec = step(0.999, vRecW);
+float kindN = floor(vRec.y / 10.0 + 0.001);
+float seedR = fract(vRec.y);
+vec2 rsz = vState.ba;
+vec3 eng = vec3(0.0);
+float level = vState.r, sel = vState.g;
+if (isRec > 0.5) {
+  vec2 rp = vRec.zw * rsz;
+  if (kindN < 0.5) eng = engrave(rp, rsz, seedR);
+  // honed face: darker, finer, slightly cooler than the surrounding rock, with a tooled margin
+  vec2 dm = min(rp, rsz - rp);
+  float edgeZone = 1.0 - smoothstep(0.03, 0.08, min(dm.x, dm.y));
+  rockCol = mix(rockCol * 0.78 + vec3(0.0, 0.004, 0.008), rockCol, edgeZone * 0.7);
+  rockCol *= 1.0 - eng.x * 0.35;
+}
+diffuseColor.rgb = rockCol;
+`)
+      .replace('#include <roughnessmap_fragment>', `
+float roughnessFactor = clamp(0.6 + 0.36 * triORM.g + isUp * 0.08 + crack * 0.15 - calc * 0.1, 0.35, 1.0);
+if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 0.85, eng.x);`)
+      .replace('#include <normal_fragment_maps>', `
+{
+  vec3 wn = wn0;
+  float ns = uNrmStrength * (isRec > 0.5 ? 0.35 : 1.0);
+  vec3 nX = texture2D(tNrm, tp.zy).xyz * 2.0 - 1.0; nX.xy *= ns;
+  vec3 nY = texture2D(tNrm, tp.xz).xyz * 2.0 - 1.0; nY.xy *= ns;
+  vec3 nZ = texture2D(tNrm, tp.xy).xyz * 2.0 - 1.0; nZ.xy *= ns;
+  nX = vec3(nX.xy + wn.zy, abs(nX.z) * wn.x);
+  nY = vec3(nY.xy + wn.xz, abs(nY.z) * wn.y);
+  nZ = vec3(nZ.xy + wn.xy, abs(nZ.z) * wn.z);
+  vec3 bw = normalize(nX.zyx * triW.x + nY.xzy * triW.y + nZ.xyz * triW.z);
+  // keep the interpolated (smooth) geometric normal's shading, add detail as a delta
+  vec3 geoV = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+  vec3 detV = normalize((viewMatrix * vec4(bw, 0.0)).xyz);
+  // crisp creases: where the triangle's own normal departs from the smoothed vertex normal (chamfers,
+  // niche sides, broken edges), shade with the triangle normal; elsewhere keep the smooth normal
+  vec3 flatN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+  float crease = smoothstep(0.08, 0.3, 1.0 - dot(normal, flatN));
+  normal = normalize(mix(normal, flatN, crease));
+  normal = normalize(normal + (detV - geoV));
+  // procedural relief: fractures and engraved grooves are real height for the lighting (world metres)
+  float hb = -crack * 0.03 - eng.y * 0.009; // V-shaped grooves: one wall catches the light, the other falls into shadow
+  vec2 dH = vec2(dFdx(hb), dFdy(hb));
+  normal = perturbN(-vViewPosition, normal, dH, faceDirection);
+}`)
+      .replace('#include <aomap_fragment>', `
+float cav = mix(1.0, triORM.r, 0.85);
+float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
+reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale;
+reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
+reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.45) * uDirScale;
+reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
+`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (isRec > 0.5 && kindN < 0.5) {
+  // gold rises inside the grooves: deepest part first, lower part of the record first, then upward and outward
+  float fill = clamp(level * 1.35 - vRec.w * 0.32 + 0.05, 0.0, 1.0);
+  float inGroove = smoothstep(1.0 - fill, 1.0 - fill + 0.3, eng.y) * step(0.001, eng.x);
+  float pulse = 0.82 + 0.18 * sin(uTime * 2.1);
+  float lv = level * uGain + sel * uSelGain * pulse;
+  float dormant = uDormant * smoothstep(0.72, 0.95, eng.y);
+  totalEmissiveRadiance += uGold * (inGroove * lv + dormant) * eng.x;
+}`);
+  };
+  m.customProgramCacheKey = () => 'strata-s3-rock-v1';
+  return { material: m, uniforms };
+}
+
+/** Pale alloy (railings) and oxidised bronze (sill bars): metal reflects only, never glows. */
+export function makeMetalMaterial(color: number, rough: number, env: THREE.Texture | null, maps: RockMaps) {
+  const m = new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: rough, envMap: env, envMapIntensity: 0.4 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.tORM = { value: maps.orm };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+varying vec3 vMW;`).replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 w = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+w = instanceMatrix * w;
+#endif
+vMW = (modelMatrix * w).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vMW; uniform sampler2D tORM;`).replace('#include <roughnessmap_fragment>', `
+vec4 mo = texture2D(tORM, vMW.xz * 0.7 + vMW.y * 0.31);
+float roughnessFactor = clamp(roughness + (mo.g - 0.8) * 0.5 + mo.a * 0.2, 0.15, 0.95);`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+vec4 mo2 = texture2D(tORM, vMW.zy * 1.3);
+diffuseColor.rgb *= 0.82 + 0.3 * mo2.b;
+// grime collects low on posts and plates
+float relY = min(abs(vMW.y), min(abs(vMW.y + 18.0), abs(vMW.y - 16.0)));
+diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.22, relY));`);
+  };
+  m.customProgramCacheKey = () => 'strata-s3-metal-' + color;
+  return m;
+}
+
+/** A dim procedural environment for metal reflections: cold slot light above, dark rock around, warm floor glow. */
+export function makeEnvironment(renderer: THREE.WebGLRenderer) {
+  const scene = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(10, 32, 16);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vP; void main(){ vec3 d = normalize(vP);
+      vec3 c = mix(vec3(0.012,0.012,0.014), vec3(0.03,0.034,0.04), smoothstep(-0.2, 0.8, d.y));
+      c += vec3(0.5,0.58,0.7) * smoothstep(0.985, 0.998, d.y) * 2.0;
+      c += vec3(0.05,0.035,0.02) * smoothstep(0.0, -0.8, d.y);
+      gl_FragColor = vec4(c, 1.0); }`,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+  const pm = new THREE.PMREMGenerator(renderer);
+  const rt = pm.fromScene(scene, 0, 0.1, 100);
+  pm.dispose(); geo.dispose(); mat.dispose();
+  return rt.texture;
+}
