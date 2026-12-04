@@ -21,13 +21,14 @@ export const SKY_GLSL = /* glsl */ `
 // abyss. Light from the openings arrives from above and from the hall's centre line, so surfaces facing up or
 // facing across the hall take more of it. (Shared with the haze in the atmosphere pass.)
 float skyField(vec3 p) {
-  float hgt = smoothstep(-100.0, 46.0, p.y);
+  // falls off with depth, but light keeps bouncing down the shaft walls: the galleries 30–60 m down stay readable
+  float hgt = smoothstep(-150.0, 46.0, p.y);
   float pools = 0.0;
   pools += exp(-pow((p.z + 14.0) / 16.0, 2.0)); pools += exp(-pow((p.z + 41.0) / 16.0, 2.0));
   pools += exp(-pow((p.z + 83.0) / 16.0, 2.0)); pools += exp(-pow((p.z + 125.0) / 16.0, 2.0));
   pools += exp(-pow((p.z + 163.0) / 16.0, 2.0));
   float inHall = smoothstep(4.0, -6.0, p.z) * smoothstep(-200.0, -178.0, p.z);
-  return hgt * hgt * hgt * 1.4 * (0.4 + 0.8 * min(pools, 1.0)) * inHall;
+  return hgt * hgt * 1.2 * (0.4 + 0.8 * min(pools, 1.0)) * inHall;
 }
 `;
 
@@ -157,13 +158,13 @@ vec4 aX = texture2D(tORM, tp.zy + bo), aZ = texture2D(tORM, tp.xy + bo);
 vec4 aY = upF ? texture2D(tFloorA, tp.xz) : texture2D(tORM, tp.xz + bo);
 vec4 triORM = aX * triW.x + aY * triW.y + aZ * triW.z;
 float lith = h21(vec2(bid, 7.0)), lith2 = h21(vec2(bid + 1.0, 7.0));
-vec3 cLime = vec3(0.42, 0.39, 0.34), cSand = vec3(0.47, 0.335, 0.215), cMud = vec3(0.2, 0.19, 0.175), cChalk = vec3(0.55, 0.53, 0.48), cBas = vec3(0.13, 0.13, 0.135);
+vec3 cLime = vec3(0.42, 0.39, 0.34), cSand = vec3(0.45, 0.37, 0.285), cMud = vec3(0.2, 0.19, 0.175), cChalk = vec3(0.55, 0.53, 0.48), cBas = vec3(0.13, 0.13, 0.135);
 vec3 colA = lith < 0.38 ? cLime : lith < 0.66 ? cSand : lith < 0.84 ? cMud : lith < 0.94 ? cChalk : cBas;
 vec3 colB = lith2 < 0.38 ? cLime : lith2 < 0.66 ? cSand : lith2 < 0.84 ? cMud : lith2 < 0.94 ? cChalk : cBas;
 vec3 rockCol = mix(colA, colB, smoothstep(0.9, 0.99, bt + (triORM.b - 0.5) * 0.08));
 // mid-scale beds (0.5–2 m) inside each band: tone and a slight hue shift between ochre and grey
 rockCol *= 0.8 + 0.4 * bedR;
-rockCol = mix(rockCol, rockCol * vec3(1.12, 0.96, 0.8), smoothstep(0.55, 0.95, bedR2) * 0.6);
+rockCol = mix(rockCol, rockCol * vec3(1.06, 0.98, 0.9), smoothstep(0.55, 0.95, bedR2) * 0.6);
 rockCol = mix(rockCol, vec3(dot(rockCol, vec3(0.33))), smoothstep(0.7, 1.0, 1.0 - bedR2) * 0.35);
 rockCol *= 0.42 + 1.16 * triORM.b;
 float isUp = smoothstep(0.55, 0.92, wn0.y);
@@ -189,7 +190,7 @@ float rust = smoothstep(0.66, 0.8, streakN) * isVert * smoothstep(0.2, 0.7, text
 rockCol = mix(rockCol, rockCol * vec3(1.18, 0.82, 0.58), rust * 0.65);
 float calc = smoothstep(0.7, 0.82, texture2D(tNoise, vWPos.xz * 0.05 + vWPos.y * 0.03).b + 0.15 * triORM.b) * (1.0 - isUp * 0.5);
 rockCol = mix(rockCol, cChalk * 1.15, calc * 0.45);
-rockCol = mix(rockCol, vec3(0.43, 0.41, 0.38) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
+rockCol = mix(rockCol, vec3(0.34, 0.325, 0.3) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
 // ---- records ----
 float isRec = step(0.999, vRecW);
 float kindN = floor(vRec.y / 10.0 + 0.001);
@@ -241,7 +242,7 @@ float cav = mix(1.0, triORM.r, 0.9);
 float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
 {
   vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
-  float facing = clamp(0.22 + 0.78 * nW.y + 0.4 * (-sign(vWPos.x) * nW.x), 0.05, 1.0);
+  float facing = clamp(0.22 + 0.58 * nW.y + 0.4 * (-sign(vWPos.x) * nW.x), 0.05, 1.0);
   float sk = skyField(vWPos);
   if (uBore > 0.5) {
     // inside the Bore: top light from the open shaft 1 km above, falling off with depth; surfaces that face up

@@ -1,6 +1,6 @@
 # WORK PROGRESS
 
-**STEP 3+ (S3 cinematic visual quality upgrade): IN PROGRESS, started 2026-12-04.** STEP 3 is conditionally approved (functional). Do not start STEP 4 or other scenes.
+**STEP 3+ (S3 cinematic visual quality upgrade): COMPLETE 2026-12-04, waiting for user review.** Report: `docs/STEP_3PLUS_REPORT.md`. Preview: newest version of https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N STEP 3 is conditionally approved (functional). **Do not start STEP 4 or other scenes. Next-pass proposals P1–P5 (report §7) all need approval.**
 
 ## STEP 3+ decisions and constraints (keep after any context reset)
 - Goal: S3 must read as a real, filmed underground ruin, not a 3D website or low-end game. Judge by the image, not by code or tests.
@@ -50,6 +50,13 @@
   - Tiny metal casts no shadow and is hidden on Low.
   - Sun map uses LOD1 permanently, so there is no re-render on LOD swap.
   - Low renders the Seeker shadow every other frame while the lamp is steady.
+- 3+E (2026-12-04): final tuning, then stop.
+  - More uncut courses: 1483 of 4032 cells; 34 merged alcoves.
+  - Floor dust and band colours toned down.
+  - Sky fill reaches deeper (falloff to y −150), so the mobile abyss shows the piers and walls.
+  - Fixed: the High→Low switch dropped one dark frame (the Seeker map was skipped right after a resize). The haze history resets on a profile switch.
+  - Stopped tuning per §9; next-pass proposals are in the report §7.
+  - Credits: 0 cr in STEP 3+. Project total 24.5 / 400.
 
 **STEP 3 (S3 high-fidelity vertical slice): COMPLETE 2026-12-03, conditionally approved 2026-12-04.** Report: `docs/STEP_3_REPORT.md`. Artifact: https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N Only S3 is in scope. Do not start other scenes.
 

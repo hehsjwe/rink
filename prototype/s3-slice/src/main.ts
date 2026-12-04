@@ -509,7 +509,8 @@ const api = {
     return out;
   },
   /** draw calls and triangles per frame, split into shadow passes and everything else (renders one frame) */
-  passReport(sunToo = false) {
+  passReport(sunToo = false, seekerToo = false) {
+    if (seekerToo) seeker.light.shadow.needsUpdate = true;
     const sm = renderer.shadowMap as any, info = renderer.info;
     const orig = sm.render; let sc = 0, st = 0;
     sm.render = function (...a: any[]) { const c0 = info.render.calls, t0 = info.render.triangles; orig.apply(this, a); sc += info.render.calls - c0; st += info.render.triangles - t0; };

@@ -114,7 +114,7 @@ export function buildRecords(): RecordInfo[] {
         // collapse in irregular patches that cross rows, and clusters of niches cut but never filled
         const coll = noise3(sMid * 0.07 + side * 17, yMid * 0.1, 7.7) + 0.35 * noise3(sMid * 0.3, yMid * 0.3, 2.2);
         const emptyZ = noise3(sMid * 0.05 + side * 5, yMid * 0.22, 4.4);
-        const kind: RecordKind = course > 0.22 ? 3 : coll > 0.66 ? 2 : (emptyZ > 0.42 && hsh < 0.55) ? 1 : hsh < 0.02 ? 2 : hsh < 0.06 ? 1 : 0;
+        const kind: RecordKind = course > 0.1 ? 3 : coll > 0.66 ? 2 : (emptyZ > 0.42 && hsh < 0.55) ? 1 : hsh < 0.02 ? 2 : hsh < 0.06 ? 1 : 0;
         const depth = kind === 2 ? 0.75 : 0.3 + h2 * 0.26;
         const e = CELL.e;
         const s0 = seg * SEG + cl.m0 + e, s1 = seg * SEG + cl.m1 - e, y0 = rw.m0 + e, y1 = rw.m1 - e;
