@@ -212,7 +212,7 @@ vec4 cX = vec4(0.0), nX4 = vec4(0.5, 0.5, 1.0, 1.0), cY = cX, nY4 = nX4, cZ = cX
   if (rf < 0.09) { \
     vec2 o0 = gbo + h22(vec2(rid - 1.0, gbid)) * vec2(7.3, 0.83); \
     vec4 C0 = atl(tORM, vec2(U, V) * uScale * gS + o0, sHalf, GX, GY), N0 = atl(tNrm, vec2(U, V) * uScale * gS + o0, sHalf, GX, GY); \
-    float b = clamp((C.a - C0.a) * 3.0 + (rf / 0.09 - 0.5) * 2.4 + 0.5, 0.0, 1.0); \
+    float w = rf / 0.09; float b = clamp(w + (C.a - C0.a) * w * (1.0 - w) * 4.0, 0.0, 1.0); /* 0 at the run boundary, 1 at the end of the seam; height decides in between */ \
     C = mix(C0, C, b); N = mix(N0, N, b); \
   } }
 if (triW.x > 0.004) RUN(vWPos.z, vWPos.y, gXx, gXy, cX, nX4)
@@ -221,7 +221,11 @@ if (triW.z > 0.004) RUN(vWPos.x, vWPos.y, gZx, gZy, cZ, nZ4)
 // a fallen piece is wall rock on every face (no walkway gravel on its top)
 if (triW.y > 0.004) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
 #else
-if (triW.y > 0.004) {
+// sills and soffits inside the wall (niche floors and lintels, bed steps on the face) are cut rock, not walkway: the wall
+// scan as a bedding plane (the gravel read as fur on these narrow strips seen edge-on)
+bool inWall = dressed > 0.5 && abs(vWPos.x) > 24.05;
+if (triW.y > 0.004 && inWall) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
+else if (triW.y > 0.004) {
   if (upF) { cY = textureGrad(tFloorA, tf.xz, gFx, gFy); nY4 = textureGrad(tFloorN, tf.xz, gFx, gFy); }
   // undersides (lintels, ledge soffits) show a bedding plane, not the laminae edge-on: use the isotropic scan, rock-tinted
   else { cY = textureGrad(tFloorA, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); cY.rgb *= vec3(1.6, 1.48, 1.36); nY4 = textureGrad(tFloorN, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); }
@@ -233,7 +237,9 @@ vec4 scN = nX4 * triW.x + nY4 * triW.y + nZ4 * triW.z;
   // tooled face: contrast toward the material's mean, cavities half filled
   vec3 meanC = sHalf > 0.5 ? vec3(0.30, 0.243, 0.19) : vec3(0.336, 0.297, 0.255);
   float dz = dressed * (1.0 - smoothstep(0.55, 0.92, wn0.y));
-  scC.rgb = mix(scC.rgb, meanC, dz * 0.3); scN.a = mix(scN.a, 1.0, dz * 0.5);
+  // record faces were dressed finer still (KB-04: smooth panels): keep the grain, lose the scan's blocky joints
+  float rf2 = dz * 0.3 + vRecW * 0.45;
+  scC.rgb = mix(scC.rgb, meanC, rf2); scN.a = mix(scN.a, 1.0, dz * 0.5 + vRecW * 0.3);
 }
 float scTone = clamp(dot(scC.rgb, vec3(0.2126, 0.7152, 0.0722)) * 2.2, 0.0, 1.0);
 // the rest of the shader reads (cavity, roughness, tone, height)
