@@ -48,18 +48,25 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
     uniforms.tORM.value = set.wallA; uniforms.tNrm.value = set.wallN; uniforms.tFloorA.value = set.floorA; uniforms.tFloorN.value = set.floorN;
     uniforms.uScale.value = set.kind === 'scan' ? 0.5 : 0.4; // scan tiles: 2 m (Cliff Side is 1.83 m in reality)
   };
-  m.onBeforeCompile = (sh) => {
+  const patch = (sh: THREE.WebGLProgramParametersWithUniforms, debris: boolean) => {
     bind();
     const SCAN = set.kind === 'scan';
     if (SCAN) sh.defines = { ...(sh.defines ?? {}), ROCK_SCAN: '' };
+    if (debris) sh.defines = { ...(sh.defines ?? {}), ROCK_DEBRIS: '' };
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aAO; attribute vec4 aRec;
 uniform highp sampler2D tState;
-varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;`)
+varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
+#ifdef ROCK_DEBRIS
+varying vec2 vUvD;
+#endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 {
+#ifdef ROCK_DEBRIS
+  vUvD = uv;
+#endif
   vec4 wp = modelMatrix * vec4(transformed, 1.0);
   vWPos = wp.xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);
   vAO = aAO; vRec = aRec; vRecW = aRec.x >= 0.0 ? 1.0 : 0.0;
@@ -68,6 +75,9 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
 }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
+#ifdef ROCK_DEBRIS
+varying vec2 vUvD; uniform sampler2D tDebNAO;
+#endif
 varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
 uniform float uScale; uniform float uScaleF; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
@@ -184,6 +194,9 @@ float gS = (sHalf > 0.5 ? 1.0 / 1.83 : 0.5) / uScale;
 // dressed: the carved zone and the piers were cut back to a tooled face, so the scan's macro relief is shaved off
 // there while its grain stays; the raw rock above and below the carved zone keeps the full relief
 float dressed = uBore > 0.5 ? 0.0 : smoothstep(33.0, 30.0, vWPos.y) * smoothstep(-38.0, -35.0, vWPos.y);
+#ifdef ROCK_DEBRIS
+dressed = 0.0; // fallen rock is broken, never tooled
+#endif
 vec2 gbo = vec2(h21(vec2(gbid, 1.7)) * 13.1, h21(vec2(gbid, 5.3)));
 // along a bed, runs of 5-9 m show different parts of the scan; runs meet in a height-blended seam (no 2 m repeat)
 vec2 gXx = dFdx(tp.zy) * gS, gXy = dFdy(tp.zy) * gS, gZx = dFdx(tp.xy) * gS, gZy = dFdy(tp.xy) * gS, gYx = dFdx(tp.xz) * gS, gYy = dFdy(tp.xz) * gS;
@@ -201,11 +214,16 @@ vec4 cX = vec4(0.0), nX4 = vec4(0.5, 0.5, 1.0, 1.0), cY = cX, nY4 = nX4, cZ = cX
   } }
 if (triW.x > 0.004) RUN(vWPos.z, vWPos.y, gXx, gXy, cX, nX4)
 if (triW.z > 0.004) RUN(vWPos.x, vWPos.y, gZx, gZy, cZ, nZ4)
+#ifdef ROCK_DEBRIS
+// a fallen piece is wall rock on every face (no walkway gravel on its top)
+if (triW.y > 0.004) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
+#else
 if (triW.y > 0.004) {
   if (upF) { cY = textureGrad(tFloorA, tf.xz, gFx, gFy); nY4 = textureGrad(tFloorN, tf.xz, gFx, gFy); }
   // undersides (lintels, ledge soffits) show a bedding plane, not the laminae edge-on: use the isotropic scan, rock-tinted
   else { cY = textureGrad(tFloorA, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); cY.rgb *= vec3(1.6, 1.48, 1.36); nY4 = textureGrad(tFloorN, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); }
 }
+#endif
 vec4 scC = cX * triW.x + cY * triW.y + cZ * triW.z;
 vec4 scN = nX4 * triW.x + nY4 * triW.y + nZ4 * triW.z;
 {
@@ -248,6 +266,9 @@ float fgx = (texture2D(tNoise, fq + vec2(fe * 0.016, 0.0)).a - fn) / fe, fgy = (
 float fdist = abs(fn - 0.5) / max(length(vec2(fgx, fgy)), 1e-4); // metres to the fracture line
 float cw = 0.012 + 0.03 * texture2D(tNoise, pc * 0.021).b;
 float crackOn = smoothstep(0.52, 0.62, texture2D(tNoise, pc * 0.0071 + 0.31).g) * uCrack;
+#ifdef ROCK_DEBRIS
+crackOn = 0.0; // the hall's fracture network is in the walls, not in the pieces that fell out of them
+#endif
 float crack = (1.0 - smoothstep(cw * 0.25, cw, fdist)) * crackOn;
 float lip = (smoothstep(cw, cw * 1.8, fdist) - smoothstep(cw * 1.8, cw * 5.0, fdist)) * crackOn;
 float microC = 0.0;
@@ -262,6 +283,13 @@ float calc = smoothstep(0.7, 0.82, texture2D(tNoise, vWPos.xz * 0.05 + vWPos.y *
 rockCol = mix(rockCol, cChalk * 1.15, calc * 0.45);
 #ifdef ROCK_SCAN
 rockCol = mix(rockCol, vec3(0.3, 0.29, 0.27) * (0.8 + 0.4 * triORM.b), isUp * 0.22);
+#ifdef ROCK_DEBRIS
+{
+  // fallen rock has lain in the hall's dust: its top takes the walkway's colour, the rest is a shade duller than the face
+  vec3 flo = textureGrad(tFloorA, tf.xz, gFx, gFy).rgb;
+  rockCol = mix(rockCol * 0.74, flo * 1.1, smoothstep(0.15, 0.85, wn0.y) * 0.65);
+}
+#endif
 #else
 rockCol = mix(rockCol, vec3(0.34, 0.325, 0.3) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
 #endif
@@ -311,9 +339,23 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
   // crisp creases: where the triangle's own normal departs from the smoothed vertex normal (chamfers,
   // niche sides, broken edges), shade with the triangle normal; elsewhere keep the smooth normal
   vec3 flatN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+#ifdef ROCK_DEBRIS
+  {
+    // baked high-poly relief (Blender, tangent space, OpenGL green; glTF UVs run downward, hence -y), with a
+    // derivative-built tangent frame (the kit carries no tangents); the scan adds grain at a third of its strength
+    vec3 mn = texture2D(tDebNAO, vUvD).xyz * 2.0 - 1.0; mn.y = -mn.y; mn.z = sqrt(max(1.0 - dot(mn.xy, mn.xy), 0.0));
+    vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(vUvD), st1 = dFdy(vUvD);
+    vec3 N = normal, q1p = cross(q1, N), q0p = cross(N, q0);
+    vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;
+    float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);
+    normal = normalize(T * sc * mn.x + B * sc * mn.y + N * mn.z);
+    normal = normalize(normal + (detV - geoV) * 0.35);
+  }
+#else
   float crease = smoothstep(0.08, 0.3, 1.0 - dot(normal, flatN));
   normal = normalize(mix(normal, flatN, crease));
   normal = normalize(normal + (detV - geoV));
+#endif
   // procedural relief: fractures and engraved grooves are real height for the lighting (world metres)
   float hb = -crack * 0.03 - eng.y * 0.009; // V-shaped grooves: one wall catches the light, the other falls into shadow
   vec2 dH = vec2(dFdx(hb), dFdy(hb));
@@ -321,6 +363,9 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
 }`)
       .replace('#include <aomap_fragment>', `
 float cav = mix(1.0, triORM.r, 0.9);
+#ifdef ROCK_DEBRIS
+{ float dao = texture2D(tDebNAO, vUvD).b; cav = mix(1.0, triORM.r, 0.5) * dao * dao; }
+#endif
 float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
 {
   vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
@@ -352,8 +397,17 @@ if (isRec > 0.5 && kindN < 0.5) {
   totalEmissiveRadiance += uGold * (inGroove * lv + dormant) * eng.x;
 }`);
   };
+  m.onBeforeCompile = (sh) => patch(sh, false);
   m.customProgramCacheKey = () => 'strata-s3-rock-v3-' + set.kind;
-  return { material: m, uniforms };
+  /** Fallen rock from the debris kit: the same rock (shared uniforms, so lighting and profile changes follow) plus the kit's baked normal and AO. */
+  const debrisMaterial = (nao: THREE.Texture) => {
+    const d = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 });
+    (uniforms as Record<string, { value: unknown }>).tDebNAO = { value: nao };
+    d.onBeforeCompile = (sh) => patch(sh, true);
+    d.customProgramCacheKey = () => 'strata-s3-rock-v3-debris-' + set.kind;
+    return d;
+  };
+  return { material: m, uniforms, debrisMaterial };
 }
 
 /** Pale alloy (railings) and oxidised bronze (sill bars): metal reflects only, never glows. */

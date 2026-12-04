@@ -3,12 +3,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SEGMENTS, type RecordInfo } from './layout';
 import { buildHeightfield } from './heightfield';
 import { wallSegmentSpec, shellSpecs, boreGeometry, WALL_CHUNKS, sliceSpec } from './walls';
-import { buildPiers, buildLedges, buildBridges, buildRubble, buildBoreRings } from './structures';
+import { buildPiers, buildLedges, buildBridges, buildBoreRings } from './structures';
 
 /**
  * The rock geometry of S3 as a fixed list of named pieces. The runtime (main.ts) and the offline AO bake
  * (tools/export_geo.ts → Blender) both build from here, so a baked AO array always meets the same vertices.
- * Keys are stable: wall{side}-{seg}-{chunk}-lod{0|1}, shell-{group}, piers, ledges, bridges, rubble, bore, boreRings.
+ * Keys are stable: wall{side}-{seg}-{chunk}-lod{0|1}, shell-{group}, piers, ledges, bridges, bore, boreRings;
+ * the fallen rock (src/world/debris.ts) adds debris-lod{0|1}-{slab}[-t].
  */
 export function runGen<T>(g: Generator<void, T>): T { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
@@ -26,11 +27,11 @@ export function shellGroups(): { key: string; geo: THREE.BufferGeometry }[] {
   return Object.keys(groups).map((k) => ({ key: `shell-${k}`, geo: groups[k].length > 1 ? mergeGeometries(groups[k])! : groups[k][0] }));
 }
 
-/** Rock structures, merged (main.ts splits piers/ledges/bridges by z after the AO is applied). */
+/** Rock structures, merged (the old procedural rubble is replaced by the Blender debris kit, src/world/debris.ts) (main.ts splits piers/ledges/bridges by z after the AO is applied). */
 export function structureList(): { key: string; geo: THREE.BufferGeometry; bore?: boolean }[] {
   return [
     { key: 'piers', geo: buildPiers() }, { key: 'ledges', geo: buildLedges() }, { key: 'bridges', geo: buildBridges() },
-    { key: 'rubble', geo: buildRubble() }, { key: 'bore', geo: boreGeometry(), bore: true }, { key: 'boreRings', geo: buildBoreRings(), bore: true },
+    { key: 'bore', geo: boreGeometry(), bore: true }, { key: 'boreRings', geo: buildBoreRings(), bore: true },
   ];
 }
 

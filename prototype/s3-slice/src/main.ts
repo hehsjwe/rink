@@ -18,6 +18,8 @@ import { buildSeamBackers, buildShadowMass, buildRailings, pinMatrices } from '.
 import { makeRockMaps, loadRockSet } from './render/textures';
 import { makeBedLuts } from './render/bedlut';
 import { loadAoBake } from './render/aobake';
+import { loadDebrisKit } from './render/debrisKit';
+import { placeDebris, debrisGroups, DEBRIS_SLAB } from './world/debris';
 import { runGen, wallKey, shellGroups, structureList } from './world/assemble';
 import { makeRockMaterial, makeMetalMaterial, makeEnvironment } from './render/materials';
 import { AtmospherePass, GrainShader } from './fx/atmosphere';
@@ -78,6 +80,7 @@ const maps = tm('textures', () => makeRockMaps(touch ? 512 : 1024));
 const rockSet = loadRockSet(renderer, touch);
 const bedLuts = makeBedLuts();
 const aoBake = loadAoBake(!new URLSearchParams(location.search).has('nobake'));
+const debrisKit = loadDebrisKit(renderer, !new URLSearchParams(location.search).has('nodebris'));
 const rock = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 const boreMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts); // same program, own uniforms
 boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; boreMat.uniforms.uBore.value = 1;
@@ -183,7 +186,6 @@ async function buildWorld() {
     for (const { key, geo, bore } of structureList()) {
       const g = aoBake.apply(geo, key);
       if (bore) addMesh(g, boreMat.material, key, false);
-      else if (key === 'rubble') addMesh(g, rock.material, key);
       else splitByZ(g).forEach((p) => addMesh(p, rock.material, key));
     }
     addMesh(buildSeamBackers(), backer, 'seamBackers', false);
@@ -198,10 +200,38 @@ async function buildWorld() {
     // sub-centimetre metal: its shadows are below the resolution of either shadow map, so it casts none
     for (const im of [inst(new THREE.BoxGeometry(0.17, 0.012, 0.13), R.plates, alloy, 'plates'), inst(new THREE.CylinderGeometry(0.013, 0.013, 0.02, 6), R.bolts, alloy, 'bolts'), inst(new THREE.BoxGeometry(1, 1, 1), pinMatrices(records), bronze, 'pins')]) im.castShadow = false;
   });
+  // fallen rock from the Blender kit (LOD0 near the camera, LOD1 elsewhere and in the sun map, like the walls)
+  const dk = await debrisKit;
+  if (dk) tm('debris', () => {
+    const mat = rock.debrisMaterial(dk.nao);
+    const pieces = placeDebris(records);
+    debrisInfo.pieces = pieces.length;
+    for (const d of debrisGroups(dk.kit, pieces)) {
+      const m = addMesh(aoBake.apply(d.geo, d.key), mat, d.key);
+      if (d.lod === 0) { m.visible = false; m.layers.disable(SUN_CAST); debrisInfo.lod0Tris += d.geo.index!.count / 3; }
+      else if (d.talus) debrisInfo.lod1TalusTris += d.geo.index!.count / 3; else debrisInfo.lod1Tris += d.geo.index!.count / 3;
+      debris.push({ lod: d.lod, talus: d.talus, slab: d.slab, mesh: m });
+    }
+  });
   setLoad(0.68, 'near detail…'); await nextFrame();
   // near detail where the camera starts is built now; the rest streams in while you move
   const start = new THREE.Vector3(0, 1.6, 0);
   for (const e of segs) if (e.chunk > 0 && chunkDist(e, start) < P.lod0R) { e.gen = buildHeightfield(sliceSpec(wallSegmentSpec(e.side, e.seg, 0, records), e.y0, e.y1)); finishLod0(e, runGen(e.gen)); }
+}
+interface DebrisEntry { lod: 0 | 1; talus: boolean; slab: number; mesh: THREE.Mesh }
+const debris: DebrisEntry[] = [];
+const debrisInfo = { pieces: 0, lod0Tris: 0, lod1Tris: 0, lod1TalusTris: 0 };
+/** High: the 40 m slab the camera is in (or within 10 m of) draws LOD0. Low: LOD1 only, no talus, no shadows. */
+function updateDebris(cam: THREE.Vector3) {
+  const high = profileName === 'high';
+  for (const d of debris) {
+    const near = high && Math.max(0, Math.abs(cam.z + (d.slab + 0.5) * DEBRIS_SLAB) - DEBRIS_SLAB / 2) < 10;
+    const m = d.mesh;
+    m.castShadow = high;
+    if (d.lod === 0) { m.visible = near; if (near) m.layers.enable(SEEKER_CAST); else m.layers.disable(SEEKER_CAST); continue; }
+    m.visible = high || !d.talus;
+    if (near) { m.layers.disable(0); m.layers.disable(SEEKER_CAST); } else { m.layers.enable(0); m.layers.enable(SEEKER_CAST); }
+  }
 }
 function finishLod0(e: SegEntry, g: THREE.BufferGeometry) {
   e.lod0 = addMesh(aoBake.apply(g, wallKey(e.side, e.seg, e.chunk, 0)), rock.material, wallKey(e.side, e.seg, e.chunk, 0));
@@ -224,6 +254,7 @@ function updateLod(cam: THREE.Vector3) {
     set(e.lod1, near && !lod0On); set(e.lod0, near && lod0On);
   }
   buildQueue.sort((a, b) => chunkDist(a, cam) - chunkDist(b, cam));
+  updateDebris(cam);
   return changed;
 }
 function pumpBuild(budgetMs: number) {
@@ -543,7 +574,7 @@ const api = {
     let tris = 0, lod0 = 0;
     scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index) tris += (m.geometry.index.count / 3) * ((o as THREE.InstancedMesh).count ?? 1); });
     segs.forEach((s) => { if (s.lod0) lod0 += s.lod0.geometry.index!.count / 3; });
-    return { calls: i.render.calls, trianglesDrawn: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, sceneTrisAllLods: tris, lod0Tris: lod0, programs: (i.programs ?? []).length, timings, aoBake: { on: aoBake.stats.on, applied: aoBake.stats.applied, missing: aoBake.stats.missing.length }, rockSet: rockSet.kind, records: records.length, afterglow: AFTERGLOW, profile: profileName, dpr, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+    return { calls: i.render.calls, trianglesDrawn: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, sceneTrisAllLods: tris, lod0Tris: lod0, programs: (i.programs ?? []).length, timings, aoBake: { on: aoBake.stats.on, applied: aoBake.stats.applied, missing: aoBake.stats.missing.length }, rockSet: rockSet.kind, debris: debrisInfo, records: records.length, afterglow: AFTERGLOW, profile: profileName, dpr, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
   },
 };
 (window as any).__s3 = api;

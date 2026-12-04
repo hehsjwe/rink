@@ -1,10 +1,11 @@
 // Export the S3 rock geometry (exactly what the runtime builds) for the Blender AO bake.
-// Usage: npx esbuild tools/export_geo.ts --bundle --platform=node --format=esm --outfile=<tmp>/export_geo.mjs && node <tmp>/export_geo.mjs <out dir>
+// Usage: npx esbuild tools/export_geo.ts --bundle --platform=node --format=esm --outfile=<tmp>/export_geo.mjs && node <tmp>/export_geo.mjs <out dir> [debris.glb]
 // Writes geo.bin (float32 positions, uint32 indices per piece) and geo.json [{ key, count, tris, pos, idx, set }].
 // set: 'lod1' pieces are baked with the other LOD1 walls around them; 'lod0' pieces with the LOD0 walls (LOD1 where no LOD0).
 import * as fs from 'fs';
 import * as THREE from 'three';
 import { buildRecords } from '../src/world/layout';
+import { placeDebris, parseKit, debrisGroups } from '../src/world/debris';
 import { runGen, wallChunkGen, wallKey, shellGroups, structureList, allWallKeys } from '../src/world/assemble';
 
 const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
@@ -13,6 +14,10 @@ const pieces: { key: string; g: THREE.BufferGeometry; set: string }[] = [];
 for (const w of allWallKeys()) pieces.push({ key: wallKey(w.side, w.seg, w.chunk, w.lod), g: runGen(wallChunkGen(w.side, w.seg, w.chunk, w.lod, records)), set: w.lod ? (w.chunk === 0 ? 'both' : 'lod1') : 'lod0' });
 for (const { key, geo } of shellGroups()) pieces.push({ key, g: geo, set: 'both' });
 for (const { key, geo } of structureList()) pieces.push({ key, g: geo, set: 'both' });
+// fallen rock: LOD0 pieces sit in the LOD0 pass (so the ledges under them get their contact shadow), LOD1 in the LOD1 pass
+const kb = fs.readFileSync(process.argv[3] ?? 'public/debris/debris.glb'); // run from prototype/s3-slice
+const kit = parseKit(kb.buffer.slice(kb.byteOffset, kb.byteOffset + kb.byteLength));
+for (const d of debrisGroups(kit, placeDebris(records))) pieces.push({ key: d.key, g: d.geo, set: d.lod ? 'lod1' : 'lod0' });
 const bufs: Buffer[] = []; let off = 0; const idx: object[] = [];
 for (const p of pieces) {
   const pos = p.g.attributes.position.array as Float32Array;
