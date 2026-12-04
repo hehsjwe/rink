@@ -1,6 +1,6 @@
 # WORK PROGRESS
 
-**STEP 3+ (S3 cinematic visual quality upgrade): COMPLETE 2026-12-04, waiting for user review.** Report: `docs/STEP_3PLUS_REPORT.md`. Preview: newest version of https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N STEP 3 is conditionally approved (functional). **Do not start STEP 4 or other scenes. Next-pass proposals P1–P5 (report §7) all need approval.**
+**STEP 3+ (S3 cinematic visual quality upgrade): COMPLETE 2026-12-04, waiting for user review.** Report: `docs/STEP_3PLUS_REPORT.md`. Preview: v4 of https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N STEP 3 is conditionally approved (functional). **Do not start STEP 4 or other scenes. Next-pass proposals P1–P5 (report §7) all need approval.**
 
 ## STEP 3+ decisions and constraints (keep after any context reset)
 - Goal: S3 must read as a real, filmed underground ruin, not a 3D website or low-end game. Judge by the image, not by code or tests.

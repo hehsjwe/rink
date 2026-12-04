@@ -6,13 +6,13 @@ Date: 2026-12-04. Status: **complete, waiting for user review.** STEP 4 and othe
 
 | Item | Where |
 |---|---|
-| Runnable private preview (updated in place) | https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N (v3 = STEP 3; the newest version = STEP 3+) |
+| Runnable private preview (updated in place) | https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N (v3 = STEP 3, **v4 = STEP 3+**) |
 | Source | `prototype/s3-slice/` (branch `ccr-5bcd4f89-il5ueb`) |
 | Pipeline comparison (§3) | `docs/STEP_3PLUS_PIPELINES.md` |
 | Same-pose comparison sheets (our own renders only) | `docs/s3-slice/step3plus/` |
 | KB-03/04/05 vs STEP 3 vs STEP 3+ sheets | **Local only** (they contain concept images). Sent to the user in the chat, not committed |
 | Functional test results | `docs/s3-slice/step3plus/verify_results.txt` |
-| Per-pass counts | `docs/s3-slice/step3plus/pass_report.json` |
+| Per-pass counts | `docs/s3-slice/step3plus/pass_report.txt` |
 | Progress log | `WORK_PROGRESS.md` |
 
 **How the comparisons were made**
@@ -56,7 +56,7 @@ Our own renders, STEP 3 on the left, STEP 3+ on the right. They are in `docs/s3-
 | `H_rockclose`, `L_rockclose`, `M_rockclose` | Rock at arm's length |
 | `H_rec1_inactive` … `H_rec4_focus` | Record states: inactive, Seeker over (gold rises), afterglow, focus approach |
 | `L_*` | The same poses on Low |
-| `M_*` | Mobile portrait, Low |
+| `M_*` | Mobile portrait, Low. Note: the fixed `M_abyss` pose faces a pier in both builds; the real portrait abyss view is `M_path` p 0.35 |
 | `M_path_*` | The portrait camera path at fixed scroll positions. The portrait path is new, so these are not the same pose |
 
 **KB-03/04/05 vs STEP 3 vs STEP 3+**: these sheets were made and sent in the chat. They are not in the repo because they contain concept images. No concept image is used in the render.
@@ -67,7 +67,26 @@ Our own renders, STEP 3 on the left, STEP 3+ on the right. They are in `docs/s3-
 
 Run on the final build three times: desktop High 640×360, desktop Low 640×360, mobile Low 390×844. Full output: `docs/s3-slice/step3plus/verify_results.txt`.
 
-VERIFY_TABLE
+| # | Check | Desktop High | Desktop Low | Mobile Low | Pass |
+|---|---|---|---|---|---|
+| 1 | Path clearance (min, m) | 0.558 | 0.558 | 0.558; portrait camera 0.568 | ✔ |
+| 2 | Max turn per 1 % scroll | 25.5° | 25.5° | portrait 21.1° | ✔ (≤ 30°) |
+| 3 | Records in reach, min clearance, blocked sight lines | 150, 0.947 m, 0 | same | same | ✔ |
+| 4 | Inactive gold level | 0.001 | 0.001 | 0.004 | ✔ |
+| 5 | Rise under the Seeker (1 s) | 0.2 → 0.697 | same | 0.207 → 0.715 | ✔ |
+| 6 | Afterglow | 0 at 1.7–1.8 s | same | same | ✔ |
+| 7 | Focus approach | 1.2 s, fov 40 | same | 1.2 s, fov 87.8 (portrait) | ✔ |
+| 8 | Return to the same scroll | 3888 → 3888 | same | 9115 → 9115 | ✔ |
+| 9 | Reverse scroll identical | dPos 0, dDir 0 | same | same | ✔ |
+| 10 | Quality switch with no reload, no dark frame (frame luma) | 46.8 → Low 47.4 → High 46.7 | same | 44.5 → 44.5 → 43.7 | ✔ |
+| 11 | Console errors | 0 | 0 | 0 | ✔ |
+
+The record panel text (`"0 "`) and the selected record (569 at p 0.72) are the same as STEP 3.
+
+**Portrait path, measured separately:**
+- STEP 3+ portrait camera: min clearance 0.568 m, max turn 21.1°.
+- STEP 3: it used the desktop camera, 0.558 m and 25.5°.
+- Both runs: 0 errors.
 
 ### 4.2 Temporal haze ghosting (`tests/ghost.js`)
 
@@ -86,10 +105,22 @@ This was a headless check at a fixed timestep. A check on a real device at a rea
 
 Three fixed poses (reveal, walkway, crossing), with the Seeker on:
 
-PERF_TABLE
+Columns are reveal / walkway / crossing, at desktop 1280×720. "Shadow" means the shadow-map passes in that frame.
+
+| Profile | Build | Draw calls | Triangles | Shadow triangles | Frame with a sun-map refresh |
+|---|---|---|---|---|---|
+| High | STEP 3 | 146 / 127 / 106 | 1.44 / 1.34 / 1.19 M | 0.53 / 0.54 / 0.54 M | 2.46 / 2.35 / 2.24 M, **on every LOD swap** while walking |
+| High | STEP 3+ | 164 / 150 / 125 | 1.29 / 1.21 / 1.04 M | 0.37 / 0.40 / 0.40 M | 2.30 / 2.21 / 2.07 M, **only on a profile switch** |
+| Low | STEP 3 | 133 / 114 / 93 | 1.22 / 1.28 / 1.07 M | 0.47 / 0.51 / 0.48 M | 2.01 / 2.22 / 1.96 M, on every LOD swap |
+| Low | STEP 3+, lamp moving | 148 / 134 / 109 | 1.02 / 1.11 / 0.87 M | 0.30 / 0.37 / 0.34 M | 1.79 / 2.03 / 1.74 M, only on a profile switch |
+| Low | STEP 3+, lamp steady (every other frame) | 109 / 96 / 71 | 0.72 / 0.73 / 0.53 M | 0 | — |
+
+Raw output: `docs/s3-slice/step3plus/pass_report.txt`.
 
 **Reading the table**
-- The shadow pass carries most of the saving. The sun map is no longer re-rendered when a chunk changes LOD; before, that cost 1.3–1.6 M extra triangles on those frames.
+- The shadow pass carries most of the saving: −25 to −35 % per frame.
+- The sun map is no longer re-rendered when a chunk changes LOD. In STEP 3 those frames drew 2.0–2.5 M triangles in total, which shows up as hitches while walking.
+- Low with the lamp steady draws 0.53–0.73 M triangles on alternate frames. STEP 3 drew 1.07–1.28 M on every frame.
 - Calls rose by up to ~15 because long structures are split into 40 m pieces for culling. Triangles fell.
 - **No fps is claimed.** 60 fps desktop and 30 fps mobile still need checks on real devices.
 
