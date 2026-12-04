@@ -4,7 +4,6 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import './style.css';
 import { CameraTimeline } from './engine/camera/timeline';
 import { CameraRig } from './engine/camera/CameraRig';
@@ -14,9 +13,12 @@ import { InteractionFSM } from './engine/state/InteractionFSM';
 import { S3_KEYS, CHAPTERS } from './world/path';
 import { HALL, BRIDGES, SEGMENTS, SEG, buildRecords, buildColliders, rayBoxes, distToBoxes, type RecordInfo } from './world/layout';
 import { buildHeightfield } from './world/heightfield';
-import { wallSegmentSpec, shellSpecs, boreGeometry, WALL_CHUNKS, sliceSpec } from './world/walls';
-import { buildPiers, buildLedges, buildBridges, buildRubble, buildBoreRings, buildSeamBackers, buildShadowMass, buildRailings, pinMatrices } from './world/structures';
+import { wallSegmentSpec, WALL_CHUNKS, sliceSpec } from './world/walls';
+import { buildSeamBackers, buildShadowMass, buildRailings, pinMatrices } from './world/structures';
 import { makeRockMaps, loadRockSet } from './render/textures';
+import { makeBedLuts } from './render/bedlut';
+import { loadAoBake } from './render/aobake';
+import { runGen, wallKey, shellGroups, structureList } from './world/assemble';
 import { makeRockMaterial, makeMetalMaterial, makeEnvironment } from './render/materials';
 import { AtmospherePass, GrainShader } from './fx/atmosphere';
 import { makeDust } from './fx/dust';
@@ -73,9 +75,11 @@ const tm = <T>(name: string, f: () => T): T => { const t0 = performance.now(); c
 
 // ---------------------------------------------------------------- materials
 const maps = tm('textures', () => makeRockMaps(touch ? 512 : 1024));
-const rockSet = loadRockSet(renderer);
-const rock = makeRockMaterial(maps, rockSet, state.tex);
-const boreMat = makeRockMaterial(maps, rockSet, state.tex); // same program, own uniforms
+const rockSet = loadRockSet(renderer, touch);
+const bedLuts = makeBedLuts();
+const aoBake = loadAoBake(!new URLSearchParams(location.search).has('nobake'));
+const rock = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
+const boreMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts); // same program, own uniforms
 boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; boreMat.uniforms.uBore.value = 1;
 const env = makeEnvironment(renderer);
 const alloy = makeMetalMaterial(0xb3b0a8, 0.55, env, maps);
@@ -145,7 +149,6 @@ function splitByZ(g: THREE.BufferGeometry, slab = 40): THREE.BufferGeometry[] {
   }
   return [...buckets.values()].map((tris) => { const c = new THREE.BufferGeometry(); for (const n in g.attributes) c.setAttribute(n, g.attributes[n]); c.setIndex(tris); c.computeBoundingSphere(); c.computeBoundingBox(); return c; });
 }
-function runGen<T>(g: Generator<void, T>): T { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
 /** A wall chunk: one segment (20 m) × one height band, with a far (LOD1) and a near (LOD0) mesh. */
 interface SegEntry { side: number; seg: number; chunk: number; lod1: THREE.Mesh; lod0: THREE.Mesh | null; gen: Generator<void, THREE.BufferGeometry> | null; queued: boolean; cx: number; cz: number; y0: number; y1: number }
@@ -163,8 +166,8 @@ async function buildWorld() {
   for (const side of [1, -1]) for (let seg = 0; seg < SEGMENTS; seg++) {
     const spec = wallSegmentSpec(side, seg, 1, records);
     WALL_CHUNKS.forEach(([y0, y1], chunk) => {
-      const g = runGen(buildHeightfield(sliceSpec(spec, y0, y1)));
-      const m = addMesh(g, rock.material, `wall${side}-${seg}-${chunk}-lod1`);
+      const g = aoBake.apply(runGen(buildHeightfield(sliceSpec(spec, y0, y1))), wallKey(side, seg, chunk, 1));
+      const m = addMesh(g, rock.material, wallKey(side, seg, chunk, 1));
       segs.push({ side, seg, chunk, lod1: m, lod0: null, gen: null, queued: false, cx: side * HALL.hw, cz: -(seg + 0.5) * SEG, y0, y1 });
     });
     if (seg % 3 === 2) { setLoad(0.08 + 0.3 * (segs.length / 90), 'carving the walls (far detail)…'); await nextFrame(); }
@@ -173,18 +176,16 @@ async function buildWorld() {
   setLoad(0.42, 'end walls, ceiling slot, passage…'); await nextFrame();
   // shells in spatial groups (not one merged mesh), so frustum culling works for the camera and the Seeker shadow
   tm('shells', () => {
-    const groups: Record<string, THREE.BufferGeometry[]> = {};
-    for (const sp of shellSpecs()) { const k = sp.name.replace(/(Floor|Ceil|Wall-?1|Wall1)$/, ''); (groups[k] ??= []).push(runGen(buildHeightfield(sp.spec))); }
-    for (const k in groups) addMesh(groups[k].length > 1 ? mergeGeometries(groups[k])! : groups[k][0], rock.material, `shell-${k}`);
+    for (const { key, geo } of shellGroups()) addMesh(aoBake.apply(geo, key), rock.material, key);
   });
   setLoad(0.55, 'piers, ledges, bridges…'); await nextFrame();
   tm('structures', () => {
-    splitByZ(buildPiers()).forEach((g) => addMesh(g, rock.material, 'piers'));
-    splitByZ(buildLedges()).forEach((g) => addMesh(g, rock.material, 'ledges'));
-    splitByZ(buildBridges()).forEach((g) => addMesh(g, rock.material, 'bridges'));
-    addMesh(buildRubble(), rock.material, 'rubble');
-    addMesh(boreGeometry(), boreMat.material, 'bore', false);
-    addMesh(buildBoreRings(), boreMat.material, 'boreRings', false);
+    for (const { key, geo, bore } of structureList()) {
+      const g = aoBake.apply(geo, key);
+      if (bore) addMesh(g, boreMat.material, key, false);
+      else if (key === 'rubble') addMesh(g, rock.material, key);
+      else splitByZ(g).forEach((p) => addMesh(p, rock.material, key));
+    }
     addMesh(buildSeamBackers(), backer, 'seamBackers', false);
     { const m = addMesh(buildShadowMass(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'shadowMass', true); m.receiveShadow = false; m.layers.disable(SEEKER_CAST); }
     const R = buildRailings();
@@ -203,7 +204,7 @@ async function buildWorld() {
   for (const e of segs) if (e.chunk > 0 && chunkDist(e, start) < P.lod0R) { e.gen = buildHeightfield(sliceSpec(wallSegmentSpec(e.side, e.seg, 0, records), e.y0, e.y1)); finishLod0(e, runGen(e.gen)); }
 }
 function finishLod0(e: SegEntry, g: THREE.BufferGeometry) {
-  e.lod0 = addMesh(g, rock.material, `wall${e.side}-${e.seg}-${e.chunk}-lod0`);
+  e.lod0 = addMesh(aoBake.apply(g, wallKey(e.side, e.seg, e.chunk, 0)), rock.material, wallKey(e.side, e.seg, e.chunk, 0));
   e.lod0.visible = false; e.lod0.layers.disable(SUN_CAST); e.gen = null; e.queued = false;
 }
 function updateLod(cam: THREE.Vector3) {
@@ -542,7 +543,7 @@ const api = {
     let tris = 0, lod0 = 0;
     scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index) tris += (m.geometry.index.count / 3) * ((o as THREE.InstancedMesh).count ?? 1); });
     segs.forEach((s) => { if (s.lod0) lod0 += s.lod0.geometry.index!.count / 3; });
-    return { calls: i.render.calls, trianglesDrawn: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, sceneTrisAllLods: tris, lod0Tris: lod0, programs: (i.programs ?? []).length, timings, records: records.length, afterglow: AFTERGLOW, profile: profileName, dpr, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+    return { calls: i.render.calls, trianglesDrawn: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, sceneTrisAllLods: tris, lod0Tris: lod0, programs: (i.programs ?? []).length, timings, aoBake: { on: aoBake.stats.on, applied: aoBake.stats.applied, missing: aoBake.stats.missing.length }, rockSet: rockSet.kind, records: records.length, afterglow: AFTERGLOW, profile: profileName, dpr, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
   },
 };
 (window as any).__s3 = api;
@@ -550,6 +551,7 @@ const api = {
 // ---------------------------------------------------------------- start
 (async () => {
   setLoad(0.04, 'stone textures…'); await nextFrame();
+  await aoBake.ready;
   await buildWorld();
   buildPost();
   applyProfile(profileName);

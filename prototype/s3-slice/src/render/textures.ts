@@ -1,3 +1,4 @@
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import * as THREE from 'three';
 
 /** Procedural textures generated at load (our own code; no downloaded images). All tileable. */
@@ -101,17 +102,39 @@ export function makeRockMaps(n: number): RockMaps {
  * Offline-generated rock sets (tools/gen_rock.py, our own code): laminated wall rock and dusty floor.
  * A: R cavity/AO, G roughness, B albedo tone, A height. N: tangent-space normal.
  */
-export interface RockSet { wallA: THREE.Texture; wallN: THREE.Texture; floorA: THREE.Texture; floorN: THREE.Texture; ready: Promise<void> }
-export function loadRockSet(renderer: THREE.WebGLRenderer): RockSet {
-  const loader = new THREE.TextureLoader();
+/**
+ * Rock texture sets. Preferred: CC0 scan sets (STEP 3+ P1) as KTX2, packed by tools/prep_scans.py.
+ *   wallC  RGBA: sRGB albedo + height. An atlas: v 0..0.5 hard beds (Rock022), v 0.5..1 soft beds (Cliff Side). 2 m tile.
+ *   wallN  RGBA: normal XY (OpenGL), roughness, AO. Same atlas.
+ *   floorC / floorN: Rocks Ground 09, 3 m tile, same packing.
+ * Desktop loads 2K albedo, touch devices 1K; the data maps are 1K for both.
+ * If the scan set is missing, falls back to our own generated set (kind 'gen', the STEP 3+ maps).
+ */
+export interface RockSet {
+  kind: 'scan' | 'gen';
+  wallA: THREE.Texture; wallN: THREE.Texture; floorA: THREE.Texture; floorN: THREE.Texture;
+  ready: Promise<void>;
+}
+export function loadRockSet(renderer: THREE.WebGLRenderer, small: boolean): RockSet {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const proms: Promise<void>[] = [];
-  const load = (name: string) => {
-    const t = new THREE.Texture();
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace;
-    proms.push(new Promise((res) => loader.load(`./tex/${name}.webp`, (tx) => { t.image = tx.image; t.needsUpdate = true; res(); }, undefined, () => { console.warn('rock texture missing', name); res(); })));
-    return t;
-  };
-  const set = { wallA: load('rock_wall_a'), wallN: load('rock_wall_n'), floorA: load('rock_floor_a'), floorN: load('rock_floor_n') };
-  return { ...set, ready: Promise.all(proms).then(() => undefined) };
+  const ph = () => new THREE.Texture();
+  const set: RockSet = { kind: 'scan', wallA: ph(), wallN: ph(), floorA: ph(), floorN: ph(), ready: Promise.resolve() };
+  const prep = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+  const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
+  const c = small ? '1k' : '2k';
+  const scan = Promise.all([`wall_c_${c}`, 'wall_n_1k', `floor_c_${c}`, 'floor_n_1k'].map((n) => ktx.loadAsync(`./tex/${n}.ktx2`)))
+    .then(([wc, wn, fc, fn]) => {
+      // albedo carries the sRGB transfer in its file; data maps are linear
+      wc.colorSpace = fc.colorSpace = THREE.SRGBColorSpace; wn.colorSpace = fn.colorSpace = THREE.NoColorSpace;
+      set.wallA = prep(wc); set.wallN = prep(wn); set.floorA = prep(fc); set.floorN = prep(fn);
+      ktx.dispose();
+    });
+  set.ready = scan.catch((e) => {
+    console.warn('scan rock set unavailable, using the generated set', e?.message ?? e);
+    set.kind = 'gen';
+    const loader = new THREE.TextureLoader();
+    const load = (name: string) => new Promise<THREE.Texture>((res) => loader.load(`./tex/${name}.webp`, (t) => { t.colorSpace = THREE.NoColorSpace; res(prep(t)); }, undefined, () => { console.warn('rock texture missing', name); res(ph()); }));
+    return Promise.all(['rock_wall_a', 'rock_wall_n', 'rock_floor_a', 'rock_floor_n'].map(load)).then(([a, n, fa, fn]) => { set.wallA = a; set.wallN = n; set.floorA = fa; set.floorN = fn; });
+  });
+  return set;
 }

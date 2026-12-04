@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BED_GLSL } from './bedlut';
 import type { RockMaps, RockSet } from './textures';
 
 export const GOLD = new THREE.Color(1.0, 0.47, 0.1);
@@ -32,16 +33,25 @@ float skyField(vec3 p) {
 }
 `;
 
-export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.DataTexture) {
+export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.DataTexture, beds: { xz: THREE.Texture; y: THREE.Texture }) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 });
   const uniforms = {
     tORM: { value: set.wallA }, tNrm: { value: set.wallN }, tFloorA: { value: set.floorA }, tFloorN: { value: set.floorN }, tNoise: { value: maps.noise }, tState: { value: stateTex },
-    uScale: { value: 0.4 }, uNrmStrength: { value: 1.0 },
+    tBedXZ: { value: beds.xz }, tBedY: { value: beds.y },
+    uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
     uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
     uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.5, 0.58, 0.7).multiplyScalar(0.75) }, uBounce: { value: new THREE.Color(0.55, 0.47, 0.38).multiplyScalar(0.25) },
   };
+  // the texture set is known once loaded; the program is compiled after that (main awaits rockSet.ready)
+  const bind = () => {
+    uniforms.tORM.value = set.wallA; uniforms.tNrm.value = set.wallN; uniforms.tFloorA.value = set.floorA; uniforms.tFloorN.value = set.floorN;
+    uniforms.uScale.value = set.kind === 'scan' ? 0.5 : 0.4; // scan tiles: 2 m (Cliff Side is 1.83 m in reality)
+  };
   m.onBeforeCompile = (sh) => {
+    bind();
+    const SCAN = set.kind === 'scan';
+    if (SCAN) sh.defines = { ...(sh.defines ?? {}), ROCK_SCAN: '' };
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -60,9 +70,15 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
-uniform float uScale; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
+uniform float uScale; uniform float uScaleF; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
 uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform float uBore;
 ${SKY_GLSL}
+${BED_GLSL}
+// one scan sample from the wall atlas: lower half hard beds, upper half soft beds. Gradients come from the continuous
+// coordinate, so bed offsets and the atlas wrap never pick a wrong mip level.
+vec4 atl(sampler2D t, vec2 uv, float hf, vec2 gx, vec2 gy) {
+  return textureGrad(t, vec2(uv.x, fract(uv.y) * 0.5 + hf * 0.5), gx * vec2(1.0, 0.5), gy * vec2(1.0, 0.5));
+}
 vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22(vec2 p) { float n = h21(p); return vec2(n, h21(p + n * 17.0)); }
@@ -143,7 +159,11 @@ vec3 engrave(vec2 p, vec2 size, float seed) {
 }`)
       .replace('#include <map_fragment>', `
 vec3 wn0 = normalize(vWNrm);
-vec3 triW = pow(abs(wn0), vec3(4.0)); triW /= (triW.x + triW.y + triW.z);
+// projection weights: on creases (niche lintels, sills, chamfers) the smoothed vertex normal leans toward the
+// neighbouring face and would project the scan edge-on (streaks); there the triangle's own normal decides
+vec3 nFl = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFl *= sign(dot(nFl, wn0) + 1e-4);
+vec3 wnP = normalize(mix(nFl, wn0, smoothstep(0.86, 0.96, dot(nFl, wn0))));
+vec3 triW = pow(abs(wnP), vec3(4.0)); triW /= (triW.x + triW.y + triW.z);
 // ---- strata first: the beds also offset the detail maps, so the 2.5 m tile never repeats along a bed ----
 vec2 hz = vWPos.xz * 0.0035;
 float sy = vWPos.y + (lowN(hz + 0.1) - 0.5) * 9.0 + (texture2D(tNoise, vWPos.xz * 0.011 + vWPos.y * 0.004).g - 0.5) * 2.2;
@@ -153,10 +173,55 @@ float mb = sy * 0.8 + (texture2D(tNoise, vec2(sy * 0.02, vWPos.x * 0.003 + vWPos
 float bedR = h21(vec2(floor(mb), bid + 3.0)), bedR2 = h21(vec2(floor(mb) + 0.5, bid + 9.0));
 vec2 bo = vec2(bedR * 17.3, bedR2 * 0.37);
 vec3 tp = vWPos * uScale;
-bool upF = wn0.y > 0.0;
+bool upF = wnP.y > 0.0;
+#ifdef ROCK_SCAN
+// ---- scanned rock, chosen per geometric bed: hard beds stand proud (Rock022), soft beds are recessed (Cliff Side) ----
+float gt = bedT(vWPos);
+float gbid = floor(gt), gfr = fract(gt);
+float sHalf = bedHard(gbid) > 0.55 ? 0.0 : 1.0;
+// real scale: Rock022 2.0 m (no published size; set from its lamina thickness), Cliff Side 1.83 m (published)
+float gS = (sHalf > 0.5 ? 1.0 / 1.83 : 0.5) / uScale;
+// dressed: the carved zone and the piers were cut back to a tooled face, so the scan's macro relief is shaved off
+// there while its grain stays; the raw rock above and below the carved zone keeps the full relief
+float dressed = uBore > 0.5 ? 0.0 : smoothstep(33.0, 30.0, vWPos.y) * smoothstep(-38.0, -35.0, vWPos.y);
+vec2 gbo = vec2(h21(vec2(gbid, 1.7)) * 13.1, h21(vec2(gbid, 5.3)));
+// along a bed, runs of 5-9 m show different parts of the scan; runs meet in a height-blended seam (no 2 m repeat)
+vec2 gXx = dFdx(tp.zy) * gS, gXy = dFdy(tp.zy) * gS, gZx = dFdx(tp.xy) * gS, gZy = dFdy(tp.xy) * gS, gYx = dFdx(tp.xz) * gS, gYy = dFdy(tp.xz) * gS;
+vec3 tf = vWPos * uScaleF; vec2 gFx = dFdx(tf.xz), gFy = dFdy(tf.xz);
+vec4 cX = vec4(0.0), nX4 = vec4(0.5, 0.5, 1.0, 1.0), cY = cX, nY4 = nX4, cZ = cX, nZ4 = nX4;
+#define RUN(U, V, GX, GY, C, N) { \
+  float ru = (U) / 7.0 + h21(vec2(gbid, 2.9)); float rid = floor(ru), rf = fract(ru); \
+  vec2 o1 = gbo + h22(vec2(rid, gbid)) * vec2(7.3, 0.83); \
+  C = atl(tORM, vec2(U, V) * uScale * gS + o1, sHalf, GX, GY); N = atl(tNrm, vec2(U, V) * uScale * gS + o1, sHalf, GX, GY); \
+  if (rf < 0.09) { \
+    vec2 o0 = gbo + h22(vec2(rid - 1.0, gbid)) * vec2(7.3, 0.83); \
+    vec4 C0 = atl(tORM, vec2(U, V) * uScale * gS + o0, sHalf, GX, GY), N0 = atl(tNrm, vec2(U, V) * uScale * gS + o0, sHalf, GX, GY); \
+    float b = clamp((C.a - C0.a) * 3.0 + (rf / 0.09 - 0.5) * 2.4 + 0.5, 0.0, 1.0); \
+    C = mix(C0, C, b); N = mix(N0, N, b); \
+  } }
+if (triW.x > 0.004) RUN(vWPos.z, vWPos.y, gXx, gXy, cX, nX4)
+if (triW.z > 0.004) RUN(vWPos.x, vWPos.y, gZx, gZy, cZ, nZ4)
+if (triW.y > 0.004) {
+  if (upF) { cY = textureGrad(tFloorA, tf.xz, gFx, gFy); nY4 = textureGrad(tFloorN, tf.xz, gFx, gFy); }
+  // undersides (lintels, ledge soffits) show a bedding plane, not the laminae edge-on: use the isotropic scan, rock-tinted
+  else { cY = textureGrad(tFloorA, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); cY.rgb *= vec3(1.6, 1.48, 1.36); nY4 = textureGrad(tFloorN, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); }
+}
+vec4 scC = cX * triW.x + cY * triW.y + cZ * triW.z;
+vec4 scN = nX4 * triW.x + nY4 * triW.y + nZ4 * triW.z;
+{
+  // tooled face: contrast toward the material's mean, cavities half filled
+  vec3 meanC = sHalf > 0.5 ? vec3(0.30, 0.243, 0.19) : vec3(0.336, 0.297, 0.255);
+  float dz = dressed * (1.0 - smoothstep(0.55, 0.92, wn0.y));
+  scC.rgb = mix(scC.rgb, meanC, dz * 0.3); scN.a = mix(scN.a, 1.0, dz * 0.5);
+}
+float scTone = clamp(dot(scC.rgb, vec3(0.2126, 0.7152, 0.0722)) * 2.2, 0.0, 1.0);
+// the rest of the shader reads (cavity, roughness, tone, height)
+vec4 triORM = vec4(scN.a, 0.35 + 0.65 * scN.b, scTone, scC.a);
+#else
 vec4 aX = texture2D(tORM, tp.zy + bo), aZ = texture2D(tORM, tp.xy + bo);
 vec4 aY = upF ? texture2D(tFloorA, tp.xz) : texture2D(tORM, tp.xz + bo);
 vec4 triORM = aX * triW.x + aY * triW.y + aZ * triW.z;
+#endif
 float lith = h21(vec2(bid, 7.0)), lith2 = h21(vec2(bid + 1.0, 7.0));
 vec3 cLime = vec3(0.42, 0.39, 0.34), cSand = vec3(0.45, 0.37, 0.285), cMud = vec3(0.2, 0.19, 0.175), cChalk = vec3(0.55, 0.53, 0.48), cBas = vec3(0.13, 0.13, 0.135);
 vec3 colA = lith < 0.38 ? cLime : lith < 0.66 ? cSand : lith < 0.84 ? cMud : lith < 0.94 ? cChalk : cBas;
@@ -166,7 +231,12 @@ vec3 rockCol = mix(colA, colB, smoothstep(0.9, 0.99, bt + (triORM.b - 0.5) * 0.0
 rockCol *= 0.8 + 0.4 * bedR;
 rockCol = mix(rockCol, rockCol * vec3(1.06, 0.98, 0.9), smoothstep(0.55, 0.95, bedR2) * 0.6);
 rockCol = mix(rockCol, vec3(dot(rockCol, vec3(0.33))), smoothstep(0.7, 1.0, 1.0 - bedR2) * 0.35);
+#ifdef ROCK_SCAN
+// the scan carries the near and mid detail; the procedural bands only tint it, so the strata still read at 100 m
+rockCol = scC.rgb * mix(vec3(1.0), rockCol / vec3(0.384, 0.347, 0.297), 0.55);
+#else
 rockCol *= 0.42 + 1.16 * triORM.b;
+#endif
 float isUp = smoothstep(0.55, 0.92, wn0.y);
 float isVert = 1.0 - smoothstep(0.35, 0.7, abs(wn0.y));
 // ---- large fractures: long meandering lines (iso-lines of warped low-frequency noise), in metres ----
@@ -190,7 +260,11 @@ float rust = smoothstep(0.66, 0.8, streakN) * isVert * smoothstep(0.2, 0.7, text
 rockCol = mix(rockCol, rockCol * vec3(1.18, 0.82, 0.58), rust * 0.65);
 float calc = smoothstep(0.7, 0.82, texture2D(tNoise, vWPos.xz * 0.05 + vWPos.y * 0.03).b + 0.15 * triORM.b) * (1.0 - isUp * 0.5);
 rockCol = mix(rockCol, cChalk * 1.15, calc * 0.45);
+#ifdef ROCK_SCAN
+rockCol = mix(rockCol, vec3(0.3, 0.29, 0.27) * (0.8 + 0.4 * triORM.b), isUp * 0.22);
+#else
 rockCol = mix(rockCol, vec3(0.34, 0.325, 0.3) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
+#endif
 // ---- records ----
 float isRec = step(0.999, vRecW);
 float kindN = floor(vRec.y / 10.0 + 0.001);
@@ -216,9 +290,17 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
 {
   vec3 wn = wn0;
   float ns = uNrmStrength * (isRec > 0.5 ? 0.35 : 1.0);
+#ifdef ROCK_SCAN
+  float nsD = ns * (1.0 - 0.5 * dressed);
+  // gravel normals belong on the walkways; on carved sills and soffits (narrow strips seen edge-on) they read as fur
+  float nsY = ns * (upF ? mix(1.0, 0.3, dressed) : 0.3);
+  vec3 nX = vec3((nX4.xy * 2.0 - 1.0) * nsD, 1.0), nY = vec3((nY4.xy * 2.0 - 1.0) * nsY, 1.0), nZ = vec3((nZ4.xy * 2.0 - 1.0) * nsD, 1.0);
+  nX.z = sqrt(max(1.0 - dot(nX.xy, nX.xy), 0.05)); nY.z = sqrt(max(1.0 - dot(nY.xy, nY.xy), 0.05)); nZ.z = sqrt(max(1.0 - dot(nZ.xy, nZ.xy), 0.05));
+#else
   vec3 nX = texture2D(tNrm, tp.zy + bo).xyz * 2.0 - 1.0; nX.xy *= ns;
   vec3 nY = (upF ? texture2D(tFloorN, tp.xz) : texture2D(tNrm, tp.xz + bo)).xyz * 2.0 - 1.0; nY.xy *= ns;
   vec3 nZ = texture2D(tNrm, tp.xy + bo).xyz * 2.0 - 1.0; nZ.xy *= ns;
+#endif
   nX = vec3(nX.xy + wn.zy, abs(nX.z) * wn.x);
   nY = vec3(nY.xy + wn.xz, abs(nY.z) * wn.y);
   nZ = vec3(nZ.xy + wn.xy, abs(nZ.z) * wn.z);
@@ -270,7 +352,7 @@ if (isRec > 0.5 && kindN < 0.5) {
   totalEmissiveRadiance += uGold * (inGroove * lv + dormant) * eng.x;
 }`);
   };
-  m.customProgramCacheKey = () => 'strata-s3-rock-v2';
+  m.customProgramCacheKey = () => 'strata-s3-rock-v3-' + set.kind;
   return { material: m, uniforms };
 }
 

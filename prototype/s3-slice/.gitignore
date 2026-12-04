@@ -1,3 +1,6 @@
 node_modules/
 dist/
 test-output/
+# CC0 scan-derived textures (STEP 3+ P1). Public upload not yet approved by the user: keep local and in the private
+# preview only. Regenerate with tools/prep_scans.py + tools/encode_ktx2.mjs (sources in docs/STEP_3PLUS_ASSETS.md).
+public/tex/*.ktx2
