@@ -38,7 +38,7 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
   const uniforms = {
     tORM: { value: set.wallA }, tNrm: { value: set.wallN }, tFloorA: { value: set.floorA }, tFloorN: { value: set.floorN }, tNoise: { value: maps.noise }, tState: { value: stateTex },
     tBedXZ: { value: beds.xz }, tBedY: { value: beds.y },
-    uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
+    uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uAlbGain: { value: 1 }, uCav: { value: 0.9 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
     uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
     uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.5, 0.58, 0.7).multiplyScalar(0.75) }, uBounce: { value: new THREE.Color(0.55, 0.47, 0.38).multiplyScalar(0.25) },
@@ -47,6 +47,9 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
   const bind = () => {
     uniforms.tORM.value = set.wallA; uniforms.tNrm.value = set.wallN; uniforms.tFloorA.value = set.floorA; uniforms.tFloorN.value = set.floorN;
     uniforms.uScale.value = set.kind === 'scan' ? 0.5 : 0.4; // scan tiles: 2 m (Cliff Side is 1.83 m in reality)
+    // the graded scans sit ~20% under the procedural set's albedo, and the Blender AO now darkens every recess on top of
+    // the scan's own cavity map: 1.35 brings near/mid exposure back to ~0.85-0.9 of STEP 3+ (measured, same poses)
+    uniforms.uAlbGain.value = set.kind === 'scan' ? 1.35 : 1;
   };
   const patch = (sh: THREE.WebGLProgramParametersWithUniforms, debris: boolean) => {
     bind();
@@ -80,7 +83,7 @@ varying vec2 vUvD; uniform sampler2D tDebNAO;
 #endif
 varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
-uniform float uScale; uniform float uScaleF; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
+uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
 uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform float uBore;
 ${SKY_GLSL}
 ${BED_GLSL}
@@ -251,7 +254,7 @@ rockCol = mix(rockCol, rockCol * vec3(1.06, 0.98, 0.9), smoothstep(0.55, 0.95, b
 rockCol = mix(rockCol, vec3(dot(rockCol, vec3(0.33))), smoothstep(0.7, 1.0, 1.0 - bedR2) * 0.35);
 #ifdef ROCK_SCAN
 // the scan carries the near and mid detail; the procedural bands only tint it, so the strata still read at 100 m
-rockCol = scC.rgb * mix(vec3(1.0), rockCol / vec3(0.384, 0.347, 0.297), 0.55);
+rockCol = scC.rgb * mix(vec3(1.0), rockCol / vec3(0.384, 0.347, 0.297), 0.55) * uAlbGain;
 #else
 rockCol *= 0.42 + 1.16 * triORM.b;
 #endif
@@ -362,7 +365,7 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
   normal = perturbN(-vViewPosition, normal, dH, faceDirection);
 }`)
       .replace('#include <aomap_fragment>', `
-float cav = mix(1.0, triORM.r, 0.9);
+float cav = mix(1.0, triORM.r, uCav);
 #ifdef ROCK_DEBRIS
 { float dao = texture2D(tDebNAO, vUvD).b; cav = mix(1.0, triORM.r, 0.5) * dao * dao; }
 #endif

@@ -121,8 +121,9 @@ export function loadRockSet(renderer: THREE.WebGLRenderer, small: boolean): Rock
   const set: RockSet = { kind: 'scan', wallA: ph(), wallN: ph(), floorA: ph(), floorN: ph(), ready: Promise.resolve() };
   const prep = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; };
   const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer);
-  const c = small ? '1k' : '2k';
-  const scan = Promise.all([`wall_c_${c}`, 'wall_n_1k', `floor_c_${c}`, 'floor_n_1k'].map((n) => ktx.loadAsync(`./tex/${n}.ktx2`)))
+  // desktop: 2K colour, 1K data; touch devices: 1K colour, 512 data (a phone screen does not resolve more)
+  const c = small ? '1k' : '2k', d = small ? '512' : '1k';
+  const scan = Promise.all([`wall_c_${c}`, `wall_n_${d}`, `floor_c_${c}`, `floor_n_${d}`].map((n) => ktx.loadAsync(`./tex/${n}.ktx2`)))
     .then(([wc, wn, fc, fn]) => {
       // albedo carries the sRGB transfer in its file; data maps are linear
       wc.colorSpace = fc.colorSpace = THREE.SRGBColorSpace; wn.colorSpace = fn.colorSpace = THREE.NoColorSpace;

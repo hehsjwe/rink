@@ -556,7 +556,8 @@ const api = {
   pose(pos: number[] | null, target?: number[], fov = 50) { rig.override = pos ? { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...target!), fov } : null; atmo.reset(); },
   quality: (q: ProfileName) => applyProfile(q),
   setSeeker: (on: boolean) => { seeker.enabled = on; },
-  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number; taa?: number }) => {
+  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number; taa?: number; rk?: Record<string, number> }) => {
+    if (o.rk) for (const k in o.rk) (rock.uniforms as any)[k].value = o.rk[k];
     if (o.sun !== undefined) sun.intensity = o.sun;
     if (o.hemi !== undefined) hemi.intensity = o.hemi;
     if (o.dust !== undefined) dust.points.visible = o.dust;
