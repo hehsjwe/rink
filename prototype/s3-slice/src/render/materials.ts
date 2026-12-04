@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { RockMaps } from './textures';
+import type { RockMaps, RockSet } from './textures';
 
 export const GOLD = new THREE.Color(1.0, 0.47, 0.1);
 
@@ -16,13 +16,29 @@ export const GOLD = new THREE.Color(1.0, 0.47, 0.1);
  *  - records: honed face, procedural engraving (contours, arcs, notches, drill points) unique per record,
  *    weathering per record, and gold that rises inside the grooves with the Seeker exposure.
  */
-export function makeRockMaterial(maps: RockMaps, stateTex: THREE.DataTexture) {
+export const SKY_GLSL = /* glsl */ `
+// Diffuse sky that enters through the ceiling openings: strongest high up and under the five wells, fading into the
+// abyss. Light from the openings arrives from above and from the hall's centre line, so surfaces facing up or
+// facing across the hall take more of it. (Shared with the haze in the atmosphere pass.)
+float skyField(vec3 p) {
+  float hgt = smoothstep(-100.0, 46.0, p.y);
+  float pools = 0.0;
+  pools += exp(-pow((p.z + 14.0) / 16.0, 2.0)); pools += exp(-pow((p.z + 41.0) / 16.0, 2.0));
+  pools += exp(-pow((p.z + 83.0) / 16.0, 2.0)); pools += exp(-pow((p.z + 125.0) / 16.0, 2.0));
+  pools += exp(-pow((p.z + 163.0) / 16.0, 2.0));
+  float inHall = smoothstep(4.0, -6.0, p.z) * smoothstep(-200.0, -178.0, p.z);
+  return hgt * hgt * hgt * 1.4 * (0.4 + 0.8 * min(pools, 1.0)) * inHall;
+}
+`;
+
+export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.DataTexture) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 });
   const uniforms = {
-    tORM: { value: maps.orm }, tNrm: { value: maps.normal }, tNoise: { value: maps.noise }, tState: { value: stateTex },
-    uScale: { value: 0.34 }, uNrmStrength: { value: 1.0 },
+    tORM: { value: set.wallA }, tNrm: { value: set.wallN }, tFloorA: { value: set.floorA }, tFloorN: { value: set.floorN }, tNoise: { value: maps.noise }, tState: { value: stateTex },
+    uScale: { value: 0.4 }, uNrmStrength: { value: 1.0 },
     uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
+    uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.5, 0.58, 0.7).multiplyScalar(0.75) }, uBounce: { value: new THREE.Color(0.55, 0.47, 0.38).multiplyScalar(0.25) },
   };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -42,9 +58,10 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
-uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tNoise;
+uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
 uniform float uScale; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
-uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack;
+uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform float uBore;
+${SKY_GLSL}
 vec4 tri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22(vec2 p) { float n = h21(p); return vec2(n, h21(p + n * 17.0)); }
@@ -126,25 +143,29 @@ vec3 engrave(vec2 p, vec2 size, float seed) {
       .replace('#include <map_fragment>', `
 vec3 wn0 = normalize(vWNrm);
 vec3 triW = pow(abs(wn0), vec3(4.0)); triW /= (triW.x + triW.y + triW.z);
-vec3 tp = vWPos * uScale;
-vec4 ormA = tri(tORM, tp, triW);
-vec4 ormB = tri(tORM, tp * 0.29 + 0.37, triW);
-vec4 triORM = mix(ormA, ormB, 0.4);
-// ---- strata: per-band lithology ----
+// ---- strata first: the beds also offset the detail maps, so the 2.5 m tile never repeats along a bed ----
 vec2 hz = vWPos.xz * 0.0035;
 float sy = vWPos.y + (lowN(hz + 0.1) - 0.5) * 9.0 + (texture2D(tNoise, vWPos.xz * 0.011 + vWPos.y * 0.004).g - 0.5) * 2.2;
 float bf = sy * 0.11 + (lowN(vec2(sy * 0.006, 0.3)) - 0.5) * 1.6;
 float bid = floor(bf), bt = fract(bf);
+float mb = sy * 0.8 + (texture2D(tNoise, vec2(sy * 0.02, vWPos.x * 0.003 + vWPos.z * 0.003)).r - 0.5) * 1.2;
+float bedR = h21(vec2(floor(mb), bid + 3.0)), bedR2 = h21(vec2(floor(mb) + 0.5, bid + 9.0));
+vec2 bo = vec2(bedR * 17.3, bedR2 * 0.37);
+vec3 tp = vWPos * uScale;
+bool upF = wn0.y > 0.0;
+vec4 aX = texture2D(tORM, tp.zy + bo), aZ = texture2D(tORM, tp.xy + bo);
+vec4 aY = upF ? texture2D(tFloorA, tp.xz) : texture2D(tORM, tp.xz + bo);
+vec4 triORM = aX * triW.x + aY * triW.y + aZ * triW.z;
 float lith = h21(vec2(bid, 7.0)), lith2 = h21(vec2(bid + 1.0, 7.0));
 vec3 cLime = vec3(0.42, 0.39, 0.34), cSand = vec3(0.47, 0.335, 0.215), cMud = vec3(0.2, 0.19, 0.175), cChalk = vec3(0.55, 0.53, 0.48), cBas = vec3(0.13, 0.13, 0.135);
 vec3 colA = lith < 0.38 ? cLime : lith < 0.66 ? cSand : lith < 0.84 ? cMud : lith < 0.94 ? cChalk : cBas;
 vec3 colB = lith2 < 0.38 ? cLime : lith2 < 0.66 ? cSand : lith2 < 0.84 ? cMud : lith2 < 0.94 ? cChalk : cBas;
 vec3 rockCol = mix(colA, colB, smoothstep(0.9, 0.99, bt + (triORM.b - 0.5) * 0.08));
-// mid-scale beds (0.5–2 m) inside each band
-float mb = sy * 0.8 + (texture2D(tNoise, vec2(sy * 0.02, vWPos.x * 0.003 + vWPos.z * 0.003)).r - 0.5) * 1.2;
-rockCol *= 0.9 + 0.2 * h21(vec2(floor(mb), bid));
-rockCol *= 1.0 + 0.05 * sin(sy * 23.0 + triORM.b * 4.0);
-rockCol *= 0.6 + 0.72 * triORM.b;
+// mid-scale beds (0.5–2 m) inside each band: tone and a slight hue shift between ochre and grey
+rockCol *= 0.8 + 0.4 * bedR;
+rockCol = mix(rockCol, rockCol * vec3(1.12, 0.96, 0.8), smoothstep(0.55, 0.95, bedR2) * 0.6);
+rockCol = mix(rockCol, vec3(dot(rockCol, vec3(0.33))), smoothstep(0.7, 1.0, 1.0 - bedR2) * 0.35);
+rockCol *= 0.42 + 1.16 * triORM.b;
 float isUp = smoothstep(0.55, 0.92, wn0.y);
 float isVert = 1.0 - smoothstep(0.35, 0.7, abs(wn0.y));
 // ---- large fractures: long meandering lines (iso-lines of warped low-frequency noise), in metres ----
@@ -158,7 +179,7 @@ float cw = 0.012 + 0.03 * texture2D(tNoise, pc * 0.021).b;
 float crackOn = smoothstep(0.52, 0.62, texture2D(tNoise, pc * 0.0071 + 0.31).g) * uCrack;
 float crack = (1.0 - smoothstep(cw * 0.25, cw, fdist)) * crackOn;
 float lip = (smoothstep(cw, cw * 1.8, fdist) - smoothstep(cw * 1.8, cw * 5.0, fdist)) * crackOn;
-float microC = triORM.a;
+float microC = 0.0;
 rockCol *= 1.0 - crack * 0.42 - microC * 0.1;
 rockCol *= 1.0 + lip * 0.06;
 // ---- mineral traces ----
@@ -188,15 +209,15 @@ if (isRec > 0.5) {
 diffuseColor.rgb = rockCol;
 `)
       .replace('#include <roughnessmap_fragment>', `
-float roughnessFactor = clamp(0.6 + 0.36 * triORM.g + isUp * 0.08 + crack * 0.15 - calc * 0.1, 0.35, 1.0);
+float roughnessFactor = clamp(0.05 + 0.95 * triORM.g + isUp * 0.04 + crack * 0.15 - calc * 0.1, 0.35, 1.0);
 if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 0.85, eng.x);`)
       .replace('#include <normal_fragment_maps>', `
 {
   vec3 wn = wn0;
   float ns = uNrmStrength * (isRec > 0.5 ? 0.35 : 1.0);
-  vec3 nX = texture2D(tNrm, tp.zy).xyz * 2.0 - 1.0; nX.xy *= ns;
-  vec3 nY = texture2D(tNrm, tp.xz).xyz * 2.0 - 1.0; nY.xy *= ns;
-  vec3 nZ = texture2D(tNrm, tp.xy).xyz * 2.0 - 1.0; nZ.xy *= ns;
+  vec3 nX = texture2D(tNrm, tp.zy + bo).xyz * 2.0 - 1.0; nX.xy *= ns;
+  vec3 nY = (upF ? texture2D(tFloorN, tp.xz) : texture2D(tNrm, tp.xz + bo)).xyz * 2.0 - 1.0; nY.xy *= ns;
+  vec3 nZ = texture2D(tNrm, tp.xy + bo).xyz * 2.0 - 1.0; nZ.xy *= ns;
   nX = vec3(nX.xy + wn.zy, abs(nX.z) * wn.x);
   nY = vec3(nY.xy + wn.xz, abs(nY.z) * wn.y);
   nZ = vec3(nZ.xy + wn.xy, abs(nZ.z) * wn.z);
@@ -216,11 +237,25 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
   normal = perturbN(-vViewPosition, normal, dH, faceDirection);
 }`)
       .replace('#include <aomap_fragment>', `
-float cav = mix(1.0, triORM.r, 0.85);
+float cav = mix(1.0, triORM.r, 0.9);
 float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
+{
+  vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
+  float facing = clamp(0.22 + 0.78 * nW.y + 0.4 * (-sign(vWPos.x) * nW.x), 0.05, 1.0);
+  float sk = skyField(vWPos);
+  if (uBore > 0.5) {
+    // inside the Bore: top light from the open shaft 1 km above, falling off with depth; surfaces that face up
+    // (ledges, ring decks) catch it, the gallery recesses do not
+    float g = smoothstep(-170.0, 150.0, vWPos.y);
+    sk = g * g * 1.6; facing = clamp(0.15 + 0.85 * nW.y + 0.25 * dot(nW.xz, normalize(vec2(0.0, -246.0) - vWPos.xz)), 0.04, 1.0);
+  }
+  reflectedLight.indirectDiffuse += uSkyFill * sk * facing * BRDF_Lambert(material.diffuseColor);
+  // warm-grey bounce from lit walkways and floors onto surfaces facing down (ledge undersides, niche lintels)
+  reflectedLight.indirectDiffuse += uBounce * sk * clamp(-nW.y, 0.0, 1.0) * BRDF_Lambert(material.diffuseColor);
+}
 reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale;
 reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
-reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.45) * uDirScale;
+reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.45) * uDirScale * (uBore > 0.5 ? smoothstep(30.0, 140.0, vWPos.y) : 1.0);
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
 `)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -234,7 +269,7 @@ if (isRec > 0.5 && kindN < 0.5) {
   totalEmissiveRadiance += uGold * (inGroove * lv + dormant) * eng.x;
 }`);
   };
-  m.customProgramCacheKey = () => 'strata-s3-rock-v1';
+  m.customProgramCacheKey = () => 'strata-s3-rock-v2';
   return { material: m, uniforms };
 }
 

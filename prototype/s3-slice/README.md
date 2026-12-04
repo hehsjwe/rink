@@ -1,13 +1,10 @@
 # STRATA S3 vertical slice: The Carved Stratum
 
-STEP 3 high-fidelity vertical slice. It is a separate preview; the graybox and the record-module asset test are unchanged.
+STEP 3 high-fidelity vertical slice, upgraded in STEP 3+ (cinematic visual quality). It is a separate preview; the graybox and the record-module asset test are unchanged.
 
-Everything is built in the browser at load time from our own code:
-- procedural geometry
-- procedural PBR maps
-- procedural engravings
-
-It uses no generated images and no downloaded assets (0 credits).
+Everything comes from our own code. It uses no AI-generated images, no downloaded assets and no credits.
+- Geometry, engravings and lighting are built in the browser at load time.
+- The rock detail maps in `public/tex/` (laminated wall rock, dusty gravel floor; about 2.6 MB of WebP) are generated offline by our own script, `tools/gen_rock.py` (numpy + Pillow). Run it with `python3 tools/gen_rock.py`; it takes about 50 s.
 
 ## Run locally
 
@@ -50,13 +47,15 @@ npx vite build && npx vite preview --port 4175
 | `src/world/heightfield.ts`, `walls.ts` | Non-uniform-grid heightfield walls with real niches, chips, record faces and baked AO; chunked for LOD |
 | `src/world/structures.ts` | Monolithic piers, ledges, bridges, skylight wells, rubble, Bore rings, railings (instanced posts) |
 | `src/world/path.ts` | Camera keys (desktop and portrait) and chapter captions |
-| `src/render/textures.ts` | Procedural rock maps (ORM, normal, noise) |
+| `src/render/textures.ts` | Loader for the offline rock sets; procedural noise maps |
+| `tools/gen_rock.py` | Offline generator of the rock sets: lamina sequence, differential erosion, spalls along bedding, pits, joints, gravel chips |
 | `src/render/materials.ts` | Triplanar rock shader (strata, fractures, minerals, dust, engraving and gold fill), metal |
 | `src/seeker.ts` | Seeker SpotLight (cookie, shadow, near-field cap, bounce), beam profile shared with the haze |
 | `src/records.ts` | Record exposure, rise and 1.7 s afterglow, picking, focus poses, record texts |
 | `src/fx/atmosphere.ts` | Half-resolution ray-marched haze (sun shafts via the shadow map, Seeker cone, height fog) with bilateral upsample; grain |
 | `src/fx/dust.ts` | GPU dust lit only by the beam or the shafts |
 | `src/engine/` | Camera timeline, rig, scroll, pointer and interaction FSM (from the graybox) |
-| `tests/multi.cjs`, `tests/verify.js` | Headless captures and functional checks |
+| `tests/multi.cjs`, `tests/verify.js` | Headless captures and the 11 functional checks |
+| `tests/compare.js`, `tests/ghost.js` | Same-pose comparison set (`__s3.pose`) and the temporal-haze ghosting check |
 
-Headless results come from SwiftShader (software rendering). They verify behaviour only. They are not performance figures. Results and limits are in `docs/STEP_3_REPORT.md`.
+Headless results come from SwiftShader (software rendering). They verify behaviour only. They are not performance figures. Results and limits: `docs/STEP_3_REPORT.md` and `docs/STEP_3PLUS_REPORT.md`.

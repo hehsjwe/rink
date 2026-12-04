@@ -90,6 +90,10 @@ export interface RecordInfo {
   center: THREE.Vector3; normal: THREE.Vector3; w: number; h: number;
   s0: number; s1: number; y0: number; y1: number; // back face rect in wall-local coords
   pin: boolean; // a small bronze sill pin (limited metal)
+  /** empty niche joined to its right-hand neighbour: a long alcove (the mullion between them was cut away) */
+  mergeNext: boolean;
+  /** back face tilt (m per m along s, along y): no two niches were cut square to the wall */
+  tilt: [number, number];
 }
 
 /** Every niche in the hall, built once and shared by geometry, picking, exposure and tests. */
@@ -105,9 +109,12 @@ export function buildRecords(): RecordInfo[] {
         // clustered variation, so the grid reads as an archive cut over time, not a facade:
         // patches never cut, patches of collapse, and scattered empty niches
         const sMid = seg * SEG + (cl.s0 + cl.s1) / 2, yMid = (rw.y0 + rw.y1) / 2;
-        const uncut = noise3(sMid * 0.09 + side * 40, yMid * 0.11, 3.3) + 0.25 * noise3(sMid * 0.4, yMid * 0.4, 9.1);
-        const coll = noise3(sMid * 0.12 + side * 17, yMid * 0.14, 7.7);
-        const kind: RecordKind = uncut > 0.42 ? 3 : coll > 0.5 ? 2 : hsh < 0.025 ? 2 : hsh < 0.1 ? 1 : 0;
+        // unworked courses: long horizontal runs the cutters never reached, so the wall reads as strata first, grid second
+        const course = noise3(sMid * 0.012 + side * 40, yMid * 0.3, 3.3) + 0.25 * noise3(sMid * 0.06, yMid * 0.5, 9.1);
+        // collapse in irregular patches that cross rows, and clusters of niches cut but never filled
+        const coll = noise3(sMid * 0.07 + side * 17, yMid * 0.1, 7.7) + 0.35 * noise3(sMid * 0.3, yMid * 0.3, 2.2);
+        const emptyZ = noise3(sMid * 0.05 + side * 5, yMid * 0.22, 4.4);
+        const kind: RecordKind = course > 0.22 ? 3 : coll > 0.66 ? 2 : (emptyZ > 0.42 && hsh < 0.55) ? 1 : hsh < 0.02 ? 2 : hsh < 0.06 ? 1 : 0;
         const depth = kind === 2 ? 0.75 : 0.3 + h2 * 0.26;
         const e = CELL.e;
         const s0 = seg * SEG + cl.m0 + e, s1 = seg * SEG + cl.m1 - e, y0 = rw.m0 + e, y1 = rw.m1 - e;
@@ -115,9 +122,17 @@ export function buildRecords(): RecordInfo[] {
         const center = f.origin.clone().addScaledVector(f.a, (s0 + s1) / 2).addScaledVector(f.b, (y0 + y1) / 2).addScaledVector(f.h, -depth);
         out.push({
           id, side, seg, band, row, col, kind, seed: hash1(id * 101 + 5), depth, center, normal: f.h.clone(),
-          w: s1 - s0, h: y1 - y0, s0, s1, y0, y1, pin: kind === 0 && hash1(id * 29 + 1) < 0.14,
+          w: s1 - s0, h: y1 - y0, s0, s1, y0, y1, pin: kind === 0 && hash1(id * 29 + 1) < 0.14, mergeNext: false,
+          tilt: [(hash1(id * 41 + 7) - 0.5) * 0.05, (hash1(id * 43 + 9) - 0.5) * 0.04],
         });
       }));
+    }
+  }
+  // join pairs of empty niches in the same course into long alcoves (same depth, same segment)
+  for (let i = 0; i < out.length - 1; i++) {
+    const a = out[i], b = out[i + 1];
+    if (a.kind === 1 && b.kind === 1 && a.col < FIELD.cols - 1 && b.seg === a.seg && b.row === a.row && b.band === a.band && !out[i - 1]?.mergeNext && hash1(a.id * 59 + 3) < 0.7) {
+      a.mergeNext = true; b.depth = a.depth; b.tilt = [0, a.tilt[1]]; a.tilt = [0, a.tilt[1]];
     }
   }
   return out;

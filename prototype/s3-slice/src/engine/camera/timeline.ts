@@ -13,6 +13,8 @@ export interface CameraKey {
   fov: number; // desktop vertical FOV (degrees)
   /** Optional portrait (mobile) look-at override — mobile frames favour looking down/up the vertical drop. */
   mTarget?: [number, number, number];
+  /** Optional portrait position: the phone gets its own vantage (closer to an edge, a wall or a drop), not a crop. */
+  mPos?: [number, number, number];
   label?: string;
 }
 
@@ -25,12 +27,14 @@ const v3 = (a: [number, number, number]) => new THREE.Vector3(a[0], a[1], a[2]);
  */
 export class CameraTimeline {
   readonly posCurve: THREE.CatmullRomCurve3;
+  readonly mPosCurve: THREE.CatmullRomCurve3;
   private ps: number[];
   private fovs: number[];
   private yp: { yaw: number; pitch: number; dist: number }[];
   private myp: { yaw: number; pitch: number; dist: number }[];
   constructor(readonly keys: CameraKey[]) {
     this.posCurve = new THREE.CatmullRomCurve3(keys.map((k) => v3(k.pos)), false, 'centripetal');
+    this.mPosCurve = new THREE.CatmullRomCurve3(keys.map((k) => v3(k.mPos ?? k.pos)), false, 'centripetal');
     this.ps = keys.map((k) => k.p);
     this.fovs = keys.map((k) => k.fov);
     const lim = THREE.MathUtils.degToRad(82);
@@ -39,7 +43,7 @@ export class CameraTimeline {
       return { yaw: Math.atan2(d.x, d.z), pitch: THREE.MathUtils.clamp(Math.asin(d.y), -lim, lim), dist };
     };
     this.yp = keys.map((k) => toYP(k.pos, k.target));
-    this.myp = keys.map((k) => toYP(k.pos, k.mTarget ?? k.target));
+    this.myp = keys.map((k) => toYP(k.mPos ?? k.pos, k.mTarget ?? k.target));
     // unwrap yaw so each step takes the shorter way round
     for (const arr of [this.yp, this.myp]) for (let i = 1; i < arr.length; i++) {
       let dy = arr[i].yaw - arr[i - 1].yaw;
@@ -68,7 +72,7 @@ export class CameraTimeline {
   private fwd = new THREE.Vector3();
   sample(p: number, portrait: boolean, out: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }) {
     const { u, i, t } = this.u(p);
-    this.posCurve.getPoint(u, out.pos);
+    (portrait ? this.mPosCurve : this.posCurve).getPoint(u, out.pos);
     const s = t * t * (3 - 2 * t);
     const a = portrait ? this.myp : this.yp;
     const yaw = a[i].yaw + (a[i + 1].yaw - a[i].yaw) * s;

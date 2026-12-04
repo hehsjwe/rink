@@ -115,7 +115,7 @@ export function buildRubble(): THREE.BufferGeometry {
 export function buildBoreRings(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (const y of [-36, -10, 30, 66, 102]) {
-    const pts = [V(BORE.r - 0.5, 0, 0), V(BORE.r - 3.2, 0, 0), V(BORE.r - 3.2, -0.9, 0), V(BORE.r - 0.5, -0.9, 0), V(BORE.r - 0.5, 0, 0)].map((v) => new THREE.Vector2(v.x, v.y));
+    const pts = [V(BORE.r + 1.4, 0, 0), V(BORE.r - 3.2, 0, 0), V(BORE.r - 3.2, -0.9, 0), V(BORE.r + 1.4, -0.9, 0), V(BORE.r + 1.4, 0, 0)].map((v) => new THREE.Vector2(v.x, v.y));
     const g = new THREE.LatheGeometry(pts, 96);
     g.translate(BORE.cx, y, BORE.cz);
     g.deleteAttribute('uv');

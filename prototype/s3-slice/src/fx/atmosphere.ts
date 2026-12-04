@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { BEAM_GLSL } from '../seeker';
+import { SKY_GLSL } from '../render/materials';
 
 /**
  * Depth-aware atmosphere, a cheap stand-in for true volumetrics:
@@ -19,7 +20,9 @@ uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform mat
 uniform vec3 uSpotPos; uniform vec3 uSpotDir; uniform float uSpotAngle; uniform vec3 uSpotCol;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFogCol; uniform float uDensity; uniform float uFogY0; uniform float uFogH;
 uniform vec3 uBore; uniform vec3 uBoreCol; uniform float uSteps; uniform float uTime; uniform float uMaxDist; uniform vec2 uRes;
+uniform float uSkyAmb; uniform float uFrame;
 varying vec2 vUv;
+${SKY_GLSL}
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * 3.14159 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 vec3 worldAt(vec2 uv, float d) { vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); v /= v.w; return (uCamWorld * v).xyz; }
@@ -36,7 +39,10 @@ void main() {
   dist = min(dist, uMaxDist);
   int N = int(uSteps);
   float ds = dist / uSteps;
-  float jit = ign(gl_FragCoord.xy);
+  // jitter changes every frame (golden-ratio sequence); the resolve pass accumulates it over time
+  float jit = fract(ign(gl_FragCoord.xy) + uFrame * 0.61803);
+  float jr = fract(ign(gl_FragCoord.yx + 17.0) + uFrame * 0.7548) * 6.2832;
+  vec3 sOff = vec3(cos(jr), 0.0, sin(jr)) * 0.35; // soft shaft edges: the shadow lookup wanders inside a 0.35 m disk
   vec3 L = vec3(0.0); float T = 1.0;
   float cSun = dot(rd, -uSunDir);
   float phSun = mix(0.08, hg(cSun, 0.62) * 4.0, 0.7);
@@ -49,11 +55,12 @@ void main() {
     ds = dist * (u1 * u1 - u0 * u0);
     vec3 p = uCamPos + rd * t;
     float rho = density(p);
-    // ambient light in the haze fades with depth: the abyss goes dark, not grey
-    vec3 S = uFogCol * mix(0.04, 1.0, smoothstep(-80.0, 25.0, p.y));
+    // ambient light in the haze: diffuse sky from the openings, pooled under the wells and fading with depth, so
+    // distance reads as layers of lighter air (aerial perspective) while the abyss still goes dark, not grey
+    vec3 S = uFogCol * (0.04 + skyField(p) * uSkyAmb * (0.3 + 1.5 * exp(-p.x * p.x / 70.0)));
     // sun through the slot: lit only where the sun shadow map says so
-    if (uShadowOn > 0.5) {
-      vec4 sc = uShadowMat * vec4(p, 1.0);
+    if (uShadowOn > 0.5 && p.z > -196.0) { // the sun shadow map covers the hall; the Bore gets its own top-light column below
+      vec4 sc = uShadowMat * vec4(p + sOff * fract(jit * 7.0 + 0.3), 1.0);
       if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) {
         float occ = unpackRGBAToDepth(texture2D(tShadow, sc.xy));
         S += uSunCol * phSun * step(sc.z, occ - 0.0004); // lit only in front of the first occluder
@@ -65,12 +72,47 @@ void main() {
     S += uSpotCol * cone / max(dl * dl, 6.0) * (0.3 + hg(dot(rd, v / dl), 0.5) * 3.0);
     // the round Bore beyond the throat: light falls from 1 km above
     float br = length(p.xz - uBore.xy);
-    if (br < uBore.z) S += uBoreCol * smoothstep(-160.0, 140.0, p.y) * (0.6 + 0.4 * smoothstep(uBore.z, 0.0, br));
+    // a column of light down the middle (the open shaft above), thin ambient toward the walls: depth reads as a
+    // bright core with darker rock behind it, not a flat grey card
+    if (br < uBore.z) { float g = smoothstep(-160.0, 140.0, p.y); S += uBoreCol * g * (0.12 + 1.6 * exp(-br * br / 200.0)); }
     float ext = rho * ds;
     L += T * S * rho * ds;
     T *= exp(-ext);
   }
   gl_FragColor = vec4(L, T);
+}`;
+
+/**
+ * Temporal resolve: the half-res march result is blended with last frame's, reprojected through the surface
+ * point. The history is clamped to the current 3×3 neighbourhood (variance clip), so when the camera moves or
+ * the Seeker swings, stale light cannot linger as a ghost; it can only converge where the current frame agrees.
+ */
+const resolveFrag = /* glsl */ `
+uniform sampler2D tCur; uniform sampler2D tHist; uniform sampler2D tDepth;
+uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform mat4 uPrevViewProj; uniform vec2 uLowRes; uniform float uBlend; uniform float uMaxDist; uniform vec3 uCamPos;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tCur, vUv);
+  vec4 m1 = vec4(0.0), m2 = vec4(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec4 v = texture2D(tCur, vUv + vec2(float(i), float(j)) / uLowRes);
+    m1 += v; m2 += v * v;
+  }
+  m1 /= 9.0; vec4 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
+  float d = texture2D(tDepth, vUv).x;
+  vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); v /= v.w;
+  vec3 wp = (uCamWorld * v).xyz;
+  vec3 rd = wp - uCamPos; float L = length(rd);
+  if (d >= 0.99999 || L > uMaxDist) wp = uCamPos + rd / max(L, 1e-4) * uMaxDist;
+  vec4 pc = uPrevViewProj * vec4(wp, 1.0);
+  vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+  float valid = step(0.0, puv.x) * step(puv.x, 1.0) * step(0.0, puv.y) * step(puv.y, 1.0) * step(0.0, pc.w);
+  vec4 h = texture2D(tHist, puv);
+  h = clamp(h, m1 - sd * 1.25, m1 + sd * 1.25);
+  // fast motion in screen space: trust the current frame more
+  float motion = length((puv - vUv) * uLowRes);
+  float a = uBlend * valid * (1.0 - smoothstep(2.0, 12.0, motion));
+  gl_FragColor = mix(c, h, a);
 }`;
 
 const compFrag = /* glsl */ `
@@ -100,12 +142,19 @@ const vert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(positi
 export class AtmospherePass extends Pass {
   readonly march: THREE.ShaderMaterial;
   readonly comp: THREE.ShaderMaterial;
+  readonly resolve: THREE.ShaderMaterial;
   private rt: THREE.WebGLRenderTarget;
-  private qM: FullScreenQuad; private qC: FullScreenQuad;
+  private hist: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+  private qM: FullScreenQuad; private qC: FullScreenQuad; private qR: FullScreenQuad;
+  private prevVP = new THREE.Matrix4(); private hasHist = false; private frame = 0;
   scale = 0.5;
+  /** temporal accumulation of the haze (0 = off); the resolve clamps history to the current neighbourhood */
+  temporal = 0.88;
   constructor(private camera: THREE.PerspectiveCamera, noise: THREE.Texture) {
     super();
     this.rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
+    const mk = () => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.hist = [mk(), mk()];
     this.march = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: marchFrag, depthTest: false, depthWrite: false,
       uniforms: {
@@ -114,21 +163,28 @@ export class AtmospherePass extends Pass {
         uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
         uSpotPos: { value: new THREE.Vector3() }, uSpotDir: { value: new THREE.Vector3(0, 0, -1) }, uSpotAngle: { value: 0.4 }, uSpotCol: { value: new THREE.Color(0, 0, 0) },
         uSunDir: { value: new THREE.Vector3(0, -1, 0) }, uSunCol: { value: new THREE.Color(0, 0, 0) },
-        uFogCol: { value: new THREE.Color(0.0105, 0.011, 0.0125) }, uDensity: { value: 0.0065 }, uFogY0: { value: 0 }, uFogH: { value: 45 },
-        uBore: { value: new THREE.Vector3(0, -246, 50) }, uBoreCol: { value: new THREE.Color(0.009, 0.011, 0.014) },
-        uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
+        uFogCol: { value: new THREE.Color(0.0105, 0.011, 0.0125) }, uDensity: { value: 0.0052 }, uFogY0: { value: 0 }, uFogH: { value: 45 },
+        uBore: { value: new THREE.Vector3(0, -246, 50) }, uBoreCol: { value: new THREE.Color(0.026, 0.031, 0.04) },
+        uSkyAmb: { value: 3.2 }, uFrame: { value: 0 }, uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
       },
     });
     this.comp = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: compFrag, depthTest: false, depthWrite: false,
       uniforms: { tColor: { value: null }, tAtm: { value: this.rt.texture }, tDepth: { value: null }, uLowRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.1 }, uFar: { value: 1000 } },
     });
-    this.qM = new FullScreenQuad(this.march); this.qC = new FullScreenQuad(this.comp);
+    this.resolve = new THREE.ShaderMaterial({
+      vertexShader: vert, fragmentShader: resolveFrag, depthTest: false, depthWrite: false,
+      uniforms: {
+        tCur: { value: this.rt.texture }, tHist: { value: null }, tDepth: { value: null }, uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
+        uPrevViewProj: { value: new THREE.Matrix4() }, uLowRes: { value: new THREE.Vector2(1, 1) }, uBlend: { value: 0 }, uMaxDist: { value: 260 }, uCamPos: { value: new THREE.Vector3() },
+      },
+    });
+    this.qM = new FullScreenQuad(this.march); this.qC = new FullScreenQuad(this.comp); this.qR = new FullScreenQuad(this.resolve);
   }
   setSize(w: number, h: number) {
     const lw = Math.max(2, Math.round(w * this.scale)), lh = Math.max(2, Math.round(h * this.scale));
-    this.rt.setSize(lw, lh);
-    this.comp.uniforms.uLowRes.value.set(lw, lh);
+    this.rt.setSize(lw, lh); this.hist[0].setSize(lw, lh); this.hist[1].setSize(lw, lh); this.hasHist = false;
+    this.comp.uniforms.uLowRes.value.set(lw, lh); this.resolve.uniforms.uLowRes.value.set(lw, lh);
     this.march.uniforms.uRes.value.set(lw, lh);
   }
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
@@ -137,24 +193,46 @@ export class AtmospherePass extends Pass {
     u.uProjInv.value.copy(cam.projectionMatrixInverse);
     u.uCamWorld.value.copy(cam.matrixWorld);
     u.uCamPos.value.setFromMatrixPosition(cam.matrixWorld);
+    u.uFrame.value = this.temporal > 0 ? this.frame % 64 : 0;
     renderer.setRenderTarget(this.rt);
     this.qM.render(renderer);
+    // temporal resolve into the history ping-pong
+    let atm: THREE.Texture = this.rt.texture;
+    if (this.temporal > 0) {
+      const r = this.resolve.uniforms, src = this.hist[this.frame & 1], dst = this.hist[(this.frame + 1) & 1];
+      r.tHist.value = src.texture; r.tDepth.value = readBuffer.depthTexture;
+      r.uProjInv.value.copy(cam.projectionMatrixInverse); r.uCamWorld.value.copy(cam.matrixWorld); r.uCamPos.value.copy(u.uCamPos.value);
+      r.uPrevViewProj.value.copy(this.prevVP); r.uBlend.value = this.hasHist ? this.temporal : 0; r.uMaxDist.value = u.uMaxDist.value;
+      renderer.setRenderTarget(dst);
+      this.qR.render(renderer);
+      atm = dst.texture; this.hasHist = true;
+    }
+    this.prevVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    this.frame++;
     const c = this.comp.uniforms;
+    c.tAtm.value = atm;
     c.tColor.value = readBuffer.texture; c.tDepth.value = readBuffer.depthTexture; c.uNear.value = cam.near; c.uFar.value = cam.far;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.qC.render(renderer);
   }
-  dispose() { this.rt.dispose(); this.march.dispose(); this.comp.dispose(); this.qM.dispose(); this.qC.dispose(); }
+  /** forget the history (after a cut or a profile switch) */
+  reset() { this.hasHist = false; }
+  dispose() { this.hist.forEach((h) => h.dispose()); this.resolve.dispose(); this.qR.dispose(); this.rt.dispose(); this.march.dispose(); this.comp.dispose(); this.qM.dispose(); this.qC.dispose(); }
 }
 
 /** Film grain and a light vignette, after tone mapping (display space). */
 export const GrainShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVig: { value: 0.32 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVig: { value: 0.32 }, uCurve: { value: 0.35 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uVig; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uVig; uniform float uCurve; varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
 void main(){ vec4 c = texture2D(tDiffuse, vUv);
   vec2 q = vUv - 0.5; float v = 1.0 - uVig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
   float g = (h(vUv * 1000.0 + fract(uTime) * 91.0) - 0.5) * uGrain;
-  gl_FragColor = vec4(c.rgb * v + g * (0.35 + c.rgb), c.a); }`,
+  vec3 col = c.rgb * v;
+  // grade: a gentle S-curve around mid-grey (keeps detail at both ends) and a split tone, cool shadows / warm highlights
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  vec3 sc = mix(col, col * col * (3.0 - 2.0 * col), uCurve);
+  sc += vec3(-0.006, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.35, l)) + vec3(0.012, 0.004, -0.01) * smoothstep(0.45, 0.9, l);
+  gl_FragColor = vec4(sc + g * (0.35 + c.rgb), c.a); }`,
 };

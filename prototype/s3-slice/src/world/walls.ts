@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildHeightfield, lines, mergeLines, type HFSpec, type HFVertex } from './heightfield';
-import { noise3, fbm3, ridged3, smooth, clamp } from './noise';
+import { noise3, fbm3, ridged3, smooth, clamp, hash1 } from './noise';
 import {
   HALL, LEVELS, LEDGE, PIL, SEG, SEGMENTS, BANDS, CARVED, CELL, BAND_ROW0, columnLayout, rowLayout, wallFrame,
   recordId, hasDoor, type RecordInfo, PASSAGE, THROAT, BORE, SKYLIGHTS,
@@ -15,6 +15,27 @@ const tmp = new THREE.Vector3();
 /** Hand-cut face: slow undulation (the wall is not a plane at 10 m scale) + erosion. */
 export function faceNoise(x: number, y: number, z: number) {
   return 0.08 * noise3(x * 0.13, y * 0.11, z * 0.13) + 0.008 * fbm3(x * 1.15, y * 1.3, z * 1.15, 3);
+}
+/**
+ * Sedimentary beds in the rock mass, as relief (world y, gently warped): hard beds stand proud with rounded
+ * shoulders, soft beds weather back and are undercut at their base. Bed beds ~0.6–1.3 m on dressed faces; the
+ * raw rock above/below the carved zone adds macro beds (3–9 m) that step out and in as ledges and recesses.
+ */
+export function bedRelief(x: number, y: number, z: number, raw: number) {
+  const yw = y + 0.6 * noise3(x * 0.02 + 5, 0.3, z * 0.02) + 0.15 * noise3(x * 0.09, 1.7, z * 0.09);
+  const t = yw * 1.1 + 0.5 * noise3(yw * 0.31, 7.7, 0.5);
+  const bid = Math.floor(t), f = t - bid;
+  const hard = hash1(bid * 7919 + 13);
+  let h = hard > 0.55 ? 0.03 * Math.pow(Math.sin(Math.PI * f), 0.6) : -0.055 * (1 - hard) * (0.55 + 0.45 * (1 - f));
+  h -= 0.022 * (1 - smooth(0, 0.14, f));
+  if (raw > 0) {
+    const T = yw * 0.17 + 0.35 * noise3(yw * 0.05, 3.3, 0.5) + 0.08 * noise3(x * 0.03, y * 0.03, z * 0.03);
+    const mid = Math.floor(T), g = T - mid, hm = hash1(mid * 4271 + 5);
+    // a hard macro bed is a ledge with a crisp top and an undercut base; soft ones recess as dark bands
+    const ledge = hm > 0.5 ? 0.55 * smooth(0.0, 0.18, g) * (1 - smooth(0.82, 1.0, g)) : -0.45 * (1 - hm) * Math.sin(Math.PI * g);
+    h += raw * (ledge + 4 * h);
+  }
+  return h;
 }
 /** Natural rock above/below the carved zone: lumps, ridges, overhangs read through shading. */
 export function roughNoise(x: number, y: number, z: number) {
@@ -50,7 +71,7 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
     if (lod === 0) bs.push([r.y0, r.m0 - 0.2, r.m0 - ch, r.m0, r.m0 + e, ...lines(r.m0 + e, r.m1 - e, 0.42), r.m1 - e, r.m1, r.m1 + ch, r.m1 + 0.2, r.y1]);
     else bs.push([r.y0, r.m0, r.m0 + e, r.m1 - e, r.m1, r.y1]);
   }));
-  bs.push(lines(HALL.floor, CARVED.yMin, lod === 0 ? 2.2 : 3.2), lines(CARVED.yMax, HALL.ceil, lod === 0 ? 1.0 : 2.0));
+  bs.push(lines(HALL.floor, CARVED.yMin, lod === 0 ? 1.1 : 1.9), lines(CARVED.yMax, HALL.ceil, lod === 0 ? 0.8 : 1.6));
   for (const L of LEVELS) bs.push([L - LEDGE.thick - 1.2, L - LEDGE.thick, L, L + PIL.door.h, L + PIL.door.h + 0.025, L + 0.4]);
   // fill the gaps between bands
   const ball = mergeLines(...bs);
@@ -69,7 +90,7 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
   const vertex = (s: number, y: number, v: HFVertex) => {
     tmp.copy(f.origin).addScaledVector(f.a, s).addScaledVector(f.b, y);
     const x = tmp.x, z = tmp.z;
-    let h = faceNoise(x, y, z), ao = 1;
+    let h = faceNoise(x, y, z), ao = 1, bedW = 0.5;
     // distance to the nearest pilaster centre (pilasters at every segment join, corners included)
     const k = Math.round(s / SEG), u = Math.abs(s - k * SEG);
     const rough = roughAmt(x, y, z);
@@ -79,7 +100,7 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
       if (u <= 1.42) ph = PIL.out; else if (u <= PIL.half) ph = PIL.out - 0.08 * (u - 1.42) / 0.08; else if (u <= PIL.half + 0.03) ph = PIL.out - 0.08 - (PIL.out - 0.08) * (u - PIL.half) / 0.03;
       const arris = smooth(1.0, 1.5, u) * (1 - smooth(1.5, 1.6, u));
       const chip = smooth(0.1, 0.45, fbm3(x * 2.1 + 9, y * 1.7, z * 2.1, 2)) * 0.16 * arris;
-      h += ph - chip;
+      h += ph - chip; bedW = 0.75;
       ao *= 1 - chip * 2.2;
       if (u > PIL.half) ao *= 0.62 + 0.38 * smooth(PIL.half, 1.6, u); // inside corner
       // door through some pilasters at walkway level
@@ -88,15 +109,26 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
       const c = findCol(s), rr = findRow(y);
       if (c && rr) {
         const [band, ri] = rr; const r = rows[band][ri];
-        const insetX = Math.min(s - c.m0, c.m1 - s), insetY = Math.min(y - r.m0, r.m1 - y);
-        const id = recordId(side, seg, band, ri, cols.indexOf(c));
+        const ci = cols.indexOf(c);
+        let insetX = Math.min(s - c.m0, c.m1 - s);
+        const insetY = Math.min(y - r.m0, r.m1 - y);
+        let id = recordId(side, seg, band, ri, ci);
+        // long alcove: the mullion to a merged neighbour is cut away (both halves share depth)
+        if (s > c.m1 && ci < cols.length - 1 && recs[id].mergeNext) insetX = 1;
+        else if (s < c.m0 && ci > 0 && recs[recordId(side, seg, band, ri, ci - 1)].mergeNext) { id = recordId(side, seg, band, ri, ci - 1); insetX = 1; }
+        else if (recs[id].mergeNext && s > c.m1 - e) insetX = 1;
+        else if (ci > 0 && recs[recordId(side, seg, band, ri, ci - 1)].mergeNext && s < c.m0 + e) insetX = 1;
         const R = recs[id];
         const dOut = Math.max(-insetX, -insetY);
         const broken = R.kind === 2;
         const chw = broken ? 0.5 : 0.22;
-        if (R.kind === 3) { /* keep face height */ } else if (dOut > 0) {
+        if (R.kind === 3) { bedW = 1; /* never cut: the bedded face shows fully */ } else if (dOut > 0) {
           // outside the mouth: chamfer, then chipped edge zone
           if (dOut < ch) h += -ch * (1 - dOut / ch);
+          // horizontal emphasis: each course of niches sits on a continuous sill, and the narrow mullions between
+          // niches are cut back a little, so the wall reads as carved shelves in bedded rock rather than windows
+          if (insetX < 0 && insetY > -ch) h -= 0.05 * smooth(ch, 0.2, -insetX);
+          else if (y < r.m0 && y > r.m0 - 0.2 - 1e-4) h += 0.06 * smooth(0, ch, r.m0 - y);
           // chips bite the arris itself (mouth and chamfer lines), not the face behind: broken, not melted
           const t = 1 - clamp(dOut / (broken ? chw : 0.1), 0, 1);
           const cn = fbm3(x * 2.7 + id * 0.13, y * 2.9, z * 2.7, 2);
@@ -108,13 +140,14 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
           if (inset < e * 0.5) {
             // the mouth edge itself, chipped
             const cn = fbm3(x * 2.7 + id * 0.13, y * 2.9, z * 2.7, 2);
-            h += -ch - smooth(0.06, 0.36, cn) * (broken ? 0.4 : 0.14);
+            h += -ch - smooth(0.06, 0.36, cn) * (broken ? 0.4 : 0.14); bedW = 0;
             ao *= 0.72;
           } else {
             // the back of the niche = the record face, carved straight into the rock
-            h = -R.depth + (broken ? 0.18 * fbm3(x * 1.3, y * 1.3, z * 1.3, 3) : R.kind === 1 ? 0.03 * fbm3(x * 3, y * 3, z * 3, 2) : 0.004 * noise3(x * 4, y * 4, z * 4));
+            bedW = 0;
+            h = -R.depth + R.tilt[0] * (s - (R.s0 + R.s1) / 2) + R.tilt[1] * (y - (R.y0 + R.y1) / 2) + (broken ? 0.18 * fbm3(x * 1.3, y * 1.3, z * 1.3, 3) : R.kind === 1 ? 0.03 * fbm3(x * 3, y * 3, z * 3, 2) : 0.004 * noise3(x * 4, y * 4, z * 4));
             const deep = 1 - 0.35 * clamp((R.depth - 0.3) / 0.3, 0, 1);
-            ao = (0.24 + 0.5 * smooth(0.0, 0.34, inset)) * deep;
+            ao = (0.4 + 0.45 * smooth(0.0, 0.34, inset)) * deep;
             if (R.kind !== 1) {
               v.rec = id; v.seed = R.kind * 10 + R.seed;
               const uu = (s - R.s0) / (R.s1 - R.s0);
@@ -131,6 +164,8 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
       const above = y - L;
       if (above > -1e-3 && above < 0.7) ao *= 0.7 + 0.3 * smooth(0, 0.7, above);
     }
+    // beds: niche backs were cut flat (no relief); dressed faces show them weakly, raw and uncut rock fully
+    h += bedRelief(x, y, z, rough) * Math.max(bedW, rough);
     if (rough > 0) { h += rough * roughNoise(x, y, z) * 1.2; ao *= 1 - 0.25 * rough * clamp(0.5 - fbm3(x * 0.4, y * 0.4, z * 0.4, 2), 0, 1); }
     // the wall joins the ceiling and abyss in shadow
     ao *= 0.55 + 0.45 * smooth(HALL.ceil, HALL.ceil - 7, y);
@@ -183,7 +218,7 @@ export function shellSpecs(): { name: string; spec: HFSpec }[] {
   };
   out.push({ name: 'endNear', spec: planeSpec({
     origin: V(0, 0, HALL.zNear), a: V(1, 0, 0), b: V(0, 1, 0), h: V(0, 0, -1),
-    a0: -HALL.hw - 1.5, a1: HALL.hw + 1.5, b0: HALL.floor, b1: HALL.ceil + 2, step: 0.55,
+    a0: -HALL.hw - 1.5, a1: HALL.hw + 1.5, b0: HALL.floor, b1: HALL.ceil + 2, step: 0.8,
     extraA: [-PASSAGE.hw, PASSAGE.hw, -PASSAGE.hw - 0.02, PASSAGE.hw + 0.02, -PASSAGE.hw - 0.7, PASSAGE.hw + 0.7, -PASSAGE.hw - 0.72, PASSAGE.hw + 0.72],
     extraB: [0, PASSAGE.h, PASSAGE.h + 0.02, PASSAGE.h + 0.7, PASSAGE.h + 0.72],
     height: (x, y, z, a, b) => {
@@ -243,26 +278,44 @@ export function shellSpecs(): { name: string; spec: HFSpec }[] {
   return out;
 }
 
-/** The round main Bore seen through the throat: a raw cylinder with gallery rings for scale. */
+/**
+ * The round main Bore seen through the throat: raw bedded rock 100 m across, with a recessed gallery band behind
+ * every ring walkway and rectangular passage mouths cut into it (round Bore, rectangular passages). Macro beds step
+ * the wall in and out, so top light from 1 km above rakes across real ledges.
+ */
+export const BORE_RINGS = [-36, -10, 30, 66, 102];
 export function boreGeometry(): THREE.BufferGeometry {
   const { cx, cz, r, y0, y1 } = BORE;
-  const nu = 120, nv = 110;
+  const nu = 180;
+  const GAL = 3.6; // gallery band height above each ring deck
+  const ys = mergeLines(lines(y0, y1, 2.2), ...BORE_RINGS.map((y) => [y - 0.9, y - 0.7, y, y + 0.15, y + 0.3, y + GAL - 0.3, y + GAL - 0.15, y + GAL, y + GAL + 0.2]));
+  const nv = ys.length - 1;
   const pos: number[] = [], ao: number[] = [], idx: number[] = [];
   const throatAng = Math.atan2(0 - cx, HALL.zFar - cz); // direction from the Bore centre toward the hall
+  const circ = 2 * Math.PI * r;
   for (let j = 0; j <= nv; j++) {
-    const y = y0 + (y1 - y0) * (j / nv);
+    const y = ys[j];
     for (let i = 0; i <= nu; i++) {
       const a = (i / nu) * Math.PI * 2;
       const sx = Math.sin(a), sz = Math.cos(a);
       const bx = cx + sx * r, bz = cz + sz * r;
-      const d = 1.6 * roughNoise(bx, y, bz) + 0.9 * fbm3(bx * 0.05, y * 0.03, bz * 0.05, 2);
+      let d = 1.2 * roughNoise(bx, y, bz) + 0.9 * fbm3(bx * 0.05, y * 0.03, bz * 0.05, 2) + 2.4 * bedRelief(bx, y, bz, 1);
+      let o = 0.75;
+      for (const ry of BORE_RINGS) {
+        if (y > ry + 0.1 && y < ry + GAL - 0.05) {
+          // gallery band cut back behind the ring deck, with passage mouths every ~9 m along it
+          d = -1.6 + 0.15 * fbm3(bx * 0.4, y * 0.4, bz * 0.4, 2); o = 0.45;
+          const sArc = (a / (Math.PI * 2)) * circ, k = Math.round(sArc / 9.0), u = Math.abs(sArc - k * 9.0);
+          if (u < 1.25 && y < ry + GAL - 0.35 && hash1(k * 13 + ry) < 0.8) { d = -7; o = 0.08; }
+        } else if (y > ry - 0.95 && y <= ry + 0.1) { d = Math.min(d, 0.2); }
+      }
       const rr = r - d;
       pos.push(cx + sx * rr, y, cz + sz * rr);
-      ao.push(0.7);
+      ao.push(o);
     }
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const a = ((i + 0.5) / nu) * Math.PI * 2, y = y0 + (y1 - y0) * ((j + 0.5) / nv);
+    const a = ((i + 0.5) / nu) * Math.PI * 2, y = (ys[j] + ys[j + 1]) / 2;
     let da = Math.abs(a - throatAng); da = Math.min(da, Math.PI * 2 - da);
     if (da < 0.16 && y > THROAT.y0 && y < THROAT.y1) continue; // the throat opening
     const p = j * (nu + 1) + i, q = p + 1, s = p + nu + 1, t = s + 1;

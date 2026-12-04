@@ -23,6 +23,8 @@ export class CameraRig {
   private tmpRight = new THREE.Vector3();
   private up = new THREE.Vector3(0, 1, 0);
   capture = false; // deterministic mode: no smoothing
+  /** Test hook: a fixed pose that replaces the computed one (same-pose before/after comparisons). */
+  override: { pos: THREE.Vector3; target: THREE.Vector3; fov: number } | null = null;
 
   constructor(readonly camera: THREE.PerspectiveCamera, readonly timeline: CameraTimeline) {}
 
@@ -56,6 +58,7 @@ export class CameraRig {
       fov = Math.min(74 + 14 * w, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / aspect)));
     }
 
+    if (this.override) { pos.copy(this.override.pos); target.copy(this.override.target); fov = this.override.fov; }
     if (!this.initialised || this.capture) {
       this.smoothed.pos.copy(pos); this.smoothed.target.copy(target); this.smoothed.fov = fov;
       this.initialised = true;

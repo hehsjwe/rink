@@ -3,45 +3,54 @@ import { damp } from './engine/camera/CameraRig';
 import { rayBoxes, type Box } from './world/layout';
 
 export const SEEKER = {
-  color: new THREE.Color(1.0, 0.85, 0.66),
+  color: new THREE.Color(1.0, 0.82, 0.6),
   intensity: 150, // candela on the beam axis; see calibration below
   calib: 9, // metres
-  angleDeg: 24, focusAngleDeg: 28, penumbra: 0, distance: 70,
+  angleDeg: 27, focusAngleDeg: 30, penumbra: 0, distance: 48, // windowed to zero at 48 m (≈1/30 of the illuminance at calib)
   hand: [0.42, -0.36, -0.05] as [number, number, number],
   followTime: 0.16,
 };
 
 /**
- * Beam profile across the cone (r = angle / cone angle): a hot core, a broad soft spill and a faint reflector
- * ring. The same function drives the light cookie, the record exposure, the haze and the dust.
+ * Beam profile across the cone (r = angle / cone angle). A hand lamp, not a torch: a warm core that melts into a
+ * long soft spill and reaches zero at the cone edge with zero slope, so there is no hard circle and no reflector
+ * ring on the rock. The same function drives the light cookie, the record exposure, the haze and the dust.
  */
 export function beamProfile(r: number) {
   if (r >= 1) return 0;
-  const core = Math.exp(-((r / 0.33) ** 2)) * 0.62;
-  const t = Math.min(1, Math.max(0, (r - 0.15) / 0.85)), sp = 1 - t * t * (3 - 2 * t), spill = sp * sp * 0.38;
-  const ring = 0.035 * Math.exp(-(((r - 0.55) / 0.06) ** 2));
-  return core + spill + ring;
+  const core = Math.exp(-((r / 0.27) ** 2)) * 0.48;
+  const t = Math.min(1, Math.max(0, r)), sp = 1 - t * t * (3 - 2 * t), spill = Math.pow(sp, 1.7) * 0.52;
+  return core + spill;
 }
 export const BEAM_GLSL = `float beamProfile(float r) {
   if (r >= 1.0) return 0.0;
-  float core = exp(-pow(r / 0.33, 2.0)) * 0.62;
-  float sp = 1.0 - smoothstep(0.15, 1.0, r); float spill = sp * sp * 0.38;
-  float ring = 0.035 * exp(-pow((r - 0.55) / 0.06, 2.0));
-  return core + spill + ring;
+  float core = exp(-pow(r / 0.27, 2.0)) * 0.48;
+  float sp = 1.0 - smoothstep(0.0, 1.0, r);
+  return core + pow(sp, 1.7) * 0.52;
 }`;
+/**
+ * The cookie adds what a real lamp has and a profile function lacks: a pool that is not a perfect circle (two broad
+ * lobes from an uneven reflector, a slightly off-centre core) and colour temperature that drops toward the edge
+ * (near-white core, amber spill). Low-frequency only, so it never reads as a pattern.
+ */
 function makeCookie(n = 256) {
   const cv = document.createElement('canvas'); cv.width = cv.height = n;
   const g = cv.getContext('2d')!; const img = g.createImageData(n, n);
-  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const wob = Array.from({ length: 64 }, () => rnd());
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (x + 0.5) / n - 0.5, dy = (y + 0.5) / n - 0.5;
-    const r = Math.hypot(dx, dy) / 0.5, a = Math.atan2(dy, dx);
-    // a slightly uneven reflector: tiny angular variation in the spill
-    const k = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 64) % 64;
-    const v = beamProfile(r) * (1 + (wob[k] - 0.5) * 0.06 * Math.min(1, r * 2));
-    const i = (y * n + x) * 4; const c = Math.max(0, Math.min(255, v * 255));
-    img.data[i] = c; img.data[i + 1] = c; img.data[i + 2] = c; img.data[i + 3] = 255;
+    const a = Math.atan2(dy, dx);
+    // uneven reflector: the edge radius breathes with angle (±6 %), the core sits 3 % off-axis
+    const rr = Math.hypot(dx, dy) / 0.5 / (1 + 0.04 * Math.sin(2 * a + 0.7) + 0.025 * Math.sin(3 * a + 2.1));
+    const rc = Math.hypot(dx - 0.012, dy + 0.008) / 0.5;
+    const r = Math.min(rr, 1.0);
+    let v = rr >= 1 ? 0 : Math.exp(-((rc / 0.27) ** 2)) * 0.48 + Math.pow(1 - r * r * (3 - 2 * r), 1.7) * 0.52;
+    v *= 1 + 0.05 * Math.sin(rc * 9.0 + a) * Math.min(1, rc * 3); // faint smudge in the spill, very low frequency
+    // colour: white-gold core → amber spill (the light colour itself stays the warm Seeker gold)
+    const w = Math.min(1, rc / 0.55);
+    const cr = 1.0, cg = 1.0 - 0.16 * w, cb = 1.0 - 0.4 * w;
+    const i = (y * n + x) * 4;
+    img.data[i] = Math.max(0, Math.min(255, v * cr * 255)); img.data[i + 1] = Math.max(0, Math.min(255, v * cg * 255));
+    img.data[i + 2] = Math.max(0, Math.min(255, v * cb * 255)); img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(cv);

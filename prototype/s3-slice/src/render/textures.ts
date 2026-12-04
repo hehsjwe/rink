@@ -96,3 +96,22 @@ export function makeRockMaps(n: number): RockMaps {
   }
   return { orm: dataTex(orm, n, n), normal: dataTex(nrm, n, n), noise: dataTex(nd, N, N), size: n, ms: performance.now() - t0 };
 }
+
+/**
+ * Offline-generated rock sets (tools/gen_rock.py, our own code): laminated wall rock and dusty floor.
+ * A: R cavity/AO, G roughness, B albedo tone, A height. N: tangent-space normal.
+ */
+export interface RockSet { wallA: THREE.Texture; wallN: THREE.Texture; floorA: THREE.Texture; floorN: THREE.Texture; ready: Promise<void> }
+export function loadRockSet(renderer: THREE.WebGLRenderer): RockSet {
+  const loader = new THREE.TextureLoader();
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const proms: Promise<void>[] = [];
+  const load = (name: string) => {
+    const t = new THREE.Texture();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace;
+    proms.push(new Promise((res) => loader.load(`./tex/${name}.webp`, (tx) => { t.image = tx.image; t.needsUpdate = true; res(); }, undefined, () => { console.warn('rock texture missing', name); res(); })));
+    return t;
+  };
+  const set = { wallA: load('rock_wall_a'), wallN: load('rock_wall_n'), floorA: load('rock_floor_a'), floorN: load('rock_floor_n') };
+  return { ...set, ready: Promise.all(proms).then(() => undefined) };
+}

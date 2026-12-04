@@ -16,7 +16,7 @@ import { HALL, BRIDGES, SEGMENTS, SEG, buildRecords, buildColliders, rayBoxes, d
 import { buildHeightfield } from './world/heightfield';
 import { wallSegmentSpec, shellSpecs, boreGeometry, WALL_CHUNKS, sliceSpec } from './world/walls';
 import { buildPiers, buildLedges, buildBridges, buildRubble, buildBoreRings, buildSeamBackers, buildShadowMass, buildRailings, pinMatrices } from './world/structures';
-import { makeRockMaps } from './render/textures';
+import { makeRockMaps, loadRockSet } from './render/textures';
 import { makeRockMaterial, makeMetalMaterial, makeEnvironment } from './render/materials';
 import { AtmospherePass, GrainShader } from './fx/atmosphere';
 import { makeDust } from './fx/dust';
@@ -73,9 +73,10 @@ const tm = <T>(name: string, f: () => T): T => { const t0 = performance.now(); c
 
 // ---------------------------------------------------------------- materials
 const maps = tm('textures', () => makeRockMaps(touch ? 512 : 1024));
-const rock = makeRockMaterial(maps, state.tex);
-const boreMat = makeRockMaterial(maps, state.tex); // same program, own uniforms
-boreMat.uniforms.uDirScale.value = 0.22; boreMat.uniforms.uAmbScale.value = 0.35;
+const rockSet = loadRockSet(renderer);
+const rock = makeRockMaterial(maps, rockSet, state.tex);
+const boreMat = makeRockMaterial(maps, rockSet, state.tex); // same program, own uniforms
+boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; boreMat.uniforms.uBore.value = 1;
 const env = makeEnvironment(renderer);
 const alloy = makeMetalMaterial(0xb3b0a8, 0.55, env, maps);
 const bronze = makeMetalMaterial(0x7a5634, 0.5, env, maps);
@@ -89,10 +90,11 @@ const sunTarget = new THREE.Vector3(0, 0, -80);
 sun.position.copy(sunTarget).addScaledVector(sunDir, -230);
 sun.target.position.copy(sunTarget);
 sun.castShadow = true;
+sun.shadow.camera.layers.set(2); // SUN_CAST
 const sc = sun.shadow.camera;
 sc.up.set(0, 0, 1); sc.left = -62; sc.right = 62; sc.top = 128; sc.bottom = -128; sc.near = 1; sc.far = 480;
 sun.shadow.mapSize.set(P.sunMap, P.sunMap);
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12;
 sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0x5c5b57, 0x1e1a15, 0.55);
@@ -112,10 +114,36 @@ const recLamp = new THREE.PointLight(0xffa54a, 0, 3.2, 2);
 scene.add(recLamp);
 
 // ---------------------------------------------------------------- geometry
+/**
+ * Shadow casters for the Seeker live on their own layer. The sun map covers the hall and refreshes only when detail
+ * swaps in; the Seeker map renders every frame, so only wall chunks within SEEKER_SHADOW_R of the camera cast into
+ * it (beyond that the hand lamp's illuminance is ~1/80 of arm's length and its shadows are invisible).
+ */
+const SEEKER_CAST = 1, SEEKER_SHADOW_R = 26;
+/**
+ * Sun casters: everything except the near-detail (LOD0) wall chunks. The far mesh (LOD1) of every wall chunk stays
+ * in the sun map for good, even when the camera draws LOD0 there, so LOD swaps never force the 4096² sun map to
+ * re-render (it was a >1 M-triangle spike every time detail streamed in).
+ */
+const SUN_CAST = 2;
 const meshes: THREE.Mesh[] = [];
 function addMesh(g: THREE.BufferGeometry, mat: THREE.Material, name: string, cast = true) {
   const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true;
+  if (cast) { m.layers.enable(SEEKER_CAST); m.layers.enable(SUN_CAST); }
   scene.add(m); meshes.push(m); return m;
+}
+/**
+ * Split a merged indexed geometry into slabs along the hall (by triangle centroid z), so long merged structures
+ * (ledges running 180 m, the row of piers) can be frustum-culled per slab by the camera and the Seeker shadow.
+ */
+function splitByZ(g: THREE.BufferGeometry, slab = 40): THREE.BufferGeometry[] {
+  const idx = g.index!.array, pos = g.attributes.position;
+  const buckets = new Map<number, number[]>();
+  for (let t = 0; t < idx.length; t += 3) {
+    const z = (pos.getZ(idx[t]) + pos.getZ(idx[t + 1]) + pos.getZ(idx[t + 2])) / 3;
+    const k = Math.floor(z / slab); let b = buckets.get(k); if (!b) buckets.set(k, (b = [])); b.push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  return [...buckets.values()].map((tris) => { const c = new THREE.BufferGeometry(); for (const n in g.attributes) c.setAttribute(n, g.attributes[n]); c.setIndex(tris); c.computeBoundingSphere(); c.computeBoundingBox(); return c; });
 }
 function runGen<T>(g: Generator<void, T>): T { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
@@ -143,28 +171,31 @@ async function buildWorld() {
   }
   timings.wallsLod1 = Math.round(performance.now() - t0);
   setLoad(0.42, 'end walls, ceiling slot, passage…'); await nextFrame();
-  const shells = tm('shells', () => mergeGeometries(shellSpecs().map((s) => runGen(buildHeightfield(s.spec))))!);
-  addMesh(shells, rock.material, 'shell');
+  // shells in spatial groups (not one merged mesh), so frustum culling works for the camera and the Seeker shadow
+  tm('shells', () => {
+    const groups: Record<string, THREE.BufferGeometry[]> = {};
+    for (const sp of shellSpecs()) { const k = sp.name.replace(/(Floor|Ceil|Wall-?1|Wall1)$/, ''); (groups[k] ??= []).push(runGen(buildHeightfield(sp.spec))); }
+    for (const k in groups) addMesh(groups[k].length > 1 ? mergeGeometries(groups[k])! : groups[k][0], rock.material, `shell-${k}`);
+  });
   setLoad(0.55, 'piers, ledges, bridges…'); await nextFrame();
   tm('structures', () => {
-    addMesh(buildPiers(), rock.material, 'piers');
-    addMesh(buildLedges(), rock.material, 'ledges');
-    addMesh(buildBridges(), rock.material, 'bridges');
+    splitByZ(buildPiers()).forEach((g) => addMesh(g, rock.material, 'piers'));
+    splitByZ(buildLedges()).forEach((g) => addMesh(g, rock.material, 'ledges'));
+    splitByZ(buildBridges()).forEach((g) => addMesh(g, rock.material, 'bridges'));
     addMesh(buildRubble(), rock.material, 'rubble');
     addMesh(boreGeometry(), boreMat.material, 'bore', false);
     addMesh(buildBoreRings(), boreMat.material, 'boreRings', false);
     addMesh(buildSeamBackers(), backer, 'seamBackers', false);
-    { const m = addMesh(buildShadowMass(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'shadowMass', true); m.receiveShadow = false; }
+    { const m = addMesh(buildShadowMass(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'shadowMass', true); m.receiveShadow = false; m.layers.disable(SEEKER_CAST); }
     const R = buildRailings();
     addMesh(R.rails, alloy, 'rails');
     const inst = (geo: THREE.BufferGeometry, mats: THREE.Matrix4[], mat: THREE.Material, name: string) => {
       const im = new THREE.InstancedMesh(geo, mat, mats.length); mats.forEach((m, i) => im.setMatrixAt(i, m));
-      im.name = name; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); return im;
+      im.name = name; im.castShadow = true; im.receiveShadow = true; im.layers.enable(SEEKER_CAST); im.layers.enable(SUN_CAST); im.computeBoundingSphere(); scene.add(im); return im;
     };
     inst(new THREE.CylinderGeometry(0.028, 0.032, 1.08, 8), R.posts, alloy, 'posts');
-    inst(new THREE.BoxGeometry(0.17, 0.012, 0.13), R.plates, alloy, 'plates');
-    inst(new THREE.CylinderGeometry(0.013, 0.013, 0.02, 6), R.bolts, alloy, 'bolts');
-    inst(new THREE.BoxGeometry(1, 1, 1), pinMatrices(records), bronze, 'pins');
+    // sub-centimetre metal: its shadows are below the resolution of either shadow map, so it casts none
+    for (const im of [inst(new THREE.BoxGeometry(0.17, 0.012, 0.13), R.plates, alloy, 'plates'), inst(new THREE.CylinderGeometry(0.013, 0.013, 0.02, 6), R.bolts, alloy, 'bolts'), inst(new THREE.BoxGeometry(1, 1, 1), pinMatrices(records), bronze, 'pins')]) im.castShadow = false;
   });
   setLoad(0.68, 'near detail…'); await nextFrame();
   // near detail where the camera starts is built now; the rest streams in while you move
@@ -173,16 +204,23 @@ async function buildWorld() {
 }
 function finishLod0(e: SegEntry, g: THREE.BufferGeometry) {
   e.lod0 = addMesh(g, rock.material, `wall${e.side}-${e.seg}-${e.chunk}-lod0`);
-  e.lod0.visible = false; e.gen = null; e.queued = false;
+  e.lod0.visible = false; e.lod0.layers.disable(SUN_CAST); e.gen = null; e.queued = false;
 }
 function updateLod(cam: THREE.Vector3) {
   let changed = false;
   for (const e of segs) {
-    if (e.chunk === 0) continue; // the raw rock far below is never near
+    if (e.chunk === 0) { e.lod1.layers.disable(SEEKER_CAST); continue; } // the raw rock far below is never near
     const d = chunkDist(e, cam);
     if (d < P.lod0R + 16 && !e.lod0 && !e.queued) { e.queued = true; e.gen = buildHeightfield(sliceSpec(wallSegmentSpec(e.side, e.seg, 0, records), e.y0, e.y1)); buildQueue.push(e); }
+    const near = d < SEEKER_SHADOW_R;
     const want0 = d < P.lod0R && !!e.lod0;
-    if (e.lod0 && e.lod0.visible !== want0) { e.lod0.visible = want0; e.lod1.visible = !want0; changed = true; lodSwaps++; }
+    if (e.lod0 && e.lod0.visible !== want0) {
+      // the camera (layer 0) sees one LOD; LOD1 stays visible to the sun shadow camera either way
+      e.lod0.visible = want0; if (want0) e.lod1.layers.disable(0); else e.lod1.layers.enable(0); changed = true; lodSwaps++;
+    }
+    const lod0On = !!e.lod0 && e.lod0.visible;
+    const set = (m: THREE.Mesh | null, on: boolean) => { if (m) { if (on) m.layers.enable(SEEKER_CAST); else m.layers.disable(SEEKER_CAST); } };
+    set(e.lod1, near && !lod0On); set(e.lod0, near && lod0On);
   }
   buildQueue.sort((a, b) => chunkDist(a, cam) - chunkDist(b, cam));
   return changed;
@@ -235,7 +273,7 @@ function resize() {
 
 /** Switch quality without reloading: render targets, shadows, passes and budgets change between two frames. */
 function applyProfile(name: ProfileName) {
-  profileName = name; P = PROFILES[name];
+  profileName = name; P = PROFILES[name]; atmo?.reset();
   try { localStorage.setItem('strata-s3-q', name); } catch { /* private mode */ }
   dpr = Math.min(devicePixelRatio, P.dprMax);
   for (const t of [composer.renderTarget1, composer.renderTarget2]) { if (t.samples !== P.msaa) { t.samples = P.msaa; t.dispose(); } }
@@ -246,6 +284,8 @@ function applyProfile(name: ProfileName) {
   if (sun.shadow.mapSize.x !== P.sunMap) { sun.shadow.mapSize.set(P.sunMap, P.sunMap); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   sun.shadow.needsUpdate = true;
   bounces.forEach((b) => (b.visible = P.bounce));
+  // sub-centimetre metal (bolts, plates, pins) is below a pixel at phone resolutions: Low skips it
+  for (const n of ['bolts', 'plates', 'pins']) { const o = scene.getObjectByName(n); if (o) o.visible = profileName === 'high'; }
   hemi.intensity = P.bounce ? 0.55 : 0.7;
   dust.points.geometry.setDrawRange(0, P.dust);
   resize();
@@ -266,6 +306,7 @@ const fsm = new InteractionFSM();
 const seeker = new SeekerLight(scene, camera, colliders);
 seeker.capture = CAPTURE;
 seeker.light.castShadow = true; // the beam cookie needs the shadow camera
+seeker.light.shadow.camera.layers.set(SEEKER_CAST);
 const portrait = () => innerHeight > innerWidth * 1.05;
 
 const panel = document.getElementById('panel')!;
@@ -326,8 +367,9 @@ let lastChapter = '';
 
 // ---------------------------------------------------------------- frame
 let time = 0, pPrev = 0, frame = 0, freezeAtmo = false;
-let ftAvg = 16, dprCooldown = 0, lastShadowRefresh = 0;
+let ftAvg = 16, dprCooldown = 0;
 const camPos = new THREE.Vector3();
+const lastSeekerDir = new THREE.Vector3(), lastSeekerPos = new THREE.Vector3();
 function update(dt: number) {
   time += dt; frame++;
   scroll.update(dt);
@@ -340,12 +382,19 @@ function update(dt: number) {
   camera.updateMatrixWorld();
   camPos.copy(camera.position);
   seeker.update(dt, pointer.smooth, fsm.focusing);
+  // Low: the Seeker shadow map renders every other frame while the lamp is steady, every frame while it moves
+  {
+    const sh = seeker.light.shadow, moved = seeker.dir.angleTo(lastSeekerDir) > 0.004 || camPos.distanceToSquared(lastSeekerPos) > 1e-4;
+    sh.autoUpdate = profileName === 'high';
+    if (!sh.autoUpdate) sh.needsUpdate = moved || frame % 2 === 0 || !sh.map; // a fresh (resized) map is always rendered
+    lastSeekerDir.copy(seeker.dir); lastSeekerPos.copy(camPos);
+  }
   state.update(dt, seeker, CAPTURE && dt === 0);
   // a touch of real light from the selected record into its niche
   if (focusRec) recLamp.position.copy(focusRec.center).addScaledVector(focusRec.normal, 0.35);
   recLamp.intensity = 0.6 * state.selT;
   // LOD streaming and sun shadow refresh when detail swaps in
-  if (updateLod(camPos) && time - lastShadowRefresh > 0.4) { sun.shadow.needsUpdate = true; lastShadowRefresh = time; }
+  updateLod(camPos); // LOD swaps no longer touch the sun map (see SUN_CAST)
   pumpBuild(CAPTURE ? 1e9 : P.buildMs);
   // uniforms
   rock.uniforms.uTime.value = time;
@@ -451,13 +500,35 @@ const api = {
   camera: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(3)), dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)), fov: +camera.fov.toFixed(2) }),
   seeker: () => ({ hit: seeker.hit.toArray().map((v) => +v.toFixed(2)), hitName: seeker.hitName, intensity: +seeker.effIntensity.toFixed(1) }),
   pathReport, focusReport, meanLuma, flushBuild,
+  /** Seeker shadow casters in its frustum this frame: name → triangles */
+  seekerCasters(main = false) {
+    const cam: THREE.Camera = main ? camera : seeker.light.shadow.camera, fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const out: Record<string, number> = {};
+    scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible || (!main && !m.castShadow) || !m.layers.test(cam.layers)) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (m.frustumCulled && !fr.intersectsObject(m)) return;
+      const t = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * ((m as THREE.InstancedMesh).count ?? 1); const k = m.name.replace(/-\d+-\d+-lod/, '-lod'); out[k] = (out[k] ?? 0) + Math.round(t); });
+    return out;
+  },
+  /** draw calls and triangles per frame, split into shadow passes and everything else (renders one frame) */
+  passReport(sunToo = false) {
+    const sm = renderer.shadowMap as any, info = renderer.info;
+    const orig = sm.render; let sc = 0, st = 0;
+    sm.render = function (...a: any[]) { const c0 = info.render.calls, t0 = info.render.triangles; orig.apply(this, a); sc += info.render.calls - c0; st += info.render.triangles - t0; };
+    info.autoReset = false; info.reset();
+    if (sunToo) sun.shadow.needsUpdate = true;
+    render();
+    const out = { totalCalls: info.render.calls, totalTris: info.render.triangles, shadowCalls: sc, shadowTris: st, mainCalls: info.render.calls - sc, mainTris: info.render.triangles - st, sunIncluded: sunToo };
+    info.autoReset = true; sm.render = orig;
+    return out;
+  },
+  pose(pos: number[] | null, target?: number[], fov = 50) { rig.override = pos ? { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...target!), fov } : null; atmo.reset(); },
   quality: (q: ProfileName) => applyProfile(q),
   setSeeker: (on: boolean) => { seeker.enabled = on; },
-  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number }) => {
+  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number; taa?: number }) => {
     if (o.sun !== undefined) sun.intensity = o.sun;
     if (o.hemi !== undefined) hemi.intensity = o.hemi;
     if (o.dust !== undefined) dust.points.visible = o.dust;
     if (o.atmo !== undefined) atmo.enabled = o.atmo;
+    if (o.taa !== undefined) { atmo.temporal = o.taa; atmo.reset(); }
     if (o.nrm !== undefined) rock.uniforms.uNrmStrength.value = o.nrm;
     if (o.bloom !== undefined) bloom.enabled = o.bloom;
     if (o.u) for (const k in o.u) (atmo.march.uniforms as any)[k].value = o.u[k];
@@ -482,6 +553,7 @@ const api = {
   buildPost();
   applyProfile(profileName);
   addEventListener('resize', () => { if (!CAPTURE) resize(); });
+  await rockSet.ready;
   setLoad(0.82, 'compiling shaders…'); await nextFrame();
   const p0 = CAPTURE ? 0 : scroll.raw;
   rig.update(0, p0, portrait(), pointer.smooth); camera.updateMatrixWorld();
