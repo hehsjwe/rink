@@ -21,7 +21,7 @@ import { makeDust } from '@s3/fx/dust';
 import { SeekerLight } from '@s3/seeker';
 import { RecordState, AFTERGLOW } from '@s3/records';
 import { KEYS, CHAPTERS } from './path';
-import { S3World, SEEKER_CAST, SUN_CAST, SEEKER_SHADOW_R } from './scenes/s3';
+import { S3World, SEEKER_CAST, SUN_CAST } from './scenes/s3';
 import { buildUpper, figureGeometry } from './scenes/upper';
 import { buildDeep } from './scenes/deep';
 import { buildVault, makeEnergyMaterial, SPINE } from './scenes/vault';

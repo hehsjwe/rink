@@ -12,6 +12,11 @@ Order: P1/P2 refinement → P3 wet/reflection → P4 lighting/grade/Seeker → P
 
 ### Mandate log (append; newest last)
 - 2026-12-05 start: read docs, checked repo (public), credits (project 24.5/400).
+- P1/P2 refinement, P3 (wet + reflection), P4 (lighting/Seeker states) done and committed earlier in this mandate (see git log).
+- P5 architecture: mixed record modules, blank masses, collapsed panels, AO rebake (188 pieces). 11 functional checks pass (verify run 1004 s, no errors). Commit 2f7597e (with STEP 4 scaffolding).
+- STEP 4: `prototype/strata` builds (tsc + vite OK). Scenes: S1/S2 `scenes/upper.ts`, S3 `scenes/s3.ts` (S3 modules via `@s3`), S4 `scenes/deep.ts`, S5/S6 `scenes/vault.ts`; path `path.ts`, light/air `env.ts`, runtime `main.ts`. Preview: `npx vite preview --port 4180` (assets synced from s3-slice/public, gitignored). Capture: `node tests/multi.cjs http://localhost:4180 <out> high 960 540 0 "$(cat tests/scenes.js)"`.
+- Credits this mandate: 0 cr.
+- RESUME POINT: first full-scene captures (test-output/v1), then visual iteration per scene, then UI checks, validation, video, report.
 
 **STEP 3+ extension P1/P2 (CC0 scan rock + KTX2, Blender AO bake + debris kit): COMPLETE 2026-12-05, waiting for user review.** Report: `docs/STEP_3PLUS_P1P2_REPORT.md`, assets/licences: `docs/STEP_3PLUS_ASSETS.md`. **P3/P4/P5 and STEP 4 are not approved.** The private Artifact stays at v4 (STEP 3+): the artifact host does not serve .ktx2/.glb/.bin; a JSON-packing workaround was blocked by the environment and reverted. User decision needed (report §7). Scan KTX2 files are gitignored (public upload not approved).
 

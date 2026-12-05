@@ -19,7 +19,6 @@ type K = CameraKey;
 const E = 1.66; // eye height over a deck
 const { cx, cz } = BOREX;
 const cyl = (r: number, a: number, y: number): [number, number, number] => [cx + Math.sin(a) * r, y, cz + Math.cos(a) * r];
-const UC = 92; // upper shaft axis z
 
 const S1: K[] = [
   { p: 0.0, pos: [0, 197.7, 238], target: [0, 206, 92], fov: 46, label: 'I · The Rim', mTarget: [0, 214, 92] },

@@ -214,7 +214,7 @@ function column(x: number, z: number, y0: number, h: number, rad: number, seed: 
   const aoAt = (yy: number) => 0.45 + 0.55 * smooth(0, 3.5, yy);
   for (let j = 0; j < joints.length - 1; j++) {
     const ya = joints[j], yb = joints[j + 1];
-    const ins = (yy: number, edge: boolean) => (edge ? 0.035 : 0);
+    const ins = (_yy: number, edge: boolean) => (edge ? 0.035 : 0);
     for (let k = 0; k < 6; k++) {
       const a0 = corner(k, ya, ins(ya, j > 0)), a1 = corner(k + 1, ya, ins(ya, j > 0));
       const b0 = corner(k, yb, ins(yb, true)), b1 = corner(k + 1, yb, ins(yb, true));
