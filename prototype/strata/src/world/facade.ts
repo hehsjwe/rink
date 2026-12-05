@@ -80,7 +80,10 @@ export function nicheCells(o: { cols: number; rows: number; cw: number; rh: numb
     const col = (o.collapsed ?? []).some(([bc, br]) => bc === c && br === r);
     if (blank) continue;
     const h = hash1(c * 31 + r * 7 + o.seed * 13);
-    cells.push({ s0: A.s0, s1: A.s0 + o.cw, y0: A.y0, y1: A.y0 + o.rh, depth: col ? 0.9 : 0.42 + 0.2 * h, kind: col ? 2 : h < 0.18 ? 1 : 0, seed: hash1(id * 3 + o.seed) * 0.97 + 0.01, id: id++ });
+    const kind: 0 | 1 | 2 = col ? 2 : h < 0.18 ? 1 : 0;
+    // only engraved cells are records: they take the next id, so record ids stay contiguous
+    const sd = hash1((kind === 0 ? id : -1 - c - r * 17) * 3 + o.seed) * 0.97 + 0.01;
+    cells.push({ s0: A.s0, s1: A.s0 + o.cw, y0: A.y0, y1: A.y0 + o.rh, depth: col ? 0.9 : 0.42 + 0.2 * h, kind, seed: sd, id: kind === 0 ? id++ : -1 });
   }
   return cells;
 }
