@@ -19,7 +19,7 @@ export const KEYS: Record<KeyId, Key> = {
     target: new THREE.Vector3(0, 110, 140), box: [-70, 70, 112, -112], sunBox: new THREE.Vector4(52, 133, -20, 186) },
   s3: { id: 's3', dir: new THREE.Vector3(-0.3, -1, 0.11).normalize(), color: new THREE.Color(0.72, 0.83, 1.0), intensity: 3.1, shaft: 12,
     target: new THREE.Vector3(0, 0, -80), box: [-62, 62, 128, -128], sunBox: new THREE.Vector4(-196, 38, -1e6, 1e6) },
-  deep: { id: 'deep', dir: new THREE.Vector3(-0.06, -1, 0.04).normalize(), color: new THREE.Color(0.62, 0.74, 0.95), intensity: 1.9, shaft: 10,
+  deep: { id: 'deep', dir: new THREE.Vector3(-0.06, -1, 0.04).normalize(), color: new THREE.Color(0.62, 0.74, 0.95), intensity: 1.9, shaft: 2.2,
     target: new THREE.Vector3(0, -150, -246), box: [-66, 66, 66, -66], sunBox: new THREE.Vector4(-330, -190, -345, 140) },
   vault: { id: 'vault', dir: new THREE.Vector3(0.05, -1, -0.03).normalize(), color: new THREE.Color(0.55, 0.66, 0.9), intensity: 0.9, shaft: 14,
     target: new THREE.Vector3(0, -420, -246), box: [-60, 60, 60, -60], sunBox: new THREE.Vector4(-320, -170, -480, -330) },
@@ -39,8 +39,8 @@ const E = (p: number, o: Partial<Env>): Env => ({
 const upper = (p: number) => E(p, { hemiSky: C(0.42, 0.47, 0.56), hemiGround: C(0.2, 0.16, 0.12), hemi: 0.75, fogCol: C(0.024, 0.028, 0.036), density: 0.0021, fogY0: 150, fogH: 110, exposure: 1.12, skyAmb: 0, maxDist: 420, bore: new THREE.Vector3(0, 92, 37), boreCol: C(0.03, 0.036, 0.048), boreY: new THREE.Vector2(-30, 210), bounce: 0, sky: 1 });
 const shaft = (p: number) => E(p, { hemiSky: C(0.36, 0.4, 0.46), hemiGround: C(0.2, 0.15, 0.1), hemi: 0.62, fogCol: C(0.014, 0.0145, 0.016), density: 0.0042, fogY0: 40, fogH: 70, skyAmb: 0, maxDist: 300, bore: new THREE.Vector3(0, 92, 60), boreCol: C(0.03, 0.035, 0.045), boreY: new THREE.Vector2(-30, 200), bounce: 0, sky: 1 });
 const s3 = (p: number) => E(p, { fill: 1 });
-const boreE = (p: number) => E(p, { hemiSky: C(0.3, 0.34, 0.4), hemiGround: C(0.12, 0.1, 0.08), hemi: 0.5, fogCol: C(0.011, 0.012, 0.014), density: 0.0042, fogY0: -120, fogH: 80, skyAmb: 0, maxDist: 300, boreCol: C(0.03, 0.036, 0.048), boreY: new THREE.Vector2(-330, 140), bounce: 0 });
-const deep = (p: number) => E(p, { hemiSky: C(0.22, 0.27, 0.33), hemiGround: C(0.08, 0.08, 0.08), hemi: 0.45, fogCol: C(0.009, 0.011, 0.013), density: 0.005, fogY0: -240, fogH: 60, skyAmb: 0, maxDist: 220, bore: new THREE.Vector3(0, -246, 62), boreCol: C(0.022, 0.03, 0.04), boreY: new THREE.Vector2(-360, -120), bounce: 0 });
+const boreE = (p: number) => E(p, { hemiSky: C(0.3, 0.34, 0.4), hemiGround: C(0.12, 0.1, 0.08), hemi: 0.5, fogCol: C(0.011, 0.012, 0.014), density: 0.0042, fogY0: -120, fogH: 80, skyAmb: 0, maxDist: 300, boreCol: C(0.0075, 0.009, 0.012), boreY: new THREE.Vector2(-330, 140), bounce: 0 });
+const deep = (p: number) => E(p, { hemiSky: C(0.22, 0.27, 0.33), hemiGround: C(0.08, 0.08, 0.08), hemi: 0.45, fogCol: C(0.009, 0.011, 0.013), density: 0.005, fogY0: -240, fogH: 60, skyAmb: 0, maxDist: 220, bore: new THREE.Vector3(0, -246, 16), boreCol: C(0.008, 0.011, 0.015), boreY: new THREE.Vector2(-360, -120), bounce: 0 });
 const vault = (p: number) => E(p, { hemiSky: C(0.16, 0.18, 0.22), hemiGround: C(0.1, 0.07, 0.04), hemi: 0.38, fogCol: C(0.008, 0.008, 0.009), density: 0.0046, fogY0: -460, fogH: 50, skyAmb: 0, maxDist: 200, bore: new THREE.Vector3(0, -246, 9), boreCol: C(0.02, 0.026, 0.034), boreY: new THREE.Vector2(-480, -330), bounce: 0 });
 export const ENVS: Env[] = [
   upper(0), upper(0.1), shaft(0.15), shaft(0.296), s3(0.302), s3(0.612), boreE(0.626), boreE(0.65), deep(0.668), deep(0.8), vault(0.83), vault(1),

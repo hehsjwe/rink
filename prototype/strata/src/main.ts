@@ -414,7 +414,7 @@ let time = 0, pPrev = 0, frame = 0, ending = 0;
 function zoneVisibility(c: THREE.Vector3) {
   const dB = Math.hypot(c.x - BOREX.cx, c.z - BOREX.cz);
   groups.upper.visible = c.z > 28;
-  groups.s3.visible = c.z < 44 && c.z > -204 && c.y > -60;
+  groups.s3.visible = c.z < 62 && c.z > -204 && c.y > -60 && c.y < 40; // from inside Throat 1 the passage is already in view
   groups.bore.visible = (dB < 58 && c.y > -200 && c.y < 150) || (c.z < -100 && c.z > -204 && c.y > -60);
   groups.deep.visible = (dB < 75 && c.y < 10 && c.y > -390);
   groups.vault.visible = c.y < -300;
