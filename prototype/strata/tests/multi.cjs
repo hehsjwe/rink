@@ -9,9 +9,9 @@ const [url, out, q, w, h, touch, js] = process.argv.slice(2);
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); if (m.type() === 'log') console.log('LOG', m.text().slice(0, 500)); });
   await p.exposeFunction('shot', async (name, ui) => {
-    if (!ui) await p.evaluate(() => { document.getElementById('ui').style.visibility = 'hidden'; });
+    if (!ui) await p.evaluate(() => { document.getElementById('ui').style.display = 'none'; });
     await p.screenshot({ path: `${out}/${name}.png` });
-    await p.evaluate(() => { document.getElementById('ui').style.visibility = ''; });
+    await p.evaluate(() => { document.getElementById('ui').style.display = ''; });
     return true;
   });
   const t0 = Date.now();

@@ -100,11 +100,13 @@ boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; 
 const upperMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 Object.assign(upperMat.uniforms, {});
 upperMat.uniforms.uBore.value = 1; upperMat.uniforms.uShaftC.value.set(UPPER.cx, UPPER.cz); upperMat.uniforms.uShaftY.value.set(-40, 205); upperMat.uniforms.uDirY.value.set(-60, 110);
-upperMat.uniforms.uShaftK.value = 1.9; upperMat.uniforms.uTint.value.setRGB(0.93, 0.94, 0.97); upperMat.uniforms.uSatK.value = 0.85;
+upperMat.uniforms.uShaftK.value = 1.9; upperMat.uniforms.uTint.value.setRGB(0.8, 0.77, 0.74); upperMat.uniforms.uSatK.value = 0.95;
+upperMat.uniforms.uMacro.value = 1; upperMat.uniforms.uFarAlb.value.setRGB(0.25, 0.225, 0.19);
 // S4: basalt (dark grey, almost no hue, no laminae; the scan supplies grain and roughness, the geometry the joints)
 const deepMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 deepMat.uniforms.uBore.value = 1; deepMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); deepMat.uniforms.uShaftY.value.set(-340, -60); deepMat.uniforms.uDirY.value.set(-300, -170);
 deepMat.uniforms.uShaftK.value = 1.0; deepMat.uniforms.uTint.value.setRGB(0.4, 0.41, 0.44); deepMat.uniforms.uSatK.value = 0.12; deepMat.uniforms.uLam.value = 0.12;
+deepMat.uniforms.uMacro.value = 0.5; deepMat.uniforms.uFarAlb.value.setRGB(0.12, 0.12, 0.13); deepMat.uniforms.uFarD.value.set(30, 120);
 deepMat.uniforms.uSkyFill.value.setRGB(0.42, 0.5, 0.6); deepMat.uniforms.uRadio.value.setRGB(0.05, 0.06, 0.07); deepMat.uniforms.uBounce.value.setRGB(0.12, 0.13, 0.15);
 // S5: obsidian-dark vault rock
 const vaultMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
@@ -178,7 +180,7 @@ function buildUpperMeshes() {
   const ch = new THREE.InstancedMesh(link, iron, upperB.chains.length); upperB.chains.forEach((m, i) => ch.setMatrixAt(i, m)); ch.name = 'u-chains'; ch.castShadow = true; ch.layers.enable(SUN_CAST); ch.computeBoundingSphere(); groups.upper.add(ch);
   const fg = new THREE.InstancedMesh(figureGeometry(), figureMat, upperB.figure.length); upperB.figure.forEach((m, i) => fg.setMatrixAt(i, m)); fg.name = 'figures'; fg.castShadow = true; fg.layers.enable(SUN_CAST); fg.computeBoundingSphere(); groups.upper.add(fg);
   // the lamp on its plinth: a small bronze lantern with a warm flame (a real light, practicals[0], while in S1)
-  const lan = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampMat); lan.position.copy(upperB.lamp); groups.upper.add(lan);
+  const lan = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), lampMat); lan.position.copy(upperB.lamp); groups.upper.add(lan);
   const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.42, 6, 1, true), bronze); cage.position.copy(upperB.lamp); groups.upper.add(cage);
   built.upper = true;
 }
@@ -455,7 +457,7 @@ function updateStrata(p: number, dt: number) {
   // practicals per stratum
   const [pa, pb] = practicals;
   ending = THREE.MathUtils.clamp((p - RANGES.s6[0]) / (RANGES.s6[1] - RANGES.s6[0]), 0, 1);
-  if (p < 0.2) { pa.position.copy(upperB.lamp); pa.color.setRGB(1, 0.6, 0.28); pa.intensity = 2.2 * (1 - THREE.MathUtils.smoothstep(p, 0.12, 0.2)); pa.distance = 14; pb.intensity = 0; }
+  if (p < 0.2) { pa.position.copy(upperB.lamp); pa.color.setRGB(1, 0.6, 0.28); pa.intensity = 14 * (1 - THREE.MathUtils.smoothstep(p, 0.12, 0.2)); pa.distance = 22; pb.intensity = 0; }
   else if (p > 0.62 && p < 0.82) {
     const s = deepB.crystalSpots; pa.position.copy(s[0]); pa.color.setRGB(0.15, 0.85, 0.75); pa.intensity = 1.1; pa.distance = 9;
     pb.position.copy(s[1]); pb.color.setRGB(0.15, 0.85, 0.75); pb.intensity = 0.9; pb.distance = 9;

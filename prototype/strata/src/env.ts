@@ -15,8 +15,8 @@ export interface Key {
   target: THREE.Vector3; box: [number, number, number, number]; sunBox: THREE.Vector4;
 }
 export const KEYS: Record<KeyId, Key> = {
-  upper: { id: 'upper', dir: new THREE.Vector3(-0.22, -1, 0.16).normalize(), color: new THREE.Color(0.68, 0.78, 1.0), intensity: 2.5, shaft: 9,
-    target: new THREE.Vector3(0, 110, 140), box: [-64, 64, 112, -112], sunBox: new THREE.Vector4(38, 1e6, -20, 1e6) },
+  upper: { id: 'upper', dir: new THREE.Vector3(-0.42, -1, 0.2).normalize(), color: new THREE.Color(0.62, 0.72, 1.0), intensity: 1.5, shaft: 6,
+    target: new THREE.Vector3(0, 110, 140), box: [-70, 70, 112, -112], sunBox: new THREE.Vector4(52, 133, -20, 186) },
   s3: { id: 's3', dir: new THREE.Vector3(-0.3, -1, 0.11).normalize(), color: new THREE.Color(0.72, 0.83, 1.0), intensity: 3.1, shaft: 12,
     target: new THREE.Vector3(0, 0, -80), box: [-62, 62, 128, -128], sunBox: new THREE.Vector4(-196, 38, -1e6, 1e6) },
   deep: { id: 'deep', dir: new THREE.Vector3(-0.06, -1, 0.04).normalize(), color: new THREE.Color(0.62, 0.74, 0.95), intensity: 1.9, shaft: 10,
@@ -36,7 +36,7 @@ const E = (p: number, o: Partial<Env>): Env => ({
   p, hemiSky: C(0.35, 0.38, 0.42), hemiGround: C(0.23, 0.17, 0.11), hemi: 0.6, fill: 0, fogCol: C(0.0125, 0.0117, 0.0106), density: 0.0045, fogY0: 0, fogH: 45,
   skyAmb: 3.4, maxDist: 260, bore: new THREE.Vector3(0, -246, 50), boreCol: C(0.026, 0.031, 0.04), boreY: new THREE.Vector2(-160, 140), bounce: 1, exposure: 1.28, sky: 0, ...o,
 });
-const upper = (p: number) => E(p, { hemiSky: C(0.42, 0.47, 0.56), hemiGround: C(0.2, 0.16, 0.12), hemi: 0.75, fogCol: C(0.016, 0.018, 0.022), density: 0.0032, fogY0: 120, fogH: 90, skyAmb: 0, maxDist: 420, bore: new THREE.Vector3(0, 92, 700), boreCol: C(0.03, 0.036, 0.048), boreY: new THREE.Vector2(-30, 210), bounce: 0, sky: 1 });
+const upper = (p: number) => E(p, { hemiSky: C(0.42, 0.47, 0.56), hemiGround: C(0.2, 0.16, 0.12), hemi: 0.75, fogCol: C(0.024, 0.028, 0.036), density: 0.0021, fogY0: 150, fogH: 110, exposure: 1.12, skyAmb: 0, maxDist: 420, bore: new THREE.Vector3(0, 92, 37), boreCol: C(0.03, 0.036, 0.048), boreY: new THREE.Vector2(-30, 210), bounce: 0, sky: 1 });
 const shaft = (p: number) => E(p, { hemiSky: C(0.36, 0.4, 0.46), hemiGround: C(0.2, 0.15, 0.1), hemi: 0.62, fogCol: C(0.014, 0.0145, 0.016), density: 0.0042, fogY0: 40, fogH: 70, skyAmb: 0, maxDist: 300, bore: new THREE.Vector3(0, 92, 60), boreCol: C(0.03, 0.035, 0.045), boreY: new THREE.Vector2(-30, 200), bounce: 0, sky: 1 });
 const s3 = (p: number) => E(p, { fill: 1 });
 const boreE = (p: number) => E(p, { hemiSky: C(0.3, 0.34, 0.4), hemiGround: C(0.12, 0.1, 0.08), hemi: 0.5, fogCol: C(0.011, 0.012, 0.014), density: 0.0042, fogY0: -120, fogH: 80, skyAmb: 0, maxDist: 300, boreCol: C(0.03, 0.036, 0.048), boreY: new THREE.Vector2(-330, 140), bounce: 0 });
@@ -77,10 +77,12 @@ export function makeSky() {
     fragmentShader: `uniform float uK; varying vec3 vD;
 float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
 void main(){ vec3 d = normalize(vD); float y = d.y;
-  vec3 zen = vec3(0.020, 0.030, 0.058), hor = vec3(0.075, 0.082, 0.096);
-  vec3 c = mix(hor, zen, smoothstep(-0.02, 0.55, y));
-  float west = pow(max(0.0, dot(normalize(vec3(-1.0, 0.0, 0.25)), normalize(vec3(d.x, 0.0, d.z)))), 6.0);
-  c += vec3(0.11, 0.065, 0.04) * west * exp(-max(y, 0.0) * 9.0);
+  vec3 zen = vec3(0.018, 0.026, 0.05), mid = vec3(0.05, 0.06, 0.085), hor = vec3(0.1, 0.095, 0.1);
+  vec3 c = mix(hor, mid, smoothstep(-0.02, 0.16, y)); c = mix(c, zen, smoothstep(0.12, 0.7, y));
+  // afterglow: the sun has set to the north-west, just left of the colonnade's axis
+  float west = pow(max(0.0, dot(normalize(vec3(-0.55, 0.0, -1.0)), normalize(vec3(d.x, 0.0, d.z)))), 4.0);
+  c += vec3(0.16, 0.085, 0.045) * west * exp(-max(y, 0.0) * 7.0);
+  c += vec3(0.05, 0.03, 0.02) * west * exp(-max(y, 0.0) * 2.0);
   c += vec3(0.02, 0.016, 0.012) * exp(-abs(y) * 14.0);
   // a few cold stars high up (they never twinkle, they are far)
   vec3 q = floor(d * 380.0); float s = step(0.9985, h(q)) * smoothstep(0.25, 0.7, y);

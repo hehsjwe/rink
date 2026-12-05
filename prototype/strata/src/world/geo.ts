@@ -81,7 +81,7 @@ export function polarDisk(o: { cx: number; cz: number; rs: number[]; nu: number;
   }
   for (let j = 0; j < nr - 1; j++) for (let i = 0; i < nu; i++) {
     const p = j * (nu + 1) + i, q = p + 1, s = p + nu + 1, t = s + 1;
-    if (o.down) idx.push(p, s, q, q, s, t); else idx.push(p, q, s, q, t, s);
+    if (o.down) idx.push(p, q, s, q, t, s); else idx.push(p, s, q, q, s, t); // default: faces up (+y)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
