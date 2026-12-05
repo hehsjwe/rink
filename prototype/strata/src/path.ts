@@ -37,7 +37,7 @@ const S2: K[] = [
   { p: 0.255, pos: [-12.5, 99, 100.0], target: [-5.2, 96.5, 89], fov: 48 },
   { p: 0.27, pos: [-11, 63.6 + 0.4, 92.4], target: [-35.6, 61.4, 92], fov: 46, label: 'Record wall I', mTarget: [-35.6, 61.4, 92] },
   { p: 0.284, pos: [-15.8, 60.74 + E, 91.4], target: [-35.6, 61.0, 91.2], fov: 44, mTarget: [-35.6, 60.6, 91.2] },
-  { p: 0.2905, pos: [-6.5, 60.74 + E, 92.0], target: [-24, 40, 86], fov: 48 },
+  { p: 0.2905, pos: [-6.5, 60.74 + E, 92.0], target: [-20, 40, 80], fov: 48 }, // STEP 4+: halfway between the wall and the drop
   { p: 0.2955, pos: [-0.8, 18, 65.5], target: [0, -2, 34], fov: 52 },
   { p: 0.2985, pos: [0, 1.66, 50.5], target: [0, 1.7, 20], fov: 52 },
 ];
@@ -53,7 +53,7 @@ const S4: K[] = [
   { p: 0.565, pos: [-8, 1.66, -78.0], target: [-22, 1.6, -112], fov: 54 },
   { p: 0.573, pos: [-21.7, 1.65, -84], target: [-21.6, 1.6, -132], fov: 54 },
   { p: 0.588, pos: [-21.8, 1.65, -140], target: [-19, 1.5, -175], fov: 54 },
-  { p: 0.596, pos: [-18.5, 1.65, -157.9], target: [0, 1.2, -160], fov: 54 },
+  { p: 0.596, pos: [-18.5, 1.65, -157.9], target: [-4, 1.2, -164], fov: 54 }, // STEP 4+: look round the corner early (two ~60 deg turns, not two 90s)
   { p: 0.603, pos: [-1.0, 1.66, -158.6], target: [0, -6, -192], fov: 56 },
   { p: 0.611, pos: [0, -4.4, -175.5], target: [0, -8.3, -205], fov: 56 },
   { p: 0.619, pos: [0, -8.34, -191], target: [0, -12, -246], fov: 56 },
@@ -68,8 +68,8 @@ const S4: K[] = [
   { p: 0.716, pos: wk(2), target: ahead(0.0, 41, -219), fov: 52, mTarget: ahead(-0.2, 35, -212) },
   // the walkway circles the pit and the bridge comes back across it: an unavoidable U-turn. STEP 4+ spreads it over
   // four keys turning one way only (wall -> along the walkway -> down into the pit -> the bridge), ~60 deg per key
-  { p: 0.73, pos: wk(3), target: [cx - 31.1, -216, cz + 32.6], fov: 52 },
-  { p: 0.736, pos: [(wk(3)[0] + wk(4)[0]) / 2, (wk(3)[1] + wk(4)[1]) / 2, (wk(3)[2] + wk(4)[2]) / 2], target: [cx - 28, -216, cz + 7.8], fov: 53 },
+  { p: 0.724, pos: wk(3), target: [cx - 31.1, -216, cz + 32.6], fov: 52 },
+  { p: 0.733, pos: [(wk(3)[0] + wk(4)[0]) / 2, (wk(3)[1] + wk(4)[1]) / 2, (wk(3)[2] + wk(4)[2]) / 2], target: [cx - 28, -216, cz + 7.8], fov: 53 },
   { p: 0.742, pos: wk(4), target: [cx - 6.6, -232, cz - 2.3], fov: 54 },
   { p: 0.75, pos: bridgeEye(0.02), target: [bB.x, bB.y, bB.z], fov: 54, label: 'Over the abyss' },
   { p: 0.76, pos: bridgeEye(0.45), target: [cx + 2, FLOOR_Y - 70, cz - 3], fov: 56, mTarget: [cx + 1, FLOOR_Y - 90, cz - 2] },

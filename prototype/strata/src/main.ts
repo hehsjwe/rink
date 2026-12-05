@@ -653,7 +653,7 @@ function statsText() {
 
 // ---------------------------------------------------------------- test API (capture mode steps only through this)
 function pathReport(step = 0.001) {
-  const out = { samples: 0, maxTurnPer1: 0, maxTurnAt: 0, maxSpeedPer1: 0, maxSpeedAt: 0, minClearS3: Infinity, minClearS3At: 0 };
+  const out = { samples: 0, maxTurnPer1: 0, maxTurnAt: 0, maxSpeedPer1: 0, maxSpeedAt: 0, minClearS3: Infinity, minClearS3At: 0, peaks: [] as [number, number][] };
   const pose = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50 };
   const prev = new THREE.Vector3(), prevDir = new THREE.Vector3(); let has = false;
   for (let p = 0; p <= 1.00001; p += step) {
@@ -661,6 +661,7 @@ function pathReport(step = 0.001) {
     const dir = pose.target.clone().sub(pose.pos).normalize();
     if (has) {
       const turn = THREE.MathUtils.radToDeg(dir.angleTo(prevDir)) * (0.01 / step); if (turn > out.maxTurnPer1) { out.maxTurnPer1 = turn; out.maxTurnAt = p; }
+      if (turn > 80) { const last = out.peaks[out.peaks.length - 1]; if (last && p - last[0] < 0.004) { if (turn > last[1]) { last[0] = +p.toFixed(4); last[1] = Math.round(turn); } } else out.peaks.push([+p.toFixed(4), Math.round(turn)]); }
       const sp = pose.pos.distanceTo(prev) * (0.01 / step); if (sp > out.maxSpeedPer1) { out.maxSpeedPer1 = sp; out.maxSpeedAt = p; }
     }
     if (p > RANGES.s3[0] && p < RANGES.s3[1]) { const d = distToBoxes(colliders, pose.pos); if (d.d < out.minClearS3) { out.minClearS3 = d.d; out.minClearS3At = p; } }
