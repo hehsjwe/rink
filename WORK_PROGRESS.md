@@ -1,6 +1,6 @@
 # WORK PROGRESS
 
-## >>> CURRENT MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval
+## >>> CURRENT MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval (work done; demo video rendering)
 - Improve visuals only (no new features). S4 first, then Bore, S2 sky, S1/S2 iron, S5/S6, camera (p 0.737), mobile framing.
 - **Credit limit for this step: 0 cr. Higgsfield and any paid AI image/video/3D generation forbidden.** If something would need money, hold only that item and ask.
 - Keep repo/results private: repo is PUBLIC (unchanged by us, reported). No KB originals, references, scan KTX2, zips or videos in the repo.
@@ -12,6 +12,12 @@
 - Captures: `prototype/strata/test-output/d4p/{high,low,mobile,seeker}` (gitignored) → copied to `docs/strata4p/`. Before/after sheets `docs/strata4p/before_after_*.jpg`.
 - Pipeline script for validation + demo: scratchpad `pipeline.sh` (captures → site_verify → perf → stream → S3 verify → demo).
 - Report: `docs/STEP_4PLUS_REPORT.md`. Credits this step: 0 cr (project 24.5/400).
+- Final pit target reverted to FLOOR_Y-22 (FLOOR_Y-10 pushed the turn peak to 157°/1 %): final path max 141.5°/1 % at p 0.787; p 0.737 region 114; Throat 1 134/138 (reduced, not removed). Pit view ≈ STEP 4.
+- Bolts reduced to a 20-tri hex prism, Bore floor grid 0.6 m (triangle counts in `prototype/strata/tests/perf_4plus.result.txt`).
+- Validation (2026-12-05 19:00–19:25, final build `dist-final` in scratchpad): site_verify (`tests/site_verify_4plus.result.txt`, run one build earlier; only its path block differs), perf + pathReport (`perf_4plus`), stream (`stream_4plus`, 0 empty frames), S3 slice regression identical to STEP 4 except timings (`s3-slice/tests/verify_4plus.result.txt`).
+- Deliverables (scratchpad `deliverables/`, not in repo): `STRATA_STEP4PLUS_build.zip` (smoke-tested), `STRATA_STEP4PLUS_demo_800x450.mp4` (frame-by-frame render), `kb_vs_step4_vs_step4plus_LOCAL_ONLY.jpg` (contains KB, never commit).
+- Scores STEP 4 → 4+: S1 4.0→4.5, S2 4.0→5.0, S3 6.5, Bore 3.0→5.0, S4 3.5→4.5, S5 4.5→5.0, S6 5.0→5.5. Target 8 not met; causes in report §3.2.
+- RESUME POINT (if the user asks for more): (1) S4 layout change so the walkway sees the galleries and slot shafts (move walkway toward the cavern wall or thin the column forest), (2) multiply the fake shaft term in the rock shader by the shadow map (Bore floor crescent), (3) lengthen scroll around turn peaks (0.217, 0.288/0.298, 0.6, 0.671, 0.787), (4) S1/S2 headframe still bronze box beams, dusk sky colour, cables/cranes.
 
 ## PREVIOUS MANDATE (2026-12-05): S3 final production + STEP 4 full site — APPROVED, run continuously without stopping
 Order: P1/P2 refinement → P3 wet/reflection → P4 lighting/grade/Seeker → P5 architecture → S3 final validation (+fix) → STEP 4 (S1–S6 full site) → interaction → optimisation → full validation → final report (Korean).
