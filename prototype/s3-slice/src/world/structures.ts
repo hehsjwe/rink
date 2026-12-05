@@ -9,7 +9,7 @@ import { HALL, PASSAGE, LEVELS, LEDGE, PIERS, BRIDGES, LANDING, RAIL, SKYLIGHTS,
  * The displacement direction depends only on position (outward from a shrunk inner box), so the duplicated
  * vertices along box edges move together: the edges break and round off without cracks opening.
  */
-export interface RockBoxOpts { erosion?: number; chip?: number; chipR?: number; strata?: number; aoBottom?: number; seed?: number }
+export interface RockBoxOpts { erosion?: number; chip?: number; chipR?: number; strata?: number; aoBottom?: number; seed?: number; spall?: number }
 export function rockBox(size: THREE.Vector3, center: THREE.Vector3, seg: THREE.Vector3, o: RockBoxOpts = {}) {
   const g = new THREE.BoxGeometry(size.x, size.y, size.z, Math.max(1, Math.round(seg.x)), Math.max(1, Math.round(seg.y)), Math.max(1, Math.round(seg.z)));
   const pos = g.attributes.position as THREE.BufferAttribute;
@@ -30,7 +30,9 @@ export function rockBox(size: THREE.Vector3, center: THREE.Vector3, seg: THREE.V
     let a = 1;
     if (ex >= 2) {
       const cn = fbm3(wx * 2.3 + seed, wy * 2.3, wz * 2.3, 2);
-      const k = smooth(0.0, 0.32, cn) * chip + 0.03;
+      let k = smooth(0.0, 0.32, cn) * chip + 0.03;
+      // large spalls: whole corner blocks have come away along the beds (low frequency, patchy up the height)
+      if (o.spall) k += o.spall * smooth(0.25, 0.65, noise3(wx * 0.11 + seed, wy * 0.07, wz * 0.11)) * smooth(-0.2, 0.4, fbm3(wx * 0.6, wy * 0.9, wz * 0.6, 2));
       disp -= k * (len / r);
       a = 1 - k * 1.6;
     }
@@ -51,8 +53,11 @@ export function buildPiers(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const H = HALL.ceil - HALL.floor + 2;
   for (const x of PIERS.xs) for (const z of PIERS.zs) {
-    const s = PIERS.half * 2;
-    parts.push(rockBox(V(s, H, s), V(x, (HALL.ceil + HALL.floor) / 2, z), V(6, 150, 6), { chipR: 0.4, chip: 0.22, strata: 0.16, seed: x * 3 + z }));
+    // no two piers alike: a little thinner or thicker (never past the collision box), deeper bed relief, big spalls
+    const s = PIERS.half * 2 * (0.9 + 0.1 * mulberry(Math.abs(x * 31 + z))());
+    parts.push(rockBox(V(s, H, s), V(x, (HALL.ceil + HALL.floor) / 2, z), V(8, 170, 8), { chipR: 0.75, chip: 0.24, strata: 0.3, seed: x * 3 + z, spall: 0.75 }));
+    // the pier flares into the ceiling: the rock left standing when the hall was cut down from above
+    parts.push(rockBox(V(s + 1.6, 7, s + 1.6), V(x, HALL.ceil - 2.5, z), V(5, 6, 5), { chipR: 0.6, chip: 0.3, strata: 0.2, seed: x + z * 3, spall: 0.5 }));
   }
   // corbels under every bridge, where the deck meets a pier
   for (const b of BRIDGES) for (const x of PIERS.xs) {

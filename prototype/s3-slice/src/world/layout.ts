@@ -83,7 +83,7 @@ export const recordId = (side: number, seg: number, band: number, row: number, c
 /** Doors cut through some pilasters at walkway level (scale cue: 1.1 × 2.3 m). */
 export const hasDoor = (side: number, k: number, level: number) => k > 0 && k < SEGMENTS && hash1(k * 7 + (side > 0 ? 1 : 2) * 131 + level * 3) < 0.45;
 
-export type RecordKind = 0 | 1 | 2 | 3; // 0 engraved, 1 empty niche, 2 collapsed, 3 never cut (plain face)
+export type RecordKind = 0 | 1 | 2 | 3 | 4; // 0 engraved, 1 empty niche, 2 collapsed, 3 never cut (plain face), 4 part of a larger panel
 export interface RecordInfo {
   id: number; side: number; seg: number; band: number; row: number; col: number;
   kind: RecordKind; seed: number; depth: number;
@@ -94,6 +94,10 @@ export interface RecordInfo {
   mergeNext: boolean;
   /** back face tilt (m per m along s, along y): no two niches were cut square to the wall */
   tilt: [number, number];
+  /** P5: id of the panel this cell belongs to (its own id when single) */
+  master: number;
+  /** P5: a panel master's cells, [col0, col1, row0, row1] in its segment and band (null for single niches) */
+  span: [number, number, number, number] | null;
 }
 
 /** Every niche in the hall, built once and shared by geometry, picking, exposure and tests. */
@@ -122,21 +126,68 @@ export function buildRecords(): RecordInfo[] {
         const center = f.origin.clone().addScaledVector(f.a, (s0 + s1) / 2).addScaledVector(f.b, (y0 + y1) / 2).addScaledVector(f.h, -depth);
         out.push({
           id, side, seg, band, row, col, kind, seed: hash1(id * 101 + 5), depth, center, normal: f.h.clone(),
-          w: s1 - s0, h: y1 - y0, s0, s1, y0, y1, pin: kind === 0 && hash1(id * 29 + 1) < 0.14, mergeNext: false,
+          w: s1 - s0, h: y1 - y0, s0, s1, y0, y1, pin: kind === 0 && hash1(id * 29 + 1) < 0.14, mergeNext: false, master: id, span: null,
           tilt: [(hash1(id * 41 + 7) - 0.5) * 0.05, (hash1(id * 43 + 9) - 0.5) * 0.04],
         });
       }));
     }
   }
+  mergePanels(out);
   // join pairs of empty niches in the same course into long alcoves (same depth, same segment)
   for (let i = 0; i < out.length - 1; i++) {
     const a = out[i], b = out[i + 1];
-    if (a.kind === 1 && b.kind === 1 && a.col < FIELD.cols - 1 && b.seg === a.seg && b.row === a.row && b.band === a.band && !out[i - 1]?.mergeNext && hash1(a.id * 59 + 3) < 0.7) {
+    if (a.kind === 1 && b.kind === 1 && !a.span && !b.span && a.col < FIELD.cols - 1 && b.seg === a.seg && b.row === a.row && b.band === a.band && !out[i - 1]?.mergeNext && hash1(a.id * 59 + 3) < 0.7) {
       a.mergeNext = true; b.depth = a.depth; b.tilt = [0, a.tilt[1]]; a.tilt = [0, a.tilt[1]];
     }
   }
   return out;
 }
+
+/**
+ * P5 architecture: the wall must read as an archive cut over centuries, not a facade of windows. Some cells are
+ * joined into larger record panels (cut across the mullions and sills between them: KB-04's wide panels at eye
+ * height), some blocks of a band were never worked (plain bedded rock), and a few large panels have broken out.
+ * Every cell keeps its record id; joined cells point at their panel (kind 4), so ids and state stay consistent.
+ */
+const SHAPES: [number, number, number][] = [[3, 2, 1.0], [2, 2, 1.6], [2, 1, 2.2], [1, 2, 1.4], [3, 1, 1.2], [4, 2, 0.5]];
+function mergePanels(out: RecordInfo[]) {
+  const PER = FIELD.cols;
+  for (const side of [1, -1]) for (let seg = 0; seg < SEGMENTS; seg++) for (let band = 0; band < BANDS.length; band++) {
+    const R = BANDS[band].rows, base = recordId(side, seg, band, 0, 0);
+    const at = (row: number, col: number) => out[base + row * PER + col];
+    const hb = hash1(seg * 131 + band * 17 + (side > 0 ? 5 : 9));
+    // a whole block of this band left as bedded rock
+    if (hb < 0.11) { for (let i = 0; i < R * PER; i++) if (out[base + i].kind !== 2) out[base + i].kind = 3; continue; }
+    const cn = noise3(seg * 0.53 + side * 7.1, band * 0.77 + 0.3, 2.9);
+    const p = clampN((band === 2 ? 0.62 : band === 1 ? 0.55 : 0.36) + cn * 0.35, 0.08, 0.9);
+    const r = mulberry(4400 + seg * 97 + band * 13 + (side > 0 ? 1 : 0));
+    const used = new Uint8Array(R * PER);
+    const wsum = SHAPES.reduce((a, s) => a + s[2], 0);
+    for (let row = 0; row < R; row++) for (let col = 0; col < PER; col++) {
+      if (used[row * PER + col] || r() > p * 0.75) continue;
+      let x = r() * wsum, sh = SHAPES[0]; for (const s of SHAPES) { x -= s[2]; if (x <= 0) { sh = s; break; } }
+      const [w, h] = sh;
+      if (col + w > PER || row + h > R) continue;
+      let ok = true;
+      for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) { const c = at(row + j, col + i); if (used[(row + j) * PER + col + i] || (c.kind !== 0 && c.kind !== 1)) { ok = false; break; } }
+      if (!ok) continue;
+      const M = at(row, col), T = at(row + h - 1, col + w - 1);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { used[(row + j) * PER + col + i] = 1; const c = at(row + j, col + i); if (c !== M) { c.kind = 4; c.master = M.id; c.pin = false; } }
+      const rk = r();
+      M.kind = rk < 0.08 ? 2 : rk < 0.16 ? 1 : 0;
+      M.span = [col, col + w - 1, row, row + h - 1];
+      // the back face spans the joined cells' mouths (same inset as a single niche)
+      M.s0 = Math.min(M.s0, T.s0); M.s1 = Math.max(M.s1, T.s1); M.y0 = Math.min(M.y0, T.y0); M.y1 = Math.max(M.y1, T.y1);
+      M.w = M.s1 - M.s0; M.h = M.y1 - M.y0;
+      M.depth = M.kind === 2 ? 0.9 : 0.42 + r() * 0.3;
+      M.tilt = [(r() - 0.5) * 0.02, (r() - 0.5) * 0.02];
+      M.pin = M.kind === 0 && r() < 0.3;
+      const f = wallFrame(side);
+      M.center = f.origin.clone().addScaledVector(f.a, (M.s0 + M.s1) / 2).addScaledVector(f.b, (M.y0 + M.y1) / 2).addScaledVector(f.h, -M.depth);
+    }
+  }
+}
+const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Axis-aligned boxes for the camera clearance tests and the Seeker's ray (no per-frame mesh raycast). */
 export interface Box { min: THREE.Vector3; max: THREE.Vector3; name: string }

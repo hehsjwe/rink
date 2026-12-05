@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test-output/
+# synced from ../s3-slice/public by tools/sync_assets.mjs (scan KTX2 stays out of the public repo)
+public/tex/
+public/bake/
+public/debris/
+public/basis/

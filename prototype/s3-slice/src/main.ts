@@ -119,6 +119,24 @@ bounces.forEach((L) => scene.add(L));
 // the selected record lets a little real light into its own niche (kept separate from the emissive grooves)
 const recLamp = new THREE.PointLight(0xffa54a, 0, 3.2, 2);
 scene.add(recLamp);
+// glowing records spill a little real light onto their own niche and the sill below (the two brightest near the eye)
+const glowLamps = [0, 1].map(() => { const L = new THREE.PointLight(0xff9a3c, 0, 3.6, 2); scene.add(L); return L; });
+function updateGlowLamps(cam: THREE.Vector3) {
+  let a = -1, b = -1, la = 0.06, lb = 0.06;
+  for (let i = 0; i < records.length; i++) {
+    const L = state.level[i]; if (L <= lb) continue;
+    if (records[i].center.distanceToSquared(cam) > 196) continue;
+    if (L > la) { b = a; lb = la; a = i; la = L; } else { b = i; lb = L; }
+  }
+  [a, b].forEach((id, k) => {
+    const lamp = glowLamps[k];
+    if (id < 0) { lamp.intensity = 0; return; }
+    const r = records[id];
+    lamp.position.copy(r.center).addScaledVector(r.normal, 0.45);
+    lamp.intensity = 0.55 * state.level[id] * Math.min(1, r.w * r.h / 1.5);
+    lamp.distance = 2.6 + Math.sqrt(r.w * r.h);
+  });
+}
 
 // ---------------------------------------------------------------- geometry
 /**
@@ -426,6 +444,7 @@ function update(dt: number) {
   // a touch of real light from the selected record into its niche
   if (focusRec) recLamp.position.copy(focusRec.center).addScaledVector(focusRec.normal, 0.35);
   recLamp.intensity = 0.6 * state.selT;
+  updateGlowLamps(camPos);
   // LOD streaming and sun shadow refresh when detail swaps in
   updateLod(camPos); // LOD swaps no longer touch the sun map (see SUN_CAST)
   pumpBuild(CAPTURE ? 1e9 : P.buildMs);

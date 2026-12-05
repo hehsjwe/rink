@@ -41,7 +41,10 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
     uAOPow: { value: 1.6 }, uWetEnv: { value: 1 }, uDbg: { value: 0 }, uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uAlbGain: { value: 1 }, uCav: { value: 0.9 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
     uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
-    uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
+    uBore: { value: 0 },
+    // shaft top-light (uBore = 1): axis xz, light fades over y0..y1, direct light fades over dy0..dy1; tint/saturation/laminae for other strata (STEP 4)
+    uShaftC: { value: new THREE.Vector2(0, -246) }, uShaftY: { value: new THREE.Vector2(-170, 150) }, uDirY: { value: new THREE.Vector2(30, 140) }, uShaftK: { value: 1.6 },
+    uTint: { value: new THREE.Color(1, 1, 1) }, uSatK: { value: 1 }, uLam: { value: 1 }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
   };
   // the texture set is known once loaded; the program is compiled after that (main awaits rockSet.ready)
   const bind = () => {
@@ -85,6 +88,7 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
 uniform float uAOPow; uniform float uWetEnv; uniform float uDbg; uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
 uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform vec3 uRadio; uniform float uBore;
+uniform vec2 uShaftC; uniform vec2 uShaftY; uniform vec2 uDirY; uniform float uShaftK; uniform vec3 uTint; uniform float uSatK; uniform float uLam;
 ${SKY_GLSL}
 ${BED_GLSL}
 // one scan sample from the wall atlas: lower half hard beds, upper half soft beds. Gradients come from the continuous
@@ -106,7 +110,7 @@ vec3 perturbN(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
 // distance from p to the iso-line of f nearest to it, in metres (f varies ~linearly)
 float isoDist(float f, float k) { float d = abs(fract(f) - 0.5); return (0.5 - d) / max(k, 1e-4); }
 // procedural engraving: returns (groove 0..1, centre 0..1 = depth inside the groove, keep = weathering)
-vec3 engrave(vec2 p, vec2 size, float seed) {
+vec3 engrave(vec2 p, vec2 size, float seed, float wy) {
   float s1 = fract(seed * 7.13), s2 = fract(seed * 13.7), s3 = fract(seed * 29.3), s4 = fract(seed * 51.1);
   vec2 q = p / size; // 0..1
   float margin = 0.085;
@@ -144,7 +148,8 @@ vec3 engrave(vec2 p, vec2 size, float seed) {
     float d = isoDist(f, ringN);
     float ang = atan(dv.y, dv.x);
     float arc = smoothstep(0.42, 0.52, texture2D(tNoise, vec2(ang * 0.25 + fi, floor(f) * 0.093 + seed)).a);
-    float lim = 1.0 - smoothstep(0.18 + s1 * 0.3, 0.24 + s1 * 0.3, r);
+    float rs = clamp(min(size.x, size.y) / 0.95, 1.0, 3.2); // large panels carry larger ring sets
+    float lim = 1.0 - smoothstep((0.18 + s1 * 0.3) * rs, (0.24 + s1 * 0.3) * rs, r);
     float w = 0.008;
     float gr = (1.0 - smoothstep(w * 0.35, w, d)) * arc * lim * step(0.3, s4 + fi * 0.0);
     g = max(g, gr); c = max(c, gr * (1.0 - d / w));
@@ -167,7 +172,9 @@ vec3 engrave(vec2 p, vec2 size, float seed) {
   g *= mix(1.0, inside, 0.92);
   // weathering per record: worn-away patches, calcite crust, a chipped corner
   float wear = texture2D(tNoise, p * 0.18 + seed * 3.7).g + texture2D(tNoise, p * 0.6 + seed).b * 0.4;
-  float keep = smoothstep(0.42, 0.62, wear + 0.25 * q.y - 0.12 * s2);
+  // the lower bands are older: cut earlier, worn longer
+  float age = smoothstep(14.0, -34.0, wy);
+  float keep = smoothstep(0.42, 0.62, wear + 0.25 * q.y - 0.12 * s2 - 0.22 * age);
   return vec3(g * keep, c * keep, keep);
 }`)
       .replace('#include <map_fragment>', `
@@ -332,6 +339,7 @@ float wetS = 0.0, lamH = 0.0;
   // profile of one lamina: a hard top part, then the soft part weathered back into a rounded recess
   float rec = smoothstep(0.55, 0.72, lt) * (1.0 - smoothstep(0.88, 1.0, lt));
   float softK = mix(1.3, 0.7, hard);
+  amp *= uLam;
   rockCol *= 1.0 - rec * amp * 0.2 * softK;
   lamH = -rec * amp * 0.006 * softK;
   // coarse laminae (18-45 cm): tone steps that still read at mid range
@@ -386,13 +394,14 @@ vec3 eng = vec3(0.0);
 float level = vState.r, sel = vState.g;
 if (isRec > 0.5) {
   vec2 rp = vRec.zw * rsz;
-  if (kindN < 0.5) eng = engrave(rp, rsz, seedR);
+  if (kindN < 0.5) eng = engrave(rp, rsz, seedR, vWPos.y);
   // honed face: darker, finer, slightly cooler than the surrounding rock, with a tooled margin
   vec2 dm = min(rp, rsz - rp);
   float edgeZone = 1.0 - smoothstep(0.03, 0.08, min(dm.x, dm.y));
   rockCol = mix(rockCol * 0.78 + vec3(0.0, 0.004, 0.008), rockCol, edgeZone * 0.7);
   rockCol *= 1.0 - eng.x * 0.35;
 }
+{ float lu = dot(rockCol, vec3(0.299, 0.587, 0.114)); rockCol = mix(vec3(lu), rockCol, uSatK) * uTint; }
 diffuseColor.rgb = rockCol;
 if (uDbg > 0.5) diffuseColor.rgb = vec3(wetF, puddle, min(wellW, 1.0)) * 0.5;
 `)
@@ -470,8 +479,8 @@ float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1
   if (uBore > 0.5) {
     // inside the Bore: top light from the open shaft 1 km above, falling off with depth; surfaces that face up
     // (ledges, ring decks) catch it, the gallery recesses do not
-    float g = smoothstep(-170.0, 150.0, vWPos.y);
-    sk = g * g * 1.6; facing = clamp(0.15 + 0.85 * nW.y + 0.25 * dot(nW.xz, normalize(vec2(0.0, -246.0) - vWPos.xz)), 0.04, 1.0);
+    float g = smoothstep(uShaftY.x, uShaftY.y, vWPos.y);
+    sk = g * g * uShaftK; facing = clamp(0.15 + 0.85 * nW.y + 0.25 * dot(nW.xz, normalize(uShaftC - vWPos.xz + 1e-4)), 0.04, 1.0);
   }
   reflectedLight.indirectDiffuse += uSkyFill * sk * facing * BRDF_Lambert(material.diffuseColor);
   // warm-grey bounce from lit walkways and floors onto surfaces facing down (ledge undersides, niche lintels)
@@ -500,7 +509,7 @@ float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1
 }
 reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale;
 reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
-reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(30.0, 140.0, vWPos.y) : 1.0);
+reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(uDirY.x, uDirY.y, vWPos.y) : 1.0);
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
 `)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
@@ -511,10 +520,14 @@ if (isRec > 0.5 && kindN < 0.5) {
   // gold rises inside the grooves: deepest part first, lower part of the record first, then upward and outward
   float fill = clamp(level * 1.35 - vRec.w * 0.32 + 0.05, 0.0, 1.0);
   float inGroove = smoothstep(1.0 - fill, 1.0 - fill + 0.3, eng.y) * step(0.001, eng.x);
+  // the advancing front of the fill is brightest (light running along the cut), then settles
+  float front = (smoothstep(1.0 - fill - 0.02, 1.0 - fill + 0.08, eng.y) - smoothstep(1.0 - fill + 0.08, 1.0 - fill + 0.32, eng.y)) * step(0.001, eng.x) * (1.0 - smoothstep(0.75, 1.0, fill));
   float pulse = 0.82 + 0.18 * sin(uTime * 2.1);
   float lv = level * uGain + sel * uSelGain * pulse;
   float dormant = uDormant * smoothstep(0.72, 0.95, eng.y);
-  totalEmissiveRadiance += uGold * (inGroove * lv + dormant) * eng.x;
+  // colour: a dying record cools from gold to deep amber, like a cooling ember (afterglow), never white
+  vec3 gc = mix(vec3(1.0, 0.3, 0.05), uGold, smoothstep(0.05, 0.7, level + sel * 0.6));
+  totalEmissiveRadiance += gc * ((inGroove + front * 0.6) * lv + dormant) * eng.x;
 }`);
   };
   m.onBeforeCompile = (sh) => patch(sh, false);

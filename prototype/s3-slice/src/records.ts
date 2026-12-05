@@ -21,10 +21,11 @@ export class RecordState {
   private tmp = new THREE.Vector3();
   constructor(readonly recs: RecordInfo[]) {
     const n = recs.length;
-    if (n > 4096) throw new Error('record state texture holds 4096 records');
-    this.data = new Float32Array(64 * 64 * 4);
+    // 64 records per row (the shader fetches texel (id % 64, id / 64)); S3 alone fills 63 rows, STEP 4 adds a few more
+    const rows = Math.max(64, Math.ceil(n / 64));
+    this.data = new Float32Array(64 * rows * 4);
     recs.forEach((r, i) => { this.data[i * 4 + 2] = r.w; this.data[i * 4 + 3] = r.h; });
-    this.tex = new THREE.DataTexture(this.data, 64, 64, THREE.RGBAFormat, THREE.FloatType);
+    this.tex = new THREE.DataTexture(this.data, 64, rows, THREE.RGBAFormat, THREE.FloatType);
     this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     this.level = new Float32Array(n); this.peak = new Float32Array(n); this.left = new Float32Array(n).fill(99); this.target = new Float32Array(n);
   }
@@ -73,6 +74,11 @@ export class RecordState {
     this.activeCount = active;
   }
   private lastSel = -1;
+  /** Hold a record at least at level L this frame (scripted light, e.g. the STEP 4 ending); call after update(). */
+  raise(id: number, L: number) {
+    if (L <= this.level[id]) return;
+    this.level[id] = L; this.peak[id] = L; this.left[id] = 0; this.data[id * 4] = L; this.tex.needsUpdate = true;
+  }
   /** Which record is under a world ray? Walls are the planes x = ±24 (niches recessed behind). */
   pick(ray: THREE.Ray, maxDist: number, firstHitDist: number, firstHitName: string): RecordInfo | null {
     if (!firstHitName.startsWith('wall')) return null;
@@ -86,18 +92,20 @@ export class RecordState {
     let best: RecordInfo | null = null;
     for (const r of this.recs) {
       if (r.side !== side) continue;
-      if (s >= r.s0 - 0.08 && s <= r.s1 + 0.08 && y >= r.y0 - 0.08 && y <= r.y1 + 0.08) { best = r; break; }
+      if (s >= r.s0 - 0.08 && s <= r.s1 + 0.08 && y >= r.y0 - 0.08 && y <= r.y1 + 0.08) { best = r.kind === 4 ? this.recs[r.master] : r; break; }
     }
     return best && best.kind === 0 ? best : null;
   }
   focusFor(r: RecordInfo, portrait: boolean): FocusTarget {
     const f = wallFrame(r.side);
     const back = r.center.clone();
-    const dist = portrait ? 2.0 : 1.85;
+    // a joined panel is larger: step back a little and widen (the walkway edge limits how far back)
+    const big = Math.max(r.w / 1.7, r.h / 1.1, 1);
+    const dist = Math.min(portrait ? 2.6 : 2.5, (portrait ? 2.0 : 1.85) + 0.3 * (big - 1));
     const pos = back.clone().addScaledVector(f.h, dist);
     return {
       id: `rec-${r.id}`, kind: 'record', title: recordTitle(r), meta: recordMeta(r), body: recordBody(r),
-      pos: [pos.x, pos.y, pos.z], target: [back.x, back.y, back.z], fov: 40,
+      pos: [pos.x, pos.y, pos.z], target: [back.x, back.y, back.z], fov: Math.min(54, 40 + 6 * (big - 1)),
     };
   }
 }
@@ -105,7 +113,8 @@ export class RecordState {
 const BAND_NAMES = ['D', 'C', 'B', 'A'];
 export function recordTitle(r: RecordInfo) { return `Record S3-${r.side > 0 ? 'E' : 'W'}${String(r.id).padStart(4, '0')}`; }
 export function recordMeta(r: RecordInfo) {
-  return `Band ${BAND_NAMES[r.band]} · segment ${r.seg + 1} · row ${r.row + 1}, niche ${r.col + 1} · cut ${r.depth.toFixed(2)} m deep`;
+  const where = r.span ? `panel of ${(r.span[1] - r.span[0] + 1) * (r.span[3] - r.span[2] + 1)} niches, ${r.w.toFixed(1)} × ${r.h.toFixed(1)} m` : `row ${r.row + 1}, niche ${r.col + 1}`;
+  return `Band ${BAND_NAMES[r.band]} · segment ${r.seg + 1} · ${where} · cut ${r.depth.toFixed(2)} m deep`;
 }
 /** What the engraving holds, read from the same seed the shader uses (no invented lore). */
 export function recordBody(r: RecordInfo) {

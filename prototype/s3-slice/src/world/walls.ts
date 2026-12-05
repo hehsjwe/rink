@@ -111,10 +111,21 @@ export function wallSegmentSpec(side: number, seg: number, lod: Lod, recs: Recor
         const [band, ri] = rr; const r = rows[band][ri];
         const ci = cols.indexOf(c);
         let insetX = Math.min(s - c.m0, c.m1 - s);
-        const insetY = Math.min(y - r.m0, r.m1 - y);
+        let panelY = NaN;
+        const insetYc = Math.min(y - r.m0, r.m1 - y);
         let id = recordId(side, seg, band, ri, ci);
+        const P5 = recs[recs[id].master];
+        if (P5.span) {
+          // a joined panel: one mouth across the cells' mullions and sills
+          const [c0, c1, r0, r1] = P5.span;
+          insetX = Math.min(s - cols[c0].m0, cols[c1].m1 - s);
+          id = P5.id;
+          panelY = Math.min(y - rows[band][r0].m0, rows[band][r1].m1 - y);
+        }
         // long alcove: the mullion to a merged neighbour is cut away (both halves share depth)
-        if (s > c.m1 && ci < cols.length - 1 && recs[id].mergeNext) insetX = 1;
+        const insetY = Number.isNaN(panelY) ? insetYc : panelY;
+        if (P5.span) { /* panel insets already set */ }
+        else if (s > c.m1 && ci < cols.length - 1 && recs[id].mergeNext) insetX = 1;
         else if (s < c.m0 && ci > 0 && recs[recordId(side, seg, band, ri, ci - 1)].mergeNext) { id = recordId(side, seg, band, ri, ci - 1); insetX = 1; }
         else if (recs[id].mergeNext && s > c.m1 - e) insetX = 1;
         else if (ci > 0 && recs[recordId(side, seg, band, ri, ci - 1)].mergeNext && s < c.m0 + e) insetX = 1;

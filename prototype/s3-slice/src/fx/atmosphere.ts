@@ -20,7 +20,7 @@ uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform mat
 uniform vec3 uSpotPos; uniform vec3 uSpotDir; uniform float uSpotAngle; uniform vec3 uSpotCol;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFogCol; uniform float uDensity; uniform float uFogY0; uniform float uFogH;
 uniform vec3 uBore; uniform vec3 uBoreCol; uniform float uSteps; uniform float uTime; uniform float uMaxDist; uniform vec2 uRes;
-uniform float uSkyAmb; uniform float uFrame;
+uniform float uSkyAmb; uniform float uFrame; uniform vec2 uBoreY; uniform vec4 uSunBox;
 varying vec2 vUv;
 ${SKY_GLSL}
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
@@ -59,7 +59,7 @@ void main() {
     // distance reads as layers of lighter air (aerial perspective) while the abyss still goes dark, not grey
     vec3 S = uFogCol * (0.04 + skyField(p) * uSkyAmb * (0.3 + 1.5 * exp(-p.x * p.x / 70.0)));
     // sun through the slot: lit only where the sun shadow map says so
-    if (uShadowOn > 0.5 && p.z > -196.0) { // the sun shadow map covers the hall; the Bore gets its own top-light column below
+    if (uShadowOn > 0.5 && p.z > uSunBox.x && p.z < uSunBox.y && p.y > uSunBox.z && p.y < uSunBox.w) { // the sun shadow map covers the hall; the Bore gets its own top-light column below
       vec4 sc = uShadowMat * vec4(p + sOff * fract(jit * 7.0 + 0.3), 1.0);
       if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) {
         float occ = unpackRGBAToDepth(texture2D(tShadow, sc.xy));
@@ -74,7 +74,7 @@ void main() {
     float br = length(p.xz - uBore.xy);
     // a column of light down the middle (the open shaft above), thin ambient toward the walls: depth reads as a
     // bright core with darker rock behind it, not a flat grey card
-    if (br < uBore.z) { float g = smoothstep(-160.0, 140.0, p.y); S += uBoreCol * g * (0.12 + 1.6 * exp(-br * br / 200.0)); }
+    if (br < uBore.z) { float g = smoothstep(uBoreY.x, uBoreY.y, p.y); S += uBoreCol * g * (0.12 + 1.6 * exp(-br * br / 200.0)); }
     float ext = rho * ds;
     L += T * S * rho * ds;
     T *= exp(-ext);
@@ -214,7 +214,7 @@ export class AtmospherePass extends Pass {
         uSunDir: { value: new THREE.Vector3(0, -1, 0) }, uSunCol: { value: new THREE.Color(0, 0, 0) },
         uFogCol: { value: new THREE.Color(0.0125, 0.0117, 0.0106) }, uDensity: { value: 0.0045 }, uFogY0: { value: 0 }, uFogH: { value: 45 },
         uBore: { value: new THREE.Vector3(0, -246, 50) }, uBoreCol: { value: new THREE.Color(0.026, 0.031, 0.04) },
-        uSkyAmb: { value: 3.4 }, uFrame: { value: 0 }, uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
+        uSkyAmb: { value: 3.4 }, uFrame: { value: 0 }, uBoreY: { value: new THREE.Vector2(-160, 140) }, uSunBox: { value: new THREE.Vector4(-196, 1e6, -1e6, 1e6) }, uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
       },
     });
     this.comp = new THREE.ShaderMaterial({

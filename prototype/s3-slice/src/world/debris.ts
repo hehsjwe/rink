@@ -75,8 +75,11 @@ export function placeDebris(records: RecordInfo[]): DebrisPiece[] {
     if (nearPilaster(z0, 0.9)) continue;
     const big = r() < 0.55 ? SLABS[Math.floor(r() * 3)] : BLOCKS[Math.floor(r() * 2)];
     const lean = big.startsWith('slab') && r() < 0.3;
-    put(big, rec.side, lean ? 0.35 : 0.45 + r() * 0.35, L, z0, r, { lean, scale: drop > 6 ? 0.85 : 1 });
-    const chips = 3 + Math.floor(r() * 3);
+    // a broken-out panel drops much more rock: two large pieces, larger than a single niche's lintel
+    const panel = !!rec.span, kBig = panel ? 1.45 + r() * 0.35 : drop > 6 ? 0.95 : 1.15;
+    put(big, rec.side, lean ? 0.35 : 0.45 + r() * 0.35, L, z0, r, { lean, scale: kBig });
+    if (panel) put(BLOCKS[Math.floor(r() * 2)], rec.side, 0.6 + r() * 0.5, L, z0 + (r() - 0.5) * 2 * half, r, { scale: 1.2 + r() * 0.4 });
+    const chips = (panel ? 7 : 3) + Math.floor(r() * 3);
     for (let i = 0; i < chips; i++) {
       const z = z0 + (r() - 0.5) * 2 * (spread + 0.4);
       if (nearPilaster(z, 0.4)) continue;

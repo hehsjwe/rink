@@ -1,0 +1,21 @@
+{
+  "name": "strata-site",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "description": "STRATA STEP 4: the full descent S1-S6 as one continuous real-time experience",
+  "scripts": {
+    "assets": "node tools/sync_assets.mjs",
+    "dev": "npm run assets && vite",
+    "build": "npm run assets && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4180"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}
