@@ -189,8 +189,18 @@ function buildUpperMeshes() {
   const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.42, 6, 1, true), bronze); cage.position.copy(upperB.lamp); groups.upper.add(cage);
   built.upper = true;
 }
+const colLod: { hi: THREE.Mesh; lo: THREE.Mesh; c: THREE.Vector3 }[] = [];
+/** Column sectors: full joints near the camera, one prism per column further away (Low: within 16 m only). Whichever is visible casts the shadow. */
+function updateColumnLod(cam: THREE.Vector3) {
+  const R = profileName === 'high' ? 46 : 16;
+  for (const s of colLod) { if (!s) continue; const near = s.c.distanceTo(cam) < R + 14; s.hi.visible = near; s.lo.visible = !near; }
+}
 function buildDeepMeshes() {
-  for (const r of deepB.rock) addMesh(r.geo, deepMat.material, r.key, true, groups.deep);
+  for (const r of deepB.rock) {
+    const m = addMesh(r.geo, deepMat.material, r.key, true, groups.deep);
+    const k = /^d-cols(L?)-(\d+)$/.exec(r.key);
+    if (k) { const i = +k[2]; colLod[i] = colLod[i] ?? { hi: m, lo: m, c: new THREE.Vector3() }; if (k[1]) colLod[i].lo = m; else { colLod[i].hi = m; r.geo.computeBoundingSphere(); colLod[i].c.copy(r.geo.boundingSphere!.center); } }
+  }
   for (const m of deepB.metal) addMesh(m.geo, metalOf(m.kind), m.key, true, groups.deep);
   const c = new THREE.Mesh(deepB.crystal, crystalMat); c.name = 'd-crystal'; groups.deep.add(c);
   built.deep = true;
@@ -542,6 +552,7 @@ function update(dt: number) {
   if (focusRec) recLamp.position.copy(focusRec.center).addScaledVector(focusRec.normal, 0.35);
   recLamp.intensity = 0.6 * state.selT;
   updateGlowLamps(camPos);
+  if (built.deep && groups.deep.visible) updateColumnLod(camPos);
   if (built.s3) { s3.update(camPos, P.lod0R, profileName === 'high', groups.s3.visible); s3.pump(CAPTURE ? 1e9 : P.buildMs); }
   // uniforms
   for (const m of [rock, upperMat, deepMat, vaultMat, boreMat]) m.uniforms.uTime.value = time;
@@ -611,11 +622,12 @@ function meanLuma() {
   }
   return s / n;
 }
+const syncPx = new Uint8Array(4);
 async function buildAll() { if (!built.s3) await buildS3(); if (!built.deep) buildDeepMeshes(); if (!built.vault) buildVaultMeshes(); }
 const api = {
   ready: false, records, colliders, timings, keys: KEYS,
   setProgress(p: number) { scroll.scrollToProgress(p); scroll.p = p; scroll.raw = p; pPrev = p; },
-  step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { update(dt); render(); } return api.state(); },
+  step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { update(dt); render(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPx); return api.state(); }, // readPixels: wait until the GPU has really drawn them
   aim(x: number, y: number) { pointer.raw.x = x; pointer.raw.y = y; pointer.smooth.x = x; pointer.smooth.y = y; pointer.lastInput = performance.now(); },
   select, exit: () => fsm.exit(), wake: () => wakeBtn.click(),
   selectRecord(id: number) { return fsm.request(focusFor(records[id]), 0); },

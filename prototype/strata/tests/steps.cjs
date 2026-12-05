@@ -13,8 +13,11 @@ const [url, out, q, w, h, touch, file] = process.argv.slice(2);
   await p.goto(`${url}/?capture&q=${q}${process.env.QS || ''}`);
   await p.waitForFunction(() => window.__strata && window.__strata.ready, null, { timeout: 240000 });
   const steps = JSON.parse(fs.readFileSync(file, 'utf8')); const res = [];
+  let si = 0;
   for (const [js, shot, ui] of steps) {
+    const t0 = Date.now();
     const r = await p.evaluate(`(() => { const s = window.__strata; return (${js}); })()`);
+    console.log('STEP', si++, Date.now() - t0, 'ms', JSON.stringify(r ?? null).slice(0, 300));
     if (r !== undefined && r !== null) res.push(r);
     if (shot) {
       if (!ui) await p.evaluate(() => { document.getElementById('ui').style.display = 'none'; });

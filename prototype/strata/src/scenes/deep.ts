@@ -82,6 +82,7 @@ export function buildDeep(idBase: number): DeepBuild {
   };
   const nearPath = (p: THREE.Vector3) => { let d = distSeg(p, bA, bB); for (let i = 0; i < walk.length - 1; i++) d = Math.min(d, distSeg(p, walk[i], walk[i + 1])); return d; };
   const sectors: THREE.BufferGeometry[][] = Array.from({ length: 10 }, () => []);
+  const sectorsLo: THREE.BufferGeometry[][] = Array.from({ length: 10 }, () => []);
   const sp = 2.05, rowH = sp * Math.sqrt(3) / 2;
   let nCols = 0;
   for (let j = -32; j <= 32; j++) for (let i = -32; i <= 32; i++) {
@@ -99,10 +100,11 @@ export function buildDeep(idBase: number): DeepBuild {
     let h = 2 + 46 * Math.pow(smooth(18, 58, r), 1.4) * (0.45 + 0.75 * h0) + 6 * k;
     if (dp < 6) h = Math.min(h, 1.2 + 4.5 * h0);
     const rad = (sp / 2) * (0.93 + 0.06 * hash1(i * 3 + j * 5)) / Math.cos(Math.PI / 6) * 0.98;
-    sectors[Math.floor(((a + Math.PI) / (Math.PI * 2)) * 10) % 10].push(column(x, z, FLOOR_Y - 0.6, h, rad, i * 31 + j));
+    const si = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 10) % 10;
+    sectors[si].push(column(x, z, FLOOR_Y - 0.6, h, rad, i * 31 + j)); sectorsLo[si].push(column(x, z, FLOOR_Y - 0.6, h, rad, i * 31 + j, 1));
     nCols++;
   }
-  sectors.forEach((s, i) => { if (s.length) rock.push({ key: `d-cols-${i}`, basalt: true, geo: merge(s) }); });
+  sectors.forEach((s, i) => { if (s.length) rock.push({ key: `d-cols-${i}`, basalt: true, geo: merge(s) }, { key: `d-colsL-${i}`, basalt: true, geo: merge(sectorsLo[i]) }); });
   // ---------------------------------------------------------------- record III: a fissure in a basalt mass beyond the bridge
   const fa = BRIDGE.a + Math.PI; // the far side
   const mass = V(cx + Math.sin(fa) * 27, FLOOR_Y, cz + Math.cos(fa) * 27);
@@ -211,13 +213,14 @@ function rotY(g: THREE.BufferGeometry, about: THREE.Vector3, ang: number) {
  * One basalt column: a hexagonal prism with sharp edges (faces do not share normals), cross joints every 0.6-2.4 m
  * (a slight waist and a dark seam), a broken or domed top, a few chipped corners. AO darkens the foot.
  */
-function column(x: number, z: number, y0: number, h: number, rad: number, seed: number) {
+function column(x: number, z: number, y0: number, h: number, rad: number, seed: number, lod = 0) {
   const rnd = mulberry(seed * 2654435761 >>> 0);
   const rot = rnd() * Math.PI / 3, lean = (rnd() - 0.5) * 0.03, leanA = rnd() * Math.PI * 2;
   const joints = [0];
   let y = 0;
   while (y < h - 0.5) { y += 0.6 + rnd() * 1.8; joints.push(Math.min(y, h)); }
   if (joints[joints.length - 1] < h) joints.push(h);
+  if (lod) joints.splice(1, joints.length - 2); // far LOD: one prism, no joints (same random sequence, same top)
   const pos: number[] = [], ao: number[] = [];
   const corner = (k: number, yy: number, inset: number) => {
     const a = rot + (k / 6) * Math.PI * 2;
@@ -233,7 +236,7 @@ function column(x: number, z: number, y0: number, h: number, rad: number, seed: 
       const b0 = corner(k, yb, ins(yb, true)), b1 = corner(k + 1, yb, ins(yb, true));
       // a waist just above each joint: the seam reads as a dark line in grazing light
       const m0 = corner(k, ya + 0.06, 0), m1 = corner(k + 1, ya + 0.06, 0);
-      for (const q of [[a0, m0, a1], [a1, m0, m1], [m0, b0, m1], [m1, b0, b1]]) for (const p of q) { pos.push(p.x, p.y, p.z); ao.push(aoAt(p.y - y0) * (Math.abs(p.y - y0 - ya) < 0.05 && j > 0 ? 0.6 : 1)); }
+      for (const q of (lod ? [[a0, b0, a1], [a1, b0, b1]] : [[a0, m0, a1], [a1, m0, m1], [m0, b0, m1], [m1, b0, b1]])) for (const p of q) { pos.push(p.x, p.y, p.z); ao.push(aoAt(p.y - y0) * (Math.abs(p.y - y0 - ya) < 0.05 && j > 0 ? 0.6 : 1)); }
     }
   }
   // top: domed or broken (one corner snapped off)
