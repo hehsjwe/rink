@@ -12,6 +12,7 @@ const [url, out, q, w, h] = process.argv.slice(2);
   await p.goto(`${url}/?q=${q}`);
   await p.waitForFunction(() => window.__strata && window.__strata.ready, null, { timeout: 240000 });
   log.push(['ready', Date.now() - T, await p.evaluate(() => window.__strata.state().built)]);
+  log.push(['path', await p.evaluate(() => window.__strata.pathReport(0.001))]);
   await p.click('#begin');
   const plan = [[0.2, 4], [0.45, 6], [0.72, 6], [0.9, 6], [0.3, 4], [0.05, 3]];
   let k = 0;
