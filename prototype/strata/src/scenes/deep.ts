@@ -123,14 +123,14 @@ export function buildDeep(idBase: number): DeepBuild {
   // through it as one cold column into the abyss; the column forest around stays in the dark (Seeker, crystal veins).
   const ocR = (a: number, y: number) => 14 + 1.1 * fbm3(Math.sin(a) * 3, y * 0.08, Math.cos(a) * 3, 2) + 0.35 * roughNoise(Math.sin(a) * 14, y, Math.cos(a) * 14);
   rock.push({ key: 'd-roof', basalt: true, geo: merge([
-    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.4), nu: 480, skip: roofHole, height: boreFloorH, ao: boreFloorAO }),
-    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.4), nu: 480, down: true, skip: roofHole, height: (r, a) => {
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.6), nu: 360, skip: roofHole, height: boreFloorH, ao: boreFloorAO }),
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.6), nu: 360, down: true, skip: roofHole, height: (r, a) => {
       const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
       const hx = Math.floor(x / 1.9 + (Math.floor(z / 1.65) % 2) * 0.5), hz = Math.floor(z / 1.65);
       return -166.5 + 0.9 * (hash1(hx * 13 + hz * 7) - 0.5) + 1.6 * smooth(22, 15, r) + 1.2 * fbm3(x * 0.05, 0, z * 0.05, 2); // column ends hang from the ceiling
     }, ao: (r) => 0.4 + 0.3 * smooth(50, 25, r) }),
     radialShell({ cx, cz, ys: gridLines(-166.5, -159.8, 0.7), nu: 160, radius: ocR, ao: () => 0.7 }),
-    slotWalls(gridLines(13.2, 53, 0.4), 480),
+    slotWalls(gridLines(13.2, 53, 0.6), 360),
   ]) });
   // floor: broken column tops (a pavement of hexagons), rubble against the wall, rimmed by the pit
   rock.push({ key: 'd-floor', basalt: true, geo: polarDisk({

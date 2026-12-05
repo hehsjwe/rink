@@ -115,11 +115,11 @@ export function ibeam(a: THREE.Vector3, b: THREE.Vector3, w: number, h: number, 
   return [beam(a, b, tw, h - 2 * tf, y), beam(a.clone().add(off), b.clone().add(off), w, tf, y), beam(a.clone().sub(off), b.clone().sub(off), w, tf, y)];
 }
 
-/** Hex bolt head (with a washer) on a surface at p, facing n. */
+/** Hex bolt head on a surface at p, facing n. */
 export function bolt(p: THREE.Vector3, n: THREE.Vector3, r = 0.035) {
-  const head = new THREE.CylinderGeometry(r, r, r * 0.9, 6, 1, false), wash = new THREE.CylinderGeometry(r * 1.45, r * 1.45, r * 0.25, 8, 1, false);
-  head.translate(0, r * 0.7, 0); wash.translate(0, r * 0.12, 0);
-  const g = mergeGeometries([head.toNonIndexed(), wash.toNonIndexed()].map((q) => { q.deleteAttribute('uv'); return q; }), false)!;
+  // one hex prism (20 triangles): thousands of these sit on the trusses, so no separate washer
+  const g = new THREE.CylinderGeometry(r * 1.1, r * 1.25, r * 1.1, 6, 1, false).toNonIndexed(); g.deleteAttribute('uv');
+  g.translate(0, r * 0.45, 0);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n.clone().normalize())); g.translate(p.x, p.y, p.z);
   return g;
 }

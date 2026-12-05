@@ -77,7 +77,7 @@ const S4: K[] = [
   { p: 0.782, pos: bridgeEye(0.92), target: [bB.x + 7.6, bB.y + 2.2, bB.z - 4.2], fov: 46, label: 'Record III' },
   { p: 0.791, pos: bridgeEye(0.7), target: [cx + 12, FLOOR_Y - 34, cz - 8], fov: 54 },
   // down the pit: across the shaft to the vein on the far wall, the light column falling past it
-  { p: 0.8, pos: cyl(6, 2.4 + Math.PI, FLOOR_Y - 14), target: cyl(15, 2.4, FLOOR_Y - 10), fov: 58, mTarget: cyl(15, 2.4, FLOOR_Y - 14) } /* STEP 4+: the vein, the lit rim and the light column falling past, not a dark wall */,
+  { p: 0.8, pos: cyl(6, 2.4 + Math.PI, FLOOR_Y - 14), target: cyl(15, 2.4, FLOOR_Y - 22), fov: 58, mTarget: cyl(15, 2.4, FLOOR_Y - 26) } /* STEP 4+: the vein, the lit rim and the light column falling past, not a dark wall */,
 ];
 const R = VAULT.ringR, RY = VAULT.ringY + 0.04 + E;
 const toDeg = Math.PI / 180;
