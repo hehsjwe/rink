@@ -65,7 +65,7 @@ d61cd5b7639894173ad7cb5e81c302891e56365e52dbfc36ed888423923bd0cd  rocks_ground_0
 
 - CC0이므로 법적으로는 공개 가능하지만, **사용자 공개 업로드 승인 전까지 `public/tex/*.ktx2`는 `.gitignore`로 제외**했다. 원본 JPG/PNG/ZIP도 저장소에 없다(스크래치 폴더에만 존재).
 - 저장소에는 재현 스크립트와 이 기록만 있다. 누구나 위 URL에서 받아 `bash tools/build_scans.sh <2K 폴더> <작업 폴더>`로 같은 파일을 만들 수 있다.
-- 비공개 Artifact에는 KTX2 파일을 함께 올려 실제로 동작하게 했다.
+- 비공개 Artifact에는 올리지 못했다. Artifact 호스트가 `.ktx2`·`.glb`·`.bin`을 받지 않아서 Artifact는 v4(STEP 3+)로 남아 있다. 처리 방법은 사용자 결정 사항이다(보고서 §7).
 - KTX2 파일이 없으면 런타임이 기존 자체 생성 WebP 세트로 자동 복귀한다(`rockSet: 'gen'`).
 
 ## 2. 외부 도구·런타임 코드
