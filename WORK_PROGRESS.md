@@ -1,5 +1,14 @@
 # WORK PROGRESS
 
+**STEP 3+ extension P1/P2 (CC0 scan rock + KTX2, Blender AO bake + debris kit): COMPLETE 2026-12-05, waiting for user review.** Report: `docs/STEP_3PLUS_P1P2_REPORT.md`, assets/licences: `docs/STEP_3PLUS_ASSETS.md`. **P3/P4/P5 and STEP 4 are not approved.** The private Artifact stays at v4 (STEP 3+): the artifact host does not serve .ktx2/.glb/.bin; a JSON-packing workaround was blocked by the environment and reverted. User decision needed (report §7). Scan KTX2 files are gitignored (public upload not approved).
+
+## P1/P2 notes (keep after any context reset)
+- Scan sets: 2K originals in the scratchpad `cc0/src2k` (checksums in the assets doc). Rebuild KTX2: `bash tools/build_scans.sh <src2k> <work>`.
+- Desktop: 2K colour + 1K data maps; touch: 1K colour + 512 data. Scan albedo gain 1.35 (measured; same-pose exposure 0.87–1.0 of STEP 3+, record sequence 0.80–0.84).
+- AO bake: export with esbuild `tools/export_geo.ts` (run from `prototype/s3-slice`), bake `blender -b --factory-startup -P tools/blender_ao_bake.py -- <geo> <out> 64 2.5` (~5 min CPU), copy `ao.bin/ao.json` to `public/bake/`. Re-bake whenever geometry or debris placement changes (keys are `key#count`).
+- Captures: `test-output/run_q.sh` (s3q_* vs s3p_*), sheets `tools/sheets2.py` in the scratchpad; functional checks at 640×360 to match the STEP 3+ baseline.
+- Credits: 0 cr in P1/P2. Project total 24.5 / 400.
+
 **STEP 3+ (S3 cinematic visual quality upgrade): COMPLETE 2026-12-04, waiting for user review.** Report: `docs/STEP_3PLUS_REPORT.md`. Preview: v4 of https://claude.ai/artifact/HtfDCvh8M9Rf1EADU1Vu8N STEP 3 is conditionally approved (functional). **Do not start STEP 4 or other scenes. Next-pass proposals P1–P5 (report §7) all need approval.**
 
 ## STEP 3+ decisions and constraints (keep after any context reset)

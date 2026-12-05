@@ -1,0 +1,60 @@
+== high 640x360
+LOG {"path":{"minClear":0.5581442134604545,"minAt":0.5060000000000003,"minName":"endNearR","maxTurnPer1":25.549113253308636,"maxTurnAt":0.9360000000000007,"minClearPortrait":0.567767899671782,"maxTurnPer1Portrait":21.109730953407336,"maxTurnAtPortrait":0.8320000000000006,"samples":501}}
+LOG {"focusReport":{"recordsInReach":150,"minClearFromStructures":0.9471747539879621,"worstId":796,"blockedSightLines":0}}
+LOG {"id":569}
+LOG {"inactive":0.001}
+LOG {"rise_every_0.1s":[0.2,0.344,0.449,0.525,0.58,0.62,0.649,0.67,0.686,0.697]}
+LOG {"afterglow_every_0.1s":[0.69,0.67,0.639,0.599,0.551,0.498,0.44,0.379,0.318,0.257,0.199,0.145,0.098,0.057,0.027,0.007,0.001,0.001,0,0,0,0,0,0,0]}
+LOG {"select":"enter"}
+LOG {"approach_every_0.1s":[["FOCUS_ENTERING",0.001,0.17],["FOCUS_ENTERING",0.012,0.33],["FOCUS_ENTERING",0.039,0.5],["FOCUS_ENTERING",0.093,0.67],["FOCUS_ENTERING",0.182,0.83],["FOCUS_ENTERING",0.315,1],["FOCUS_ENTERING",0.5,1],["FOCUS_ENTERING",0.685,1],["FOCUS_ENTERING",0.818,1],["FOCUS_ENTERING",0.907,1],["FOCUS_ENTERING",0.961,1],["FOCUS_ENTERING",0.988,1]]}
+LOG {"focusCam":{"pos":[22.531,1.398,-47.593],"dir":[1,-0.001,-0.015],"fov":40.09}}
+LOG {"panel":"0 "}
+LOG {"return_every_0.1s":[["FOCUS_EXITING",0.949],["FOCUS_EXITING",0.863],["FOCUS_EXITING",0.713],["FOCUS_EXITING",0.481],["FOCUS_EXITING",0.261],["FOCUS_EXITING",0.121],["FOCUS_EXITING",0.043],["FOCUS_EXITING",0.009],["FOCUS_EXITING",0],["IDLE",0],["IDLE",0],["IDLE",0]]}
+LOG {"returnCam":{"pos":[22.05,1.65,-46.2],"dir":[0.63,-0.048,-0.775],"fov":48}}
+LOG {"scrollPreserved":[3888,3888,0.72]}
+LOG {"reverse":{"fwd":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"back":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"dPos":0,"dDir":0}}
+LOG {"qualitySwitch":{"high":44.62,"toLow":[45.26,45.28,45.27],"toHigh":[44.55,44.58,44.56],"lowCallMs":1,"highCallMs":0}}
+LOG {"navigation":"navigate"}
+LOG {"stats":{"calls":169,"trianglesDrawn":1301610,"geometries":157,"textures":32,"sceneTrisAllLods":2034466,"lod0Tris":1005600,"programs":35,"aoBake":{"on":true,"applied":164,"missing":0},"rockSet":"scan","debris":{"pieces":632,"lod0Tris":105260,"lod1Tris":21754,"lod1TalusTris":11380},"records":4032,"afterglow":1.7,"profile":"high","dpr":1,"buffer":[640,360]}}
+LOG {"timings":{"textures":1928,"wallsLod1":552,"shells":262,"structures":394,"debris":70}}
+{"ms":791174,"res":"done","errs":[]}
+== low 640x360
+LOG {"path":{"minClear":0.5581442134604545,"minAt":0.5060000000000003,"minName":"endNearR","maxTurnPer1":25.549113253308636,"maxTurnAt":0.9360000000000007,"minClearPortrait":0.567767899671782,"maxTurnPer1Portrait":21.109730953407336,"maxTurnAtPortrait":0.8320000000000006,"samples":501}}
+LOG {"focusReport":{"recordsInReach":150,"minClearFromStructures":0.9471747539879621,"worstId":796,"blockedSightLines":0}}
+LOG {"id":569}
+LOG {"inactive":0.001}
+LOG {"rise_every_0.1s":[0.2,0.344,0.449,0.525,0.58,0.62,0.649,0.67,0.686,0.697]}
+LOG {"afterglow_every_0.1s":[0.69,0.67,0.639,0.599,0.551,0.498,0.44,0.379,0.318,0.257,0.199,0.145,0.098,0.057,0.027,0.007,0.001,0.001,0,0,0,0,0,0,0]}
+LOG {"select":"enter"}
+LOG {"approach_every_0.1s":[["FOCUS_ENTERING",0.001,0.17],["FOCUS_ENTERING",0.012,0.33],["FOCUS_ENTERING",0.039,0.5],["FOCUS_ENTERING",0.093,0.67],["FOCUS_ENTERING",0.182,0.83],["FOCUS_ENTERING",0.315,1],["FOCUS_ENTERING",0.5,1],["FOCUS_ENTERING",0.685,1],["FOCUS_ENTERING",0.818,1],["FOCUS_ENTERING",0.907,1],["FOCUS_ENTERING",0.961,1],["FOCUS_ENTERING",0.988,1]]}
+LOG {"focusCam":{"pos":[22.531,1.398,-47.593],"dir":[1,-0.001,-0.015],"fov":40.09}}
+LOG {"panel":"0 "}
+LOG {"return_every_0.1s":[["FOCUS_EXITING",0.949],["FOCUS_EXITING",0.863],["FOCUS_EXITING",0.713],["FOCUS_EXITING",0.481],["FOCUS_EXITING",0.261],["FOCUS_EXITING",0.121],["FOCUS_EXITING",0.043],["FOCUS_EXITING",0.009],["FOCUS_EXITING",0],["IDLE",0],["IDLE",0],["IDLE",0]]}
+LOG {"returnCam":{"pos":[22.05,1.65,-46.2],"dir":[0.63,-0.048,-0.775],"fov":48}}
+LOG {"scrollPreserved":[3888,3888,0.72]}
+LOG {"reverse":{"fwd":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"back":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"dPos":0,"dDir":0}}
+LOG {"qualitySwitch":{"high":45.3,"toLow":[45.35,45.31,45.3],"toHigh":[44.55,44.58,44.56],"lowCallMs":1,"highCallMs":2}}
+LOG {"navigation":"navigate"}
+LOG {"stats":{"calls":169,"trianglesDrawn":1301610,"geometries":147,"textures":32,"sceneTrisAllLods":1699266,"lod0Tris":670400,"programs":35,"aoBake":{"on":true,"applied":148,"missing":0},"rockSet":"scan","debris":{"pieces":632,"lod0Tris":105260,"lod1Tris":21754,"lod1TalusTris":11380},"records":4032,"afterglow":1.7,"profile":"high","dpr":1,"buffer":[640,360]}}
+LOG {"timings":{"textures":1895,"wallsLod1":555,"shells":182,"structures":497,"debris":61}}
+{"ms":518222,"res":"done","errs":[]}
+== low touch 390x844
+LOG {"path":{"minClear":0.5581442134604545,"minAt":0.5060000000000003,"minName":"endNearR","maxTurnPer1":25.549113253308636,"maxTurnAt":0.9360000000000007,"minClearPortrait":0.567767899671782,"maxTurnPer1Portrait":21.109730953407336,"maxTurnAtPortrait":0.8320000000000006,"samples":501}}
+LOG {"focusReport":{"recordsInReach":150,"minClearFromStructures":0.9471747539879621,"worstId":796,"blockedSightLines":0}}
+LOG {"id":569}
+LOG {"inactive":0.004}
+LOG {"rise_every_0.1s":[0.207,0.355,0.462,0.539,0.596,0.637,0.667,0.688,0.704,0.715]}
+LOG {"afterglow_every_0.1s":[0.708,0.688,0.656,0.615,0.566,0.511,0.451,0.389,0.326,0.264,0.204,0.149,0.1,0.059,0.027,0.007,0.001,0.001,0,0,0,0,0,0,0]}
+LOG {"select":"enter"}
+LOG {"approach_every_0.1s":[["FOCUS_ENTERING",0.001,0.17],["FOCUS_ENTERING",0.012,0.33],["FOCUS_ENTERING",0.039,0.5],["FOCUS_ENTERING",0.093,0.67],["FOCUS_ENTERING",0.182,0.83],["FOCUS_ENTERING",0.315,1],["FOCUS_ENTERING",0.5,1],["FOCUS_ENTERING",0.685,1],["FOCUS_ENTERING",0.818,1],["FOCUS_ENTERING",0.907,1],["FOCUS_ENTERING",0.961,1],["FOCUS_ENTERING",0.988,1]]}
+LOG {"focusCam":{"pos":[22.383,1.398,-47.593],"dir":[1,-0.001,-0.008],"fov":87.84}}
+LOG {"panel":"0 "}
+LOG {"return_every_0.1s":[["FOCUS_EXITING",0.949],["FOCUS_EXITING",0.863],["FOCUS_EXITING",0.713],["FOCUS_EXITING",0.481],["FOCUS_EXITING",0.261],["FOCUS_EXITING",0.121],["FOCUS_EXITING",0.043],["FOCUS_EXITING",0.009],["FOCUS_EXITING",0],["IDLE",0],["IDLE",0],["IDLE",0]]}
+LOG {"returnCam":{"pos":[22.05,1.65,-46.198],"dir":[0.854,-0.091,-0.512],"fov":74}}
+LOG {"scrollPreserved":[9115,9115,0.72]}
+LOG {"reverse":{"fwd":{"pos":[22.05,1.65,-18],"dir":[0.042,0.194,-0.98],"fov":74},"back":{"pos":[22.05,1.65,-18],"dir":[0.042,0.194,-0.98],"fov":74},"dPos":0,"dDir":0}}
+LOG {"qualitySwitch":{"high":41.16,"toLow":[41.16,41.16,41.15],"toHigh":[40.43,40.47,40.45],"lowCallMs":1,"highCallMs":2}}
+LOG {"navigation":"navigate"}
+LOG {"stats":{"calls":135,"trianglesDrawn":1110174,"geometries":148,"textures":32,"sceneTrisAllLods":1699266,"lod0Tris":670400,"programs":35,"aoBake":{"on":true,"applied":148,"missing":0},"rockSet":"scan","debris":{"pieces":632,"lod0Tris":105260,"lod1Tris":21754,"lod1TalusTris":11380},"records":4032,"afterglow":1.7,"profile":"high","dpr":1,"buffer":[390,844]}}
+LOG {"timings":{"textures":574,"wallsLod1":490,"shells":158,"structures":405,"debris":50}}
+{"ms":588120,"res":"done","errs":[]}
