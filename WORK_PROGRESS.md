@@ -1,6 +1,19 @@
 # WORK PROGRESS
 
-## >>> CURRENT MANDATE (2026-12-05): S3 final production + STEP 4 full site — APPROVED, run continuously without stopping
+## >>> CURRENT MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval
+- Improve visuals only (no new features). S4 first, then Bore, S2 sky, S1/S2 iron, S5/S6, camera (p 0.737), mobile framing.
+- **Credit limit for this step: 0 cr. Higgsfield and any paid AI image/video/3D generation forbidden.** If something would need money, hold only that item and ask.
+- Keep repo/results private: repo is PUBLIC (unchanged by us, reported). No KB originals, references, scan KTX2, zips or videos in the repo.
+- Do not fix by raising exposure/saturation. Score honestly (target 8/10, record causes when missed). Real renders after each change, same poses as STEP 4 (`docs/strata/` is the "before" set, `prototype/strata/dist-step4/` the before build).
+
+### STEP 4+ log
+- Commits 5ca8215 (S4 roof slots, sandstone band + galleries, tilted deep key), next (Bore benches/talus + shadow mask, S2 open-sky haze fix in `s3-slice/src/fx/atmosphere.ts` `openTop`, I-beam trusses + bolts + bearing shoes, `src/ironmat.ts`, p 0.737 split, S5/S6 vault fill lights, portrait targets), throat-1/S3-exit turn softening + `pathReport().peaks`, d04b6a4 (S1 lip railing, lower S4 galleries, pit view to the light column, moment labels expire).
+- Tried and reverted: S4 walk camera pitched up (walkway left the frame).
+- Captures: `prototype/strata/test-output/d4p/{high,low,mobile,seeker}` (gitignored) → copied to `docs/strata4p/`. Before/after sheets `docs/strata4p/before_after_*.jpg`.
+- Pipeline script for validation + demo: scratchpad `pipeline.sh` (captures → site_verify → perf → stream → S3 verify → demo).
+- Report: `docs/STEP_4PLUS_REPORT.md`. Credits this step: 0 cr (project 24.5/400).
+
+## PREVIOUS MANDATE (2026-12-05): S3 final production + STEP 4 full site — APPROVED, run continuously without stopping
 Order: P1/P2 refinement → P3 wet/reflection → P4 lighting/grade/Seeker → P5 architecture → S3 final validation (+fix) → STEP 4 (S1–S6 full site) → interaction → optimisation → full validation → final report (Korean).
 - Do not stop between stages or ask for approval. Not approved: cash payments, going over 400 cr project total, making the repo public/private change, new external-service permissions, permanent deletion, core world changes, force-push/history rewrite.
 - **Repo is PUBLIC** (checked 2026-12-05). The user allowed CC0 KTX2 commits to a *private* repo only → keep `public/tex/*.ktx2` gitignored; deliver the production build with assets as a zip to the user. Never commit KB images, references, keys, big originals.
