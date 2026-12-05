@@ -1,5 +1,18 @@
 # WORK PROGRESS
 
+## >>> CURRENT MANDATE (2026-12-05): S3 final production + STEP 4 full site — APPROVED, run continuously without stopping
+Order: P1/P2 refinement → P3 wet/reflection → P4 lighting/grade/Seeker → P5 architecture → S3 final validation (+fix) → STEP 4 (S1–S6 full site) → interaction → optimisation → full validation → final report (Korean).
+- Do not stop between stages or ask for approval. Not approved: cash payments, going over 400 cr project total, making the repo public/private change, new external-service permissions, permanent deletion, core world changes, force-push/history rewrite.
+- **Repo is PUBLIC** (checked 2026-12-05). The user allowed CC0 KTX2 commits to a *private* repo only → keep `public/tex/*.ktx2` gitignored; deliver the production build with assets as a zip to the user. Never commit KB images, references, keys, big originals.
+- Artifact stays v4. Do not work around host limits. Deliver a local production build instead.
+- Higgsfield: project cap 400 cr, used 24.5 before this mandate (account balance 2165.51 on 2026-12-05, i.e. the account is larger than the project cap; track project spend here). Free methods first; log every paid job (purpose, cost, scene).
+- Keep: afterglow 1.7 s, approach ~1.2 s, return ~0.9 s, record IDs consistent, 11 functional checks. No fps claims without real devices.
+- Checkpoint before this mandate: P1/P2 = commit 6aeaef3.
+- Plan: S3 work in `prototype/s3-slice` (keeps same-pose comparisons); STEP 4 full site in `prototype/strata`, importing S3 world modules from s3-slice.
+
+### Mandate log (append; newest last)
+- 2026-12-05 start: read docs, checked repo (public), credits (project 24.5/400).
+
 **STEP 3+ extension P1/P2 (CC0 scan rock + KTX2, Blender AO bake + debris kit): COMPLETE 2026-12-05, waiting for user review.** Report: `docs/STEP_3PLUS_P1P2_REPORT.md`, assets/licences: `docs/STEP_3PLUS_ASSETS.md`. **P3/P4/P5 and STEP 4 are not approved.** The private Artifact stays at v4 (STEP 3+): the artifact host does not serve .ktx2/.glb/.bin; a JSON-packing workaround was blocked by the environment and reverted. User decision needed (report §7). Scan KTX2 files are gitignored (public upload not approved).
 
 ## P1/P2 notes (keep after any context reset)
