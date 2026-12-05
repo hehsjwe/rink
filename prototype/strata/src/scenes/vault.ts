@@ -15,11 +15,11 @@ import { BOREX, VAULT } from '../world/zones';
  */
 const { cx, cz } = BOREX;
 export const SEAMS = 24;
-export const SPINE = { r: 4.6, turns: 2.25, plates: 30, y0: VAULT.spineY0 + 6, y1: VAULT.spineY1 - 2 };
+export const SPINE = { r: 8.4, turns: 2.0, plates: 36, y0: VAULT.spineY0 + 6, y1: VAULT.spineY1 - 2 };
 const sphR = (y: number) => Math.sqrt(Math.max(0, VAULT.r * VAULT.r - (y - VAULT.cy) ** 2));
 
 export interface Plate { mesh: THREE.Mesh; base: THREE.Quaternion; pos: THREE.Vector3; ang: number; rec: ExtraRecord; open: number }
-export interface VaultBuild { rock: { key: string; geo: THREE.BufferGeometry }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'bronze' }[]; seams: THREE.BufferGeometry; core: THREE.BufferGeometry; plates: { geo: THREE.BufferGeometry; pos: THREE.Vector3; ang: number; rec: ExtraRecord }[]; records: ExtraRecord[] }
+export interface VaultBuild { rock: { key: string; geo: THREE.BufferGeometry }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'bronze' }[]; seams: THREE.BufferGeometry; core: THREE.BufferGeometry; lanterns: THREE.Vector3[]; plates: { geo: THREE.BufferGeometry; pos: THREE.Vector3; ang: number; rec: ExtraRecord }[]; records: ExtraRecord[] }
 
 export function buildVault(idBase: number): VaultBuild {
   const rock: VaultBuild['rock'] = [];
@@ -71,11 +71,21 @@ export function buildVault(idBase: number): VaultBuild {
     alloy.push(beam(P(a, rr + 0.8, ry - 0.5), P(a, sphR(ry - 9) - 0.2, ry - 9), 0.18, 0.18));
   }
   // ---------------------------------------------------------------- the OPEN SPINE: core, hoops, helical rails, plates
-  const core = new THREE.CylinderGeometry(0.62, 0.7, SPINE.y1 - SPINE.y0 + 8, 20, 1, false);
-  core.translate(cx, (SPINE.y0 + SPINE.y1) / 2 + 1, cz);
+  // the core: a fluted bronze shaft; light lives in its eight vertical seams (dormant: a faint thread; S6: a rising front)
+  const coreH = SPINE.y1 - SPINE.y0 + 8, coreY = (SPINE.y0 + SPINE.y1) / 2 + 1;
+  const body = new THREE.CylinderGeometry(1.4, 1.55, coreH, 32, 1, false); body.translate(cx, coreY, cz); bronze.push(body);
+  const strips: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + 0.2;
+    const st = new THREE.BoxGeometry(0.16, coreH - 1, 0.08); st.rotateY(a); st.translate(cx + Math.sin(a) * 1.47, coreY, cz + Math.cos(a) * 1.47); strips.push(st);
+  }
+  const core = mergeMetal(strips);
+  // lanterns on the observation ring (the Keepers' lamps): small warm globes on short posts, every 45°
+  const lanterns: THREE.Vector3[] = [];
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.39; const L = P(a, rr + 0.95, ry + 1.45); lanterns.push(L); alloy.push(rod(P(a, rr + 0.95, ry + 1.06), L.clone().add(V(0, -0.12, 0)), 0.03)); }
   for (let y = SPINE.y0 - 3; y <= SPINE.y1 + 2; y += 5.5) {
-    const hoop = new THREE.TorusGeometry(1.25, 0.09, 6, 28); hoop.rotateX(Math.PI / 2); hoop.translate(cx, y, cz); bronze.push(hoop);
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + y * 0.1; bronze.push(beam(P(a, 1.2, y), P(a, 0.66, y), 0.06, 0.06)); }
+    const hoop = new THREE.TorusGeometry(2.7, 0.17, 8, 40); hoop.rotateX(Math.PI / 2); hoop.translate(cx, y, cz); bronze.push(hoop);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + y * 0.1; bronze.push(beam(P(a, 2.6, y), P(a, 1.5, y), 0.12, 0.12)); }
   }
   const plates: VaultBuild['plates'] = [], records: ExtraRecord[] = [];
   const H = SPINE.y1 - SPINE.y0;
@@ -84,12 +94,12 @@ export function buildVault(idBase: number): VaultBuild {
     const rail: THREE.Vector3[] = [], rail2: THREE.Vector3[] = [];
     for (let k = 0; k <= 160; k++) {
       const u = k / 160, a = s * Math.PI + u * SPINE.turns * Math.PI * 2, y = SPINE.y0 + u * H;
-      rail.push(P(a, SPINE.r - 0.9, y - 0.2)); rail2.push(P(a, SPINE.r + 0.75, y + 2.0));
+      rail.push(P(a, SPINE.r - 1.7, y - 0.4)); rail2.push(P(a, SPINE.r + 1.3, y + 3.4));
     }
-    alloy.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 300, 0.07, 5, false), new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail2), 300, 0.045, 5, false));
+    alloy.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 360, 0.15, 6, false), new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail2), 360, 0.09, 6, false));
     for (let k = 0; k < SPINE.plates / 2; k++) {
       const u = (k + 0.5) / (SPINE.plates / 2), a = s * Math.PI + u * SPINE.turns * Math.PI * 2, y = SPINE.y0 + u * H;
-      const w = 2.9 + 0.5 * hash1(k * 7 + s), h = 2.0 + 0.4 * hash1(k * 3 + s * 11), t = 0.32;
+      const w = 4.4 + 0.8 * hash1(k * 7 + s), h = 3.3 + 0.6 * hash1(k * 3 + s * 11), t = 0.55;
       const pos = P(a, SPINE.r, y);
       // a plate: a slab with chipped edges; its outer face is a record (engraved, woken by light)
       const g = rockBox(V(w, h, t), V(0, 0, 0), V(6, 4, 1), { chipR: 0.07, chip: 0.05, erosion: 0.3, seed: k * 17 + s });
@@ -98,7 +108,7 @@ export function buildVault(idBase: number): VaultBuild {
         if (pa.getZ(i) > t / 2 - 0.03) recA.setXYZW(i, id, 0.01 + 0.97 * hash1(id * 3 + 5), pa.getX(i) + w / 2, pa.getY(i) + h / 2);
       }
       // stand-offs to the rail
-      bronze.push(beam(pos.clone().add(V(0, -h / 2, 0)), P(a, SPINE.r - 0.9, y - 0.2), 0.07, 0.07));
+      bronze.push(beam(pos.clone().add(V(0, -h / 2, 0)), P(a, SPINE.r - 1.7, y - 0.4), 0.13, 0.13));
       const rec: ExtraRecord = {
         id, side: 0, seg: 0, band: 0, row: k, col: s, kind: 0, seed: recA.getY(pa.count - 1) || 0.5, depth: 0, center: pos.clone().add(V(Math.sin(a) * t / 2, 0, Math.cos(a) * t / 2)),
         normal: V(Math.sin(a), 0, Math.cos(a)), w, h, s0: 0, s1: w, y0: 0, y1: h, pin: false, mergeNext: false, tilt: [0, 0], master: id, span: null,
@@ -110,7 +120,7 @@ export function buildVault(idBase: number): VaultBuild {
       id++;
     }
   }
-  return { rock, metal: [{ key: 'v-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'v-bronze', geo: mergeMetal(bronze), kind: 'bronze' }], seams: mergeMetal(seamParts), core, plates, records };
+  return { rock, metal: [{ key: 'v-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'v-bronze', geo: mergeMetal(bronze), kind: 'bronze' }], seams: mergeMetal(seamParts), core, lanterns, plates, records };
 }
 
 /** Seam and core light: unlit, additive, a front that rises with uProg (0..1 over the vault's height), from below. */

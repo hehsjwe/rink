@@ -10,7 +10,7 @@ const [url, out, q, w, h, touch, js] = process.argv.slice(2);
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); if (m.type() === 'log') console.log('LOG', m.text().slice(0, 500)); });
   await p.exposeFunction('shot', async (name, ui) => {
     if (!ui) await p.evaluate(() => { document.getElementById('ui').style.display = 'none'; });
-    await p.screenshot({ path: `${out}/${name}.png` });
+    await p.screenshot({ path: `${out}/${name}.png`, timeout: 240000 });
     await p.evaluate(() => { document.getElementById('ui').style.display = ''; });
     return true;
   });

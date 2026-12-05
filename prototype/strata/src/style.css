@@ -73,3 +73,4 @@ kbd { font: 11px ui-monospace, monospace; color: var(--dim); margin-left: 6px; }
   #intro { top: 34%; width: 92vw; }
 }
 @media (prefers-reduced-motion: reduce) { #chapter, #panel, #load, #intro, #end, #nav .n span, #nav .n i { transition: none; } }
+html.capture *, html.capture *::before { backdrop-filter: none !important; transition: none !important; }

@@ -49,6 +49,7 @@ const wk = (i: number, dy = E): [number, number, number] => [walk[i].x, walk[i].
 const bA = BRIDGE_START(), bB = BRIDGE_END();
 const bridgeEye = (u: number): [number, number, number] => { const x = bA.x + (bB.x - bA.x) * u, z = bA.z + (bB.z - bA.z) * u; return [x, bA.y + 0.04 - 0.45 * Math.sin(Math.PI * u) + E, z]; };
 const pit: [number, number, number] = [cx, FLOOR_Y - 60, cz];
+const ahead = (a: number, r: number, y: number): [number, number, number] => cyl(r, a, y);
 const S4: K[] = [
   { p: 0.565, pos: [-8, 1.66, -78.0], target: [-22, 1.6, -112], fov: 54 },
   { p: 0.573, pos: [-21.7, 1.65, -84], target: [-21.6, 1.6, -132], fov: 54 },
@@ -62,10 +63,11 @@ const S4: K[] = [
   { p: 0.652, pos: [1.2, -128, -244.5], target: [2, -250, -246], fov: 60 },
   { p: 0.664, pos: [5, -176, -240], target: [28, -214, -226], fov: 56, label: 'IV · The Deep Stratum' },
   { p: 0.676, pos: [22, -198.5, -231], target: [cx + 4, -214, cz + 10], fov: 54 },
-  { p: 0.688, pos: wk(0), target: [walk[1].x - 6, -206, walk[1].z + 2], fov: 52 },
-  { p: 0.702, pos: wk(1), target: [cx - 2, -212, cz + 4], fov: 52, mTarget: [cx + 4, -196, cz + 8] },
-  { p: 0.716, pos: wk(2), target: [cx - 8, -212, cz - 2], fov: 52, mTarget: [cx, -194, cz + 4] },
-  { p: 0.73, pos: wk(3), target: [cx - 10, -214, cz - 6], fov: 52 },
+  // lateral tracking: look ahead along the walkway and out into the forest (the light column stays at the frame edge)
+  { p: 0.688, pos: wk(0), target: ahead(0.92, 40, -214), fov: 52 },
+  { p: 0.702, pos: wk(1), target: ahead(0.45, 42, -216), fov: 52, mTarget: ahead(0.5, 38, -204) },
+  { p: 0.716, pos: wk(2), target: ahead(0.0, 41, -219), fov: 52, mTarget: ahead(0.05, 36, -208) },
+  { p: 0.73, pos: wk(3), target: ahead(-0.42, 38, -222), fov: 52 },
   { p: 0.742, pos: wk(4), target: [bB.x, bB.y + 1, bB.z], fov: 52 },
   { p: 0.75, pos: bridgeEye(0.02), target: [bB.x, bB.y, bB.z], fov: 54, label: 'Over the abyss' },
   { p: 0.76, pos: bridgeEye(0.45), target: [cx + 2, FLOOR_Y - 70, cz - 3], fov: 56, mTarget: [cx + 1, FLOOR_Y - 90, cz - 2] },

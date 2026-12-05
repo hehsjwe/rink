@@ -18,7 +18,8 @@ export const FLOOR_Y = -228;
 // walkway: from the landing under the Bore (north-east) around to the pit edge, then the bridge across the pit (along x)
 const WALK = [[30, 1.15], [32, 0.7], [33, 0.25], [31, -0.2], [26, -0.62], [19, -1.05]] as const; // (r, angle)
 export const BRIDGE = { a: -1.05, r0: 19, r1: -21, y: FLOOR_Y + 3.2 };
-const walkPts = () => WALK.map(([r, a]) => V(cx + Math.sin(a) * r, DEEP.walkY, cz + Math.cos(a) * r));
+// the walkway descends from the landing to the bridge head as a long ramp (about 15°), flatter at the top
+const walkPts = () => WALK.map(([r, a], i) => V(cx + Math.sin(a) * r, DEEP.walkY + (BRIDGE.y - DEEP.walkY) * Math.pow(i / (WALK.length - 1), 1.25), cz + Math.cos(a) * r));
 export function walkwayPoints() { return walkPts(); }
 export const BRIDGE_END = () => V(cx + Math.sin(BRIDGE.a) * BRIDGE.r1, BRIDGE.y, cz + Math.cos(BRIDGE.a) * BRIDGE.r1);
 export const BRIDGE_START = () => V(cx + Math.sin(BRIDGE.a) * BRIDGE.r0, BRIDGE.y, cz + Math.cos(BRIDGE.a) * BRIDGE.r0);
@@ -43,6 +44,18 @@ export function buildDeep(idBase: number): DeepBuild {
   // ---------------------------------------------------------------- cavern wall (split in height bands)
   const bands = [[-162, -190], [-190, -212], [-212, FLOOR_Y - 2]];
   bands.forEach(([hi, lo], i) => rock.push({ key: `d-wall-${i}`, basalt: true, geo: radialShell({ cx, cz, ys: gridLines(lo, hi, 0.9), nu: 260, radius: cavR, ao: (_a, y) => 0.5 + 0.3 * smooth(FLOOR_Y, -170, y) }) }));
+  // roof: where the Bore meets the cavern the rock closes to an oculus (r 14) above the pit. Daylight from 400 m up falls
+  // through it as one cold column into the abyss; the column forest around stays in the dark (Seeker, crystal veins).
+  const ocR = (a: number, y: number) => 14 + 1.1 * fbm3(Math.sin(a) * 3, y * 0.08, Math.cos(a) * 3, 2) + 0.35 * roughNoise(Math.sin(a) * 14, y, Math.cos(a) * 14);
+  rock.push({ key: 'd-roof', basalt: true, geo: merge([
+    polarDisk({ cx, cz, rs: gridLines(13.2, 51, 0.9), nu: 220, height: (r, a) => -160.2 + 0.5 * fbm3(Math.sin(a) * r * 0.2, 0, Math.cos(a) * r * 0.2, 2) - 0.6 * smooth(19, 14, r), ao: (r) => 0.55 + 0.4 * smooth(46, 30, r) }),
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.8), nu: 240, down: true, height: (r, a) => {
+      const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+      const hx = Math.floor(x / 1.9 + (Math.floor(z / 1.65) % 2) * 0.5), hz = Math.floor(z / 1.65);
+      return -166.5 + 0.9 * (hash1(hx * 13 + hz * 7) - 0.5) + 1.6 * smooth(22, 15, r) + 1.2 * fbm3(x * 0.05, 0, z * 0.05, 2); // column ends hang from the ceiling
+    }, ao: (r) => 0.4 + 0.3 * smooth(50, 25, r) }),
+    radialShell({ cx, cz, ys: gridLines(-166.5, -159.8, 0.7), nu: 160, radius: ocR, ao: () => 0.7 }),
+  ]) });
   // floor: broken column tops (a pavement of hexagons), rubble against the wall, rimmed by the pit
   rock.push({ key: 'd-floor', basalt: true, geo: polarDisk({
     cx, cz, rs: gridLines(DEEP.pitR, 62, 0.8), nu: 300,

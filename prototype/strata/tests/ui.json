@@ -1,0 +1,16 @@
+[
+ ["(s.setProgress(0), s.step(20, 1/30), null)", "ui-intro", true],
+ ["(s.setProgress(0.06), s.step(20, 1/30), {introGone: document.getElementById('intro').classList.contains('gone')})", "ui-s1", true],
+ ["(s.setProgress(0.284), s.step(30, 1/30), {wallI: s.selectRecord(s.extraIds().wallI[0])})", null],
+ ["(s.step(100, 1/60), s.state())", "ui-wallI", true],
+ ["(s.exit(), s.step(80, 1/60), {afterExit: s.state().fsm, p: s.state().p})", null],
+ ["(s.setProgress(0.782), s.step(30, 1/30), {recIII: s.selectRecord(s.extraIds().recIII[0])})", null],
+ ["(s.step(100, 1/60), {recIIIpanel: s.state().panel, fsm: s.state().fsm})", "ui-recIII", true],
+ ["(s.exit(), s.step(80, 1/60), null)", null],
+ ["(s.setProgress(0.888), s.step(30, 1/30), {codexCam: s.camera(), codexSel: s.select(0, 0)})", null],
+ ["(s.step(100, 1/60), {codex: s.state()})", "ui-codex", true],
+ ["(s.wake(), s.step(60, 1/30), {woke: document.querySelector('#panel .b').textContent})", "ui-woken", true],
+ ["(s.exit(), s.step(80, 1/60), {plate: s.selectRecord(s.extraIds().plates[10])})", null],
+ ["(s.step(100, 1/60), {platePanel: s.state().panel})", "ui-plate", true],
+ ["(s.exit(), s.step(80, 1/60), s.setProgress(0.99), s.step(40, 1/30), {end: document.getElementById('end').className + ' | ' + document.getElementById('end-count').textContent})", "ui-end", true]
+]
