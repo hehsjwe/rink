@@ -93,7 +93,7 @@ function slotWalls(rs: number[], nu: number) {
 function galleries() {
   const pos: number[] = [], col: number[] = [];
   const rnd = mulberry(9001);
-  for (const [a0, y0, n] of [[0.35, -181, 5], [1.45, -176, 4], [2.55, -184, 6], [-1.85, -179, 5], [-2.85, -186, 3], [-0.45, -177, 4], [3.05, -174, 3]] as [number, number, number][]) {
+  for (const [a0, y0, n] of [[0.35, -189, 5], [1.45, -185, 4], [2.55, -192, 6], [-1.85, -187, 5], [-2.85, -193, 3], [-0.45, -185, 4], [3.05, -182, 3]] as [number, number, number][]) {
     for (let k = 0; k < n; k++) {
       const a = a0 + (k - n / 2) * 0.06 + (rnd() - 0.5) * 0.01, y = y0 + (rnd() < 0.3 ? -4.2 : 0);
       if (rnd() < 0.18) continue; // dark ones
@@ -117,7 +117,7 @@ function pitRad(a: number, y: number) { const col = (a * 15) / 1.6, ci = Math.fl
 export function buildDeep(idBase: number): DeepBuild {
   const rock: DeepBuild['rock'] = [], colliders: Box[] = [];
   // ---------------------------------------------------------------- cavern wall (split in height bands)
-  const bands = [[-162, -190], [-190, -212], [-212, FLOOR_Y - 2]];
+  const bands = [[-162, -198], [-198, -212], [-212, FLOOR_Y - 2]]; // STEP 4+: sandstone reaches down to where the walkway can see it
   bands.forEach(([hi, lo], i) => rock.push({ key: `d-wall-${i}`, basalt: i > 0, /* the top band is the sandstone the Bore was cut through (warm strata, galleries); basalt below */ geo: radialShell({ cx, cz, ys: gridLines(lo, hi, 0.9), nu: 260, radius: cavR, ao: (_a, y) => 0.5 + 0.3 * smooth(FLOOR_Y, -170, y) }) }));
   // roof: where the Bore meets the cavern the rock closes to an oculus (r 14) above the pit. Daylight from 400 m up falls
   // through it as one cold column into the abyss; the column forest around stays in the dark (Seeker, crystal veins).

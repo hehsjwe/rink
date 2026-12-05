@@ -272,6 +272,19 @@ export function buildUpper(idBase: number): UpperBuild {
     for (const f of feet) parts.push(rockBox(V(3.2, 1.6, 3.2), f.clone().add(V(0, 0.5, 0)), V(2, 2, 2), { chipR: 0.2, chip: 0.1 }));
     rock.push({ key: 'u-footings', geo: merge(parts.slice(-4)) });
   }
+  // railing round the shaft lip (KB-01): iron posts every ~2.3 m with a top and a mid rail, leaning a little where the
+  // footings have settled; open where the descent passes over the lip (north, a ~ 0) and where sections have fallen
+  {
+    const rr = TERRACE.r0 + 0.8, n = Math.round((Math.PI * 2 * rr) / 2.3);
+    const post = (i: number) => { const a = (i / n) * Math.PI * 2, x = cx + Math.sin(a) * rr, z = cz + Math.cos(a) * rr, y = gy(x, z); const lean = 0.06 * (hash1(i * 13 + 5) - 0.5); return { a, b: V(x, y - 0.1, z), t: V(x + lean, y + 1.12, z + lean * 0.5) }; };
+    const gone = (i: number) => { const a = ((i / n) * Math.PI * 2 + Math.PI) % (Math.PI * 2) - Math.PI; return Math.abs(a) < 0.13 || hash1(Math.floor(i / 4) * 31 + 7) < 0.1; };
+    for (let i = 0; i < n; i++) {
+      if (gone(i)) continue;
+      const P0 = post(i), P1 = post((i + 1) % n);
+      iron.push(beam(P0.b, P0.t, 0.06, 0.06));
+      if (!gone((i + 1) % n)) for (const f of [1, 0.52]) iron.push(beam(P0.b.clone().lerp(P0.t, f), P1.b.clone().lerp(P1.t, f), 0.05, f === 1 ? 0.07 : 0.035));
+    }
+  }
   // hanging cables in the shaft (parallax layers for the descent)
   for (const [ox, oz, y1, y0] of [[-9, 6, 182, 70], [12, -10, 170, 40], [4, 17, 150, 96], [-15, -14, 140, 18]]) alloy.push(rod(V(cx + ox, y1, cz + oz), V(cx + ox + 0.4, y0, cz + oz - 0.3), 0.035, 5));
   // ---------------------------------------------------------------- Throat 1: the hand-cut tunnel to the S3 passage

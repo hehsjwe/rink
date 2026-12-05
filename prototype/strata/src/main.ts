@@ -623,7 +623,10 @@ function update(dt: number) {
   grain.uniforms.uTime.value = time;
   // UI
   railEl.style.transform = `scaleY(${scroll.p.toFixed(4)})`;
-  let ch = CHAPTERS[0].label; for (const c of CHAPTERS) if (scroll.p >= c.p - 0.004) ch = c.label;
+  // a moment label ("Record III", "Over the abyss") holds for a short stretch after its key, then the stratum title
+  // returns (STEP 4: "Record III" used to linger down the pit and through Throat 3)
+  let ch = CHAPTERS[0].label, title = ch;
+  for (const c of CHAPTERS) if (scroll.p >= c.p - 0.004) { const isTitle = /^[IVX]+ ·/.test(c.label); if (isTitle) title = c.label; ch = isTitle || scroll.p < c.p + 0.014 ? c.label : title; }
   if (ch !== lastChapter) { lastChapter = ch; chapterEl.classList.remove('on'); void chapterEl.offsetWidth; chapterEl.textContent = ch; chapterEl.classList.add('on'); }
   let si = 0; SCENES.forEach((s, i) => { if (scroll.p >= s.p - 0.002) si = i; });
   nav.querySelectorAll<HTMLElement>('.n').forEach((b, i) => b.classList.toggle('cur', i === si));
