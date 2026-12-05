@@ -39,6 +39,8 @@ function cavR(a: number, y: number) {
 
 export interface DeepBuild { rock: { key: string; geo: THREE.BufferGeometry; basalt?: boolean }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'iron' }[]; crystal: THREE.BufferGeometry; crystalSpots: THREE.Vector3[]; records: ExtraRecord[]; facades: Facade[]; colliders: Box[] }
 
+/** Pit wall radius: columnar facets (about 1.6 m) falling 100 m to the fissure. */
+function pitRad(a: number, y: number) { const col = (a * 15) / 1.6, ci = Math.floor(col), cf = col - ci; return DEEP.pitR + 1.2 * fbm3(Math.sin(a) * 2, y * 0.03, Math.cos(a) * 2, 2) - 0.3 * (Math.abs(cf - 0.5) * 2) ** 2 + 0.4 * (hash1(ci * 5 + 3) - 0.5) + 0.3 * roughNoise(Math.sin(a) * 15, y, Math.cos(a) * 15); }
 export function buildDeep(idBase: number): DeepBuild {
   const rock: DeepBuild['rock'] = [], colliders: Box[] = [];
   // ---------------------------------------------------------------- cavern wall (split in height bands)
@@ -70,7 +72,7 @@ export function buildDeep(idBase: number): DeepBuild {
   // the pit: the vertical abyss under the cavern, columnar walls falling 100 m to the fissure
   rock.push({ key: 'd-pit', basalt: true, geo: radialShell({
     cx, cz, ys: gridLines(FISSURE.y1 - 2, FLOOR_Y + 0.5, 1.1), nu: 120,
-    radius: (a, y) => { const col = (a * 15) / 1.6, ci = Math.floor(col), cf = col - ci; return DEEP.pitR + 1.2 * fbm3(Math.sin(a) * 2, y * 0.03, Math.cos(a) * 2, 2) - 0.3 * (Math.abs(cf - 0.5) * 2) ** 2 + 0.4 * (hash1(ci * 5 + 3) - 0.5) + 0.3 * roughNoise(Math.sin(a) * 15, y, Math.cos(a) * 15); },
+    radius: pitRad,
     ao: (_a, y) => 0.35 + 0.3 * smooth(FISSURE.y1, FLOOR_Y, y),
   }) });
   // ---------------------------------------------------------------- the column forest
@@ -168,12 +170,12 @@ export function buildDeep(idBase: number): DeepBuild {
   }
   // ---------------------------------------------------------------- crystal veins: three places only
   const crystal: THREE.BufferGeometry[] = [], crystalSpots: THREE.Vector3[] = [];
-  for (const [a, y0, len, seed] of [[fa + 0.32, FLOOR_Y + 1.5, 9, 1], [0.15, -196, 14, 2], [2.4, -214, 11, 3]] as [number, number, number, number][]) {
+  for (const [a, y0, len, seed] of [[fa + 0.32, FLOOR_Y + 1.5, 9, 1], [0.15, -196, 14, 2], [2.4, -236, -40, 3]] as [number, number, number, number][]) {
     const rnd = mulberry(seed * 977);
     let ang = a, y = y0;
     const pts: THREE.Vector3[] = [];
     for (let k = 0; k < 18; k++) {
-      const r = cavR(ang, y) - 0.08;
+      const r = seed === 3 ? pitRad(ang, y) - 0.06 : cavR(ang, y) - 0.08; // the third vein runs down the pit wall
       pts.push(V(cx + Math.sin(ang) * r, y, cz + Math.cos(ang) * r));
       ang += (rnd() - 0.5) * 0.02 + 0.004; y += len / 18 * (0.6 + rnd() * 0.8);
     }

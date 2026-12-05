@@ -91,8 +91,8 @@ const S5: K[] = [
 ];
 const S6: K[] = [
   { p: 0.955, pos: cyl(19, 43 * toDeg, -458), target: [cx, -392, cz], fov: 52, label: 'VI · Light carries time' },
-  { p: 0.98, pos: cyl(17.5, 41 * toDeg, -461), target: [cx, -350, cz], fov: 54 },
-  { p: 1.0, pos: cyl(17, 40 * toDeg, -462), target: [cx, -300, cz], fov: 56 },
+  { p: 0.98, pos: cyl(17.5, 41 * toDeg, -461), target: [cx, -378, cz], fov: 54 },
+  { p: 1.0, pos: cyl(17, 40 * toDeg, -462), target: [cx, -350, cz], fov: 56 },
 ];
 void FLOOR_Y;
 export const KEYS: K[] = [...S1, ...S2, ...S3, ...S4, ...S5, ...S6];

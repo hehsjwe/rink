@@ -44,7 +44,7 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
     uBore: { value: 0 },
     // shaft top-light (uBore = 1): axis xz, light fades over y0..y1, direct light fades over dy0..dy1; tint/saturation/laminae for other strata (STEP 4)
     uShaftC: { value: new THREE.Vector2(0, -246) }, uShaftY: { value: new THREE.Vector2(-170, 150) }, uDirY: { value: new THREE.Vector2(30, 140) }, uShaftK: { value: 1.6 },
-    uTint: { value: new THREE.Color(1, 1, 1) }, uSatK: { value: 1 }, uLam: { value: 1 }, uMacro: { value: 0 }, uBasalt: { value: 0 }, uPolish: { value: 0 }, uFarAlb: { value: new THREE.Color(0.3, 0.26, 0.21) }, uFarD: { value: new THREE.Vector2(45, 240) }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
+    uTint: { value: new THREE.Color(1, 1, 1) }, uSatK: { value: 1 }, uLam: { value: 1 }, uMacro: { value: 0 }, uBasalt: { value: 0 }, uPolish: { value: 0 }, uUpTint: { value: 1 }, uFarAlb: { value: new THREE.Color(0.3, 0.26, 0.21) }, uFarD: { value: new THREE.Vector2(45, 240) }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
   };
   // the texture set is known once loaded; the program is compiled after that (main awaits rockSet.ready)
   const bind = () => {
@@ -88,7 +88,7 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
 uniform float uAOPow; uniform float uWetEnv; uniform float uDbg; uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
 uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform vec3 uRadio; uniform float uBore;
-uniform vec2 uShaftC; uniform vec2 uShaftY; uniform vec2 uDirY; uniform float uShaftK; uniform vec3 uTint; uniform float uSatK; uniform float uLam; uniform float uMacro; uniform float uBasalt; uniform float uPolish; uniform vec3 uFarAlb; uniform vec2 uFarD;
+uniform vec2 uShaftC; uniform vec2 uShaftY; uniform vec2 uDirY; uniform float uShaftK; uniform vec3 uTint; uniform float uSatK; uniform float uLam; uniform float uMacro; uniform float uBasalt; uniform float uPolish; uniform float uUpTint; uniform vec3 uFarAlb; uniform vec2 uFarD;
 ${SKY_GLSL}
 ${BED_GLSL}
 // one scan sample from the wall atlas: lower half hard beds, upper half soft beds. Gradients come from the continuous
@@ -410,6 +410,7 @@ if (uMacro > 0.0) {
   rockCol = mix(rockCol, uFarAlb * (0.8 + 0.4 * m2), ff) * mix(1.0, mac, uMacro);
 }
 { float lu = dot(rockCol, vec3(0.299, 0.587, 0.114)); rockCol = mix(vec3(lu), rockCol, uSatK) * uTint; }
+rockCol *= mix(1.0, uUpTint, smoothstep(0.6, 0.9, wn0.y)); // open ground: worn, dusty, darker than the faces
 // basalt / obsidian (STEP 4): the sandstone scan's bedding is pressed down to a whisper and a fine, dark, slightly blue
 // grain takes over; the joints and facets of the geometry carry the read
 if (uBasalt > 0.0) {

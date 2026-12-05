@@ -103,7 +103,7 @@ const upperMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 Object.assign(upperMat.uniforms, {});
 upperMat.uniforms.uBore.value = 1; upperMat.uniforms.uShaftC.value.set(UPPER.cx, UPPER.cz); upperMat.uniforms.uShaftY.value.set(-40, 205); upperMat.uniforms.uDirY.value.set(-60, 110);
 upperMat.uniforms.uShaftK.value = 1.9; upperMat.uniforms.uTint.value.setRGB(0.8, 0.77, 0.74); upperMat.uniforms.uSatK.value = 0.95;
-upperMat.uniforms.uMacro.value = 1; upperMat.uniforms.uFarAlb.value.setRGB(0.25, 0.225, 0.19);
+upperMat.uniforms.uUpTint.value = 0.5; upperMat.uniforms.uMacro.value = 1; upperMat.uniforms.uFarAlb.value.setRGB(0.25, 0.225, 0.19);
 // S4: basalt (dark grey, almost no hue, no laminae; the scan supplies grain and roughness, the geometry the joints)
 const deepMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 deepMat.uniforms.uBore.value = 1; deepMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); deepMat.uniforms.uShaftY.value.set(-340, -60); deepMat.uniforms.uDirY.value.set(-300, -170);
@@ -121,7 +121,7 @@ const alloy = makeMetalMaterial(0xb3b0a8, 0.55, env, maps);
 const bronze = makeMetalMaterial(0x7a5634, 0.5, env, maps);
 const iron = makeMetalMaterial(0x4a3f35, 0.62, env, maps);
 const figureMat = new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: 0.95 });
-const crystalMat = new THREE.MeshStandardMaterial({ color: 0x0c2a2a, roughness: 0.25, metalness: 0, emissive: new THREE.Color(0.05, 0.55, 0.5), emissiveIntensity: 0.5 });
+const crystalMat = new THREE.MeshStandardMaterial({ color: 0x0c2a2a, roughness: 0.25, metalness: 0, emissive: new THREE.Color(0.05, 0.55, 0.5), emissiveIntensity: 1.1 });
 const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(3) });
 const seamMat = makeEnergyMaterial(new THREE.Color(1.0, 0.55, 0.16), VAULT.cy - VAULT.r, VAULT.cy + VAULT.r);
 const coreMat = makeEnergyMaterial(new THREE.Color(1.0, 0.6, 0.2), SPINE.y0 - 4, SPINE.y1 + 4);
@@ -166,7 +166,7 @@ const glowLamps = [0, 1].map(() => { const L = new THREE.PointLight(0xff9a3c, 0,
 const practicals = [0, 1].map(() => { const L = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(L); return L; });
 
 // ---------------------------------------------------------------- groups, mesh helper
-const groups = { upper: new THREE.Group(), s3: new THREE.Group(), bore: new THREE.Group(), deep: new THREE.Group(), vault: new THREE.Group() };
+const groups = { upper: new THREE.Group(), s3: new THREE.Group(), bore: new THREE.Group(), deep: new THREE.Group(), fissure: new THREE.Group(), vault: new THREE.Group() };
 Object.entries(groups).forEach(([k, g]) => { g.name = k; scene.add(g); });
 const built = { upper: false, s3: false, deep: false, vault: false };
 function addMesh(g: THREE.BufferGeometry, mat: THREE.Material, name: string, cast = true, group: THREE.Group = groups.s3) {
@@ -197,7 +197,7 @@ function updateColumnLod(cam: THREE.Vector3) {
 }
 function buildDeepMeshes() {
   for (const r of deepB.rock) {
-    const m = addMesh(r.geo, deepMat.material, r.key, true, groups.deep);
+    const m = addMesh(r.geo, deepMat.material, r.key, true, r.key === 'd-fissure' || r.key === 'd-pit' ? groups.fissure : groups.deep); // pit and fissure are seen from S4 and from the vault
     const k = /^d-cols(L?)-(\d+)$/.exec(r.key);
     if (k) { const i = +k[2]; colLod[i] = colLod[i] ?? { hi: m, lo: m, c: new THREE.Vector3() }; if (k[1]) colLod[i].lo = m; else { colLod[i].hi = m; r.geo.computeBoundingSphere(); colLod[i].c.copy(r.geo.boundingSphere!.center); } }
   }
@@ -302,7 +302,9 @@ const showPanel = (on: boolean) => {
     (panel.querySelector('.t') as HTMLElement).textContent = fsm.current.title;
     (panel.querySelector('.m') as HTMLElement).textContent = fsm.current.meta;
     (panel.querySelector('.b') as HTMLElement).textContent = fsm.current.kind === 'codex' ? codexBody() : fsm.current.body;
-    wakeBtn.hidden = fsm.current.kind !== 'codex';
+    const inCodex = fsm.current.kind === 'codex' || (focusRec !== null && (focusRec as ExtraRecord).stratum === 'S5');
+    wakeBtn.hidden = !inCodex;
+    if (inCodex && fsm.current.kind !== 'codex') (panel.querySelector('.b') as HTMLElement).textContent = fsm.current.body + ' ' + codexBody();
   }
   panel.classList.toggle('on', on);
   panel.setAttribute('aria-hidden', String(!on));
@@ -373,6 +375,11 @@ function pickAt(x: number, y: number): { rec: RecordInfo | null; codex: boolean 
       const q = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t).sub(p.mesh.position);
       if (Math.abs(q.y) < p.rec.h / 2 && Math.hypot(q.x, q.z) < p.rec.w / 2) { best = p; bt = t; }
     }
+    // the core itself (the ray passes within 2.4 m of the axis before any plate) opens the Codex
+    const o = ray.ray.origin, d = ray.ray.direction;
+    const tAx = -((o.x - BOREX.cx) * d.x + (o.z - BOREX.cz) * d.z) / Math.max(1e-6, d.x * d.x + d.z * d.z);
+    const q0 = o.clone().addScaledVector(d, tAx);
+    if (Math.hypot(q0.x - BOREX.cx, q0.z - BOREX.cz) < 2.4 && tAx < bt && q0.y > SPINE.y0 - 4 && q0.y < SPINE.y1 + 4) return { rec: null, codex: true };
     if (best) return { rec: best.rec, codex: false };
     return { rec: null, codex: true };
   }
@@ -435,6 +442,7 @@ function zoneVisibility(c: THREE.Vector3) {
   groups.bore.visible = (dB < 58 && c.y > -200 && c.y < 150) || (c.z < -100 && c.z > -204 && c.y > -60);
   groups.deep.visible = (dB < 75 && c.y < 10 && c.y > -390);
   groups.vault.visible = c.y < -300;
+  groups.fissure.visible = dB < 75 && c.y < -150;
   sky.visible = groups.upper.visible;
 }
 function updateGlowLamps(cam: THREE.Vector3) {
@@ -477,7 +485,7 @@ function updateStrata(p: number, dt: number) {
   const am = atmo.march.uniforms;
   am.uFogCol.value.copy(envNow.fogCol); am.uDensity.value = envNow.density; am.uFogY0.value = envNow.fogY0; am.uFogH.value = envNow.fogH;
   am.uSkyAmb.value = envNow.skyAmb; am.uMaxDist.value = envNow.maxDist; am.uBore.value.copy(envNow.bore); am.uBoreCol.value.copy(envNow.boreCol); am.uBoreY.value.copy(envNow.boreY);
-  am.uSunBox.value.copy(k.sunBox);
+  am.uSunBox.value.copy(k.sunBox); if (k.sunCyl) am.uSunCyl.value.copy(k.sunCyl); else am.uSunCyl.value.set(0, 0, 0);
   if (flatDbg) { am.uDensity.value = 0; am.uBoreCol.value.setRGB(0, 0, 0); }
   am.uSunDir.value.copy(k.dir); am.uSunCol.value.copy(sun.color).multiplyScalar(k.shaft * f);
   // practicals per stratum
@@ -493,9 +501,9 @@ function updateStrata(p: number, dt: number) {
     coreMat.uniforms.uProg.value = Math.min(1, ending * 1.2 + codexWake * 0.35);
     seamMat.uniforms.uProg.value = THREE.MathUtils.clamp((ending - 0.25) / 0.65, 0, 1);
     const fy = THREE.MathUtils.lerp(SPINE.y0, -330, THREE.MathUtils.smoothstep(ending, 0.05, 0.98));
-    pa.position.set(BOREX.cx + 3.2, (SPINE.y0 + SPINE.y1) / 2, BOREX.cz + 3.2); pa.color.setRGB(1, 0.58, 0.22); pa.intensity = 22 + 140 * wake; pa.distance = 55 + 45 * wake;
+    pa.position.set(BOREX.cx + 3.2, (SPINE.y0 + SPINE.y1) / 2, BOREX.cz + 3.2); pa.color.setRGB(1, 0.58, 0.22); pa.intensity = 22 + 50 * wake; pa.distance = 55 + 25 * wake;
     coreTop.set(BOREX.cx + 2, fy, BOREX.cz + 2);
-    if (ending > 0.02) { pb.position.copy(coreTop); pb.color.setRGB(1, 0.62, 0.28); pb.intensity = 70 * Math.sin(Math.PI * Math.min(1, ending * 1.05)) + 30 * ending; pb.distance = 46; }
+    if (ending > 0.02) { pb.position.copy(coreTop); pb.color.setRGB(1, 0.62, 0.28); pb.intensity = 34 * Math.sin(Math.PI * Math.min(1, ending * 1.05)) + 10 * ending; pb.distance = 40; }
     else {
       // dormant: the ring lantern nearest the camera lights the plates' engraved faces
       let best = vaultB.lanterns[0], bd = Infinity; for (const L of vaultB.lanterns) { const d = L.distanceToSquared(camera.position); if (d < bd) { bd = d; best = L; } }
@@ -515,6 +523,12 @@ function updateStrata(p: number, dt: number) {
     const toCam = Math.atan2(camera.position.x - pl.mesh.position.x, camera.position.z - pl.mesh.position.z);
     let d = toCam - pl.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     pl.mesh.rotation.y = pl.ang + THREE.MathUtils.clamp(d, -0.6, 0.6) * pl.open * 0.55;
+  }
+  // S6: as the light climbs, the vault fills with warm light (the climax is the brightest moment of the descent)
+  if (ending > 0) {
+    const e = THREE.MathUtils.smoothstep(ending, 0.0, 0.9);
+    hemi.intensity += 1.3 * e; hemi.color.lerp(new THREE.Color(1.0, 0.72, 0.42), 0.6 * e); hemi.groundColor.lerp(new THREE.Color(0.5, 0.3, 0.14), 0.6 * e);
+    renderer.toneMappingExposure += 0.35 * e;
   }
   // final typography
   endEl.classList.toggle('on', ending > 0.82);
