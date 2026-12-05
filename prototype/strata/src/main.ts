@@ -599,13 +599,15 @@ function render() { renderer.info.reset(); composer.render(); }
 let ftAvg = 16, dprCooldown = 0;
 function loop(now: number) {
   const dt = Math.min(0.1, (now - (loop as any).last || 16) / 1000); (loop as any).last = now;
-  update(dt); render();
+  // adaptive resolution BEFORE drawing: a resized canvas is cleared, so resizing after render() let the browser show
+  // one empty (black) frame until the next draw
   ftAvg += (dt * 1000 - ftAvg) * 0.05; dprCooldown -= dt;
   const budget = profileName === 'high' ? 1000 / 55 : 1000 / 32;
   if (dprCooldown <= 0 && time > 3) {
     if (ftAvg > budget * 1.2 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.15); resize(); dprCooldown = 2; }
     else if (ftAvg < budget * 0.7 && dpr < Math.min(devicePixelRatio, P.dprMax) - 0.01) { dpr = Math.min(Math.min(devicePixelRatio, P.dprMax), dpr + 0.15); resize(); dprCooldown = 3; }
   }
+  update(dt); render();
   if (!statsEl.hidden && frame % 15 === 0) statsEl.textContent = statsText();
   requestAnimationFrame(loop);
 }
@@ -697,7 +699,7 @@ const api = {
   tm('upper', buildUpperMeshes);
   buildPost();
   applyProfile(profileName);
-  addEventListener('resize', () => { if (!CAPTURE) resize(); });
+  addEventListener('resize', () => { if (!CAPTURE) { resize(); render(); } }); // draw at once: a resized canvas is cleared
   await rockSet.ready;
   if (CAPTURE || params.has('all')) { setLoad(0.5, 'all strata…'); await buildAll(); }
   setLoad(0.82, 'compiling shaders…'); await nextFrame();
