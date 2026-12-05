@@ -3,8 +3,8 @@ import { damp } from './engine/camera/CameraRig';
 import { rayBoxes, type Box } from './world/layout';
 
 export const SEEKER = {
-  color: new THREE.Color(1.0, 0.82, 0.6),
-  intensity: 150, // candela on the beam axis; see calibration below
+  color: new THREE.Color(1.0, 0.68, 0.38),
+  intensity: 175, // candela on the beam axis; see calibration below
   calib: 9, // metres
   angleDeg: 27, focusAngleDeg: 30, penumbra: 0, distance: 48, // windowed to zero at 48 m (≈1/30 of the illuminance at calib)
   hand: [0.42, -0.36, -0.05] as [number, number, number],
@@ -84,7 +84,7 @@ export class SeekerLight {
     this.light.shadow.bias = -0.0006; this.light.shadow.normalBias = 0.02;
     this.light.map = makeCookie(); // needs castShadow (three only projects the map with a shadow camera)
     // bounce: the lit patch throws a little warm light back into the niche and onto the walkway
-    this.bounce = new THREE.PointLight(new THREE.Color(1.0, 0.8, 0.6), 0, 9, 2);
+    this.bounce = new THREE.PointLight(new THREE.Color(1.0, 0.66, 0.38), 0, 11, 2);
     scene.add(this.light, this.light.target, this.bounce);
   }
   pick(ndc: { x: number; y: number }) {
@@ -113,7 +113,7 @@ export class SeekerLight {
     // bounce sits a little in front of the lit patch
     this.bounce.position.copy(this.aim).lerp(this.camera.position, 0.22);
     const E = this.effIntensity * 0.62 / Math.max(d * d, 1); // illuminance at the centre of the patch
-    this.bounce.intensity = this.enabled ? Math.min(E, 6) * 0.22 : 0;
+    this.bounce.intensity = this.enabled ? Math.min(E, 6) * 0.34 : 0;
   }
   private rim = new THREE.Vector3(); private u = new THREE.Vector3(); private v = new THREE.Vector3();
   private rimNear() {

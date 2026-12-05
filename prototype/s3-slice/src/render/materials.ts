@@ -38,10 +38,10 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
   const uniforms = {
     tORM: { value: set.wallA }, tNrm: { value: set.wallN }, tFloorA: { value: set.floorA }, tFloorN: { value: set.floorN }, tNoise: { value: maps.noise }, tState: { value: stateTex },
     tBedXZ: { value: beds.xz }, tBedY: { value: beds.y },
-    uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uAlbGain: { value: 1 }, uCav: { value: 0.9 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
+    uAOPow: { value: 1.6 }, uWetEnv: { value: 1 }, uDbg: { value: 0 }, uScale: { value: 0.4 }, uScaleF: { value: 1 / 3 }, uAlbGain: { value: 1 }, uCav: { value: 0.9 }, uNrmStrength: { value: 1.0 }, uDetail: { value: 1 },
     uGold: { value: GOLD.clone() }, uDormant: { value: 0.035 }, uGain: { value: 1.55 }, uSelGain: { value: 0.9 },
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
-    uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.5, 0.58, 0.7).multiplyScalar(0.75) }, uBounce: { value: new THREE.Color(0.55, 0.47, 0.38).multiplyScalar(0.25) },
+    uBore: { value: 0 }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
   };
   // the texture set is known once loaded; the program is compiled after that (main awaits rockSet.ready)
   const bind = () => {
@@ -83,8 +83,8 @@ varying vec2 vUvD; uniform sampler2D tDebNAO;
 #endif
 varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; varying float vRecW; varying vec4 vState;
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
-uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
-uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform float uBore;
+uniform float uAOPow; uniform float uWetEnv; uniform float uDbg; uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
+uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform vec3 uRadio; uniform float uBore;
 ${SKY_GLSL}
 ${BED_GLSL}
 // one scan sample from the wall atlas: lower half hard beds, upper half soft beds. Gradients come from the continuous
@@ -226,7 +226,18 @@ if (triW.y > 0.004) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
 bool inWall = dressed > 0.5 && abs(vWPos.x) > 24.05;
 if (triW.y > 0.004 && inWall) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
 else if (triW.y > 0.004) {
-  if (upF) { cY = textureGrad(tFloorA, tf.xz, gFx, gFy); nY4 = textureGrad(tFloorN, tf.xz, gFx, gFy); }
+  if (upF && wnP.y > 0.9) {
+    // decks are the bedrock bedding plane, dressed and walked on; grit and gravel lie only in the low points, along the
+    // wall foot and in patches (KB-03: a hard stone floor), so standing water has a surface to sit on
+    vec4 bC, bN; RUN(vWPos.x, vWPos.z, gYx, gYy, bC, bN)
+    vec4 gC = textureGrad(tFloorA, tf.xz, gFx, gFy), gN = textureGrad(tFloorN, tf.xz, gFx, gFy);
+    float grit = lowN(vWPos.xz * 0.045 + 0.3) * 0.7 + texture2D(tNoise, vWPos.xz * 0.29).g * 0.3 + 0.3 * smoothstep(22.4, 23.8, abs(vWPos.x)) - 0.2;
+    float gb = smoothstep(0.35, 0.6, grit + (gC.a - bC.a) * 0.5);
+    cY = mix(bC, gC, gb); nY4 = mix(bN, gN, gb);
+    cY.rgb *= mix(vec3(1.0), vec3(0.93, 0.92, 0.9), 1.0 - gb);
+  }
+  // edge chamfers between a deck and its face: cut rock, not gravel seen edge-on (that read as fur along every lip)
+  else if (upF) RUN(vWPos.x, vWPos.z, gYx, gYy, cY, nY4)
   // undersides (lintels, ledge soffits) show a bedding plane, not the laminae edge-on: use the isotropic scan, rock-tinted
   else { cY = textureGrad(tFloorA, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); cY.rgb *= vec3(1.6, 1.48, 1.36); nY4 = textureGrad(tFloorN, tf.xz * 1.3 + gbo, gFx * 1.3, gFy * 1.3); }
 }
@@ -302,6 +313,70 @@ rockCol = mix(rockCol, vec3(0.3, 0.29, 0.27) * (0.8 + 0.4 * triORM.b), isUp * 0.
 #else
 rockCol = mix(rockCol, vec3(0.34, 0.325, 0.3) * (0.85 + 0.3 * triORM.b), isUp * 0.5);
 #endif
+// ---- P1+: laminae, distance strata, edge wear, seeps (wetS also lowers roughness) ----
+float camD = length(vWPos - cameraPosition);
+float wetS = 0.0, lamH = 0.0;
+#ifdef ROCK_SCAN
+#ifndef ROCK_DEBRIS
+{
+  float hard = bedHard(gbid);
+  float notRec = 1.0 - vRecW;
+  // fine laminae: soft laminae weather back into thin grooves, spacing 3.5-11 cm per bed; they fade before they alias
+  float lamY = vWPos.y + (lowN(vWPos.xz * 0.013 + 0.7) - 0.5) * 1.1 + (texture2D(tNoise, vWPos.xz * 0.09).r - 0.5) * 0.09;
+  float sp = mix(0.04, 0.12, h21(vec2(gbid, 4.1)));
+  // laminae undulate and pinch out along the face (never ruled lines)
+  float lf = (lamY + (texture2D(tNoise, vec2(along * 0.37, lamY * 0.9)).g - 0.5) * sp * 0.8) / sp;
+  float fw = fwidth(lf), lt = fract(lf);
+  float amp = smoothstep(0.2, 0.75, texture2D(tNoise, vec2(along * 0.06 + floor(lf) * 0.173, floor(lf) * 0.031 + gbid * 0.11)).r)
+            * (1.0 - smoothstep(0.12, 0.4, fw)) * isVert * notRec;
+  // profile of one lamina: a hard top part, then the soft part weathered back into a rounded recess
+  float rec = smoothstep(0.55, 0.72, lt) * (1.0 - smoothstep(0.88, 1.0, lt));
+  float softK = mix(1.3, 0.7, hard);
+  rockCol *= 1.0 - rec * amp * 0.2 * softK;
+  lamH = -rec * amp * 0.006 * softK;
+  // coarse laminae (18-45 cm): tone steps that still read at mid range
+  float sp2 = mix(0.18, 0.45, h21(vec2(gbid, 6.3)));
+  float lf2 = lamY / sp2, fw2 = fwidth(lf2);
+  float tone2 = (h21(vec2(floor(lf2), gbid + 7.0)) - 0.5) * 0.26 * (1.0 - smoothstep(0.4, 0.9, fw2));
+  float edge2 = smoothstep(0.0, 0.08, fract(lf2)) * smoothstep(1.0, 0.92, fract(lf2));
+  rockCol *= 1.0 + tone2 * mix(1.0, edge2, 0.5) * isVert * notRec;
+  // distance: whole beds carry the read (KB-03 piers: banded at 100 m), hard beds pale and warm, soft beds dark
+  float far = smoothstep(18.0, 85.0, camD);
+  vec3 tintB = mix(vec3(1.1, 0.99, 0.84), vec3(0.88, 0.9, 0.94), h21(vec2(gbid, 8.8)));
+  rockCol *= mix(vec3(1.0), tintB * mix(0.8, 1.15, hard), (0.25 + 0.5 * far) * notRec);
+  // edge wear: convex arrises are chipped back to fresher, paler rock; recesses keep grime
+  float edgeK = smoothstep(0.06, 0.3, 1.0 - dot(nFl, wn0));
+  float convex = smoothstep(0.72, 0.96, vAO);
+  float chip = smoothstep(0.42, 0.7, texture2D(tNoise, vWPos.xz * 0.37 + vWPos.y * 0.21).g);
+  rockCol = mix(rockCol, rockCol * 1.2 + 0.012, edgeK * convex * (0.3 + 0.45 * chip));
+  rockCol *= mix(0.8, 1.0, smoothstep(0.2, 0.75, vAO));
+  // seeps: water leaves the base of a permeable bed and runs a few metres down the face (patchy, never everywhere)
+  float zone = smoothstep(0.52, 0.75, lowN(vec2(along * 0.0045 + gbid * 0.11, gbid * 0.13 + 0.4)));
+  float col = smoothstep(0.58, 0.82, texture2D(tNoise, vec2(along * 0.19, gbid * 0.37)).r) * (0.6 + 0.4 * texture2D(tNoise, vec2(along * 1.7, vWPos.y * 0.05)).g);
+  float fall = exp(-(1.0 - gfr) * mix(1.4, 4.5, h21(vec2(floor(along * 0.6), gbid))));
+  wetS = clamp(zone * col * fall * isVert * 1.6, 0.0, 1.0) * notRec;
+  rockCol *= 1.0 - wetS * 0.4;
+  rockCol = mix(rockCol, vec3(0.6, 0.58, 0.53), clamp(zone * col * fall * (1.0 - fall) * 0.9, 0.0, 0.35) * isVert * notRec);
+}
+#endif
+#endif
+// ---- P3: water. Rain and condensation drip from the five skylight wells onto what lies under them (bridges, ledges);
+// seeps from the walls pool along the wall foot. Puddles fill the low points of the walkway surface first. ----
+float wetF = 0.0, puddle = 0.0, wellW = 0.0;
+#ifndef ROCK_DEBRIS
+if (uBore < 0.5 && wn0.y > 0.8 && abs(vWPos.x) < 24.05) {
+  wellW = exp(-pow((vWPos.z + 14.0) / 4.0, 2.0)) + exp(-pow((vWPos.z + 41.0) / 4.0, 2.0)) + exp(-pow((vWPos.z + 83.0) / 4.0, 2.0))
+        + exp(-pow((vWPos.z + 125.0) / 4.0, 2.0)) + exp(-pow((vWPos.z + 163.0) / 4.0, 2.0));
+  wellW *= exp(-pow(vWPos.x / 5.5, 2.0));
+  float footW = smoothstep(22.6, 23.7, abs(vWPos.x)) * smoothstep(0.5, 0.72, lowN(vec2(vWPos.z * 0.012 + sign(vWPos.x) * 0.31, vWPos.y * 0.013 + 0.2)));
+  float wb = max(wellW * 1.25, footW * 0.9);
+  float nz = texture2D(tNoise, vWPos.xz * 0.19).r * 0.6 + texture2D(tNoise, vWPos.xz * 0.83).g * 0.4;
+  wetF = smoothstep(0.12, 0.55, wb + (nz - 0.5) * 0.45);
+  puddle = smoothstep(0.5, 0.72, wb + (nz - 0.5) * 0.4 - (triORM.a - 0.5) * 0.7);
+  rockCol *= mix(1.0, 0.58, wetF);
+  rockCol *= mix(1.0, 0.7, puddle);
+}
+#endif
 // ---- records ----
 float isRec = step(0.999, vRecW);
 float kindN = floor(vRec.y / 10.0 + 0.001);
@@ -319,10 +394,14 @@ if (isRec > 0.5) {
   rockCol *= 1.0 - eng.x * 0.35;
 }
 diffuseColor.rgb = rockCol;
+if (uDbg > 0.5) diffuseColor.rgb = vec3(wetF, puddle, min(wellW, 1.0)) * 0.5;
 `)
       .replace('#include <roughnessmap_fragment>', `
 float roughnessFactor = clamp(0.05 + 0.95 * triORM.g + isUp * 0.04 + crack * 0.15 - calc * 0.1, 0.35, 1.0);
-if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 0.85, eng.x);`)
+if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 0.85, eng.x);
+roughnessFactor = mix(roughnessFactor, 0.2, wetS * 0.85);
+roughnessFactor = mix(roughnessFactor, 0.34, wetF);
+roughnessFactor = mix(roughnessFactor, 0.035, puddle);`)
       .replace('#include <normal_fragment_maps>', `
 {
   vec3 wn = wn0;
@@ -365,8 +444,16 @@ if (isRec > 0.5) roughnessFactor = mix(clamp(0.42 + 0.22 * triORM.g, 0.3, 0.7), 
   normal = normalize(mix(normal, flatN, crease));
   normal = normalize(normal + (detV - geoV));
 #endif
+  // standing water is flat; drips from the well rim make rings in it
+  normal = normalize(mix(normal, geoV, puddle * 0.92));
+  float rip = 0.0;
+  if (puddle * wellW > 0.01) {
+    vec2 cc = floor(vWPos.xz / 0.7); vec2 fp = vWPos.xz - (cc + 0.5) * 0.7 - (h22(cc) - 0.5) * 0.4;
+    float ph = fract(uTime * 0.55 + h21(cc + 3.0)); float rr = length(fp), r0 = ph * 0.32;
+    rip = sin((rr - r0) * 90.0) * exp(-pow((rr - r0) / 0.03, 2.0)) * (1.0 - ph) * (1.0 - ph);
+  }
   // procedural relief: fractures and engraved grooves are real height for the lighting (world metres)
-  float hb = -crack * 0.03 - eng.y * 0.009; // V-shaped grooves: one wall catches the light, the other falls into shadow
+  float hb = -crack * 0.03 - eng.y * 0.009 + lamH + rip * 0.0012 * puddle * min(wellW, 1.0); // V-shaped grooves: one wall catches the light, the other falls into shadow
   vec2 dH = vec2(dFdx(hb), dFdy(hb));
   normal = perturbN(-vViewPosition, normal, dH, faceDirection);
 }`)
@@ -375,7 +462,7 @@ float cav = mix(1.0, triORM.r, uCav);
 #ifdef ROCK_DEBRIS
 { float dao = texture2D(tDebNAO, vUvD).b; cav = mix(1.0, triORM.r, 0.5) * dao * dao; }
 #endif
-float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
+float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 0.4), 0.0, 1.0);
 {
   vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
   float facing = clamp(0.22 + 0.58 * nW.y + 0.4 * (-sign(vWPos.x) * nW.x), 0.05, 1.0);
@@ -389,12 +476,36 @@ float ambientOcclusion = clamp(vAO * cav * (1.0 - crack * 0.6) * (1.0 - eng.x * 
   reflectedLight.indirectDiffuse += uSkyFill * sk * facing * BRDF_Lambert(material.diffuseColor);
   // warm-grey bounce from lit walkways and floors onto surfaces facing down (ledge undersides, niche lintels)
   reflectedLight.indirectDiffuse += uBounce * sk * clamp(-nW.y, 0.0, 1.0) * BRDF_Lambert(material.diffuseColor);
+  // light that has already bounced off warm stone: warm, from every side, wherever the sky reaches (rock radiosity)
+  reflectedLight.indirectDiffuse += uRadio * sk * BRDF_Lambert(material.diffuseColor);
+}
+{
+  // wet: the cold skylight and the lit hall above reflected in water (cheap analytic environment for every profile;
+  // High adds screen-space reflections in the atmosphere pass, written through the alpha mask below)
+  float wetR = max(wetF * 0.45, puddle) + wetS * 0.3;
+  if (wetR > 0.001) {
+    vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
+    vec3 vW = normalize(vWPos - cameraPosition), rW = reflect(vW, nW);
+    float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-vW, nW), 0.0, 1.0), 5.0);
+    vec3 envC = uSkyFill * skyField(vWPos + rW * 12.0) * (0.25 + 1.6 * smoothstep(0.3, 0.95, rW.y)) + vec3(0.006, 0.0065, 0.0075);
+    // the five wells themselves, the brightest thing above: intersect the mirrored ray with the ceiling plane
+    if (rW.y > 0.05 && uBore < 0.5) {
+      vec3 hp = vWPos + rW * ((46.0 - vWPos.y) / rW.y);
+      float wz = min(min(abs(hp.z + 14.0), abs(hp.z + 41.0)), min(min(abs(hp.z + 83.0), abs(hp.z + 125.0)), abs(hp.z + 163.0)));
+      float inW = (1.0 - smoothstep(3.0, 3.6, wz)) * (1.0 - smoothstep(2.9, 3.5, abs(hp.x)));
+      envC += vec3(0.62, 0.7, 0.82) * 2.6 * inW;
+    }
+    reflectedLight.indirectSpecular += envC * F * wetR * uWetEnv;
+  }
 }
 reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale;
 reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
-reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.45) * uDirScale * (uBore > 0.5 ? smoothstep(30.0, 140.0, vWPos.y) : 1.0);
+reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(30.0, 140.0, vWPos.y) : 1.0);
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
 `)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+// SSR mask for the atmosphere pass: 1 = dry, 0.5 = standing water
+gl_FragColor.a = 1.0 - 0.5 * clamp(max(puddle, wetF * 0.3), 0.0, 1.0);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (isRec > 0.5 && kindN < 0.5) {
   // gold rises inside the grooves: deepest part first, lower part of the record first, then upward and outward
@@ -407,13 +518,13 @@ if (isRec > 0.5 && kindN < 0.5) {
 }`);
   };
   m.onBeforeCompile = (sh) => patch(sh, false);
-  m.customProgramCacheKey = () => 'strata-s3-rock-v3-' + set.kind;
+  m.customProgramCacheKey = () => 'strata-s3-rock-v5-' + set.kind;
   /** Fallen rock from the debris kit: the same rock (shared uniforms, so lighting and profile changes follow) plus the kit's baked normal and AO. */
   const debrisMaterial = (nao: THREE.Texture) => {
     const d = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 });
     (uniforms as Record<string, { value: unknown }>).tDebNAO = { value: nao };
     d.onBeforeCompile = (sh) => patch(sh, true);
-    d.customProgramCacheKey = () => 'strata-s3-rock-v3-debris-' + set.kind;
+    d.customProgramCacheKey = () => 'strata-s3-rock-v5-debris-' + set.kind;
     return d;
   };
   return { material: m, uniforms, debrisMaterial };
@@ -434,15 +545,26 @@ vMW = (modelMatrix * w).xyz; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vMW; uniform sampler2D tORM;`).replace('#include <roughnessmap_fragment>', `
 vec4 mo = texture2D(tORM, vMW.xz * 0.7 + vMW.y * 0.31);
-float roughnessFactor = clamp(roughness + (mo.g - 0.8) * 0.5 + mo.a * 0.2, 0.15, 0.95);`)
+float roughnessFactor = clamp(roughness + (mo.g - 0.8) * 0.5 + mo.a * 0.2, 0.15, 0.95);
+// fine scratches run along the rails (horizontal); the handrail top is polished by hands; oxide is rough
+float scr = texture2D(tORM, vec2((vMW.x + vMW.z) * 0.06, vMW.y * 7.0)).a;
+roughnessFactor = clamp(roughnessFactor + (scr - 0.5) * 0.25, 0.12, 0.95);
+roughnessFactor = mix(roughnessFactor, 0.2, handTop * 0.75);
+roughnessFactor = mix(roughnessFactor, 0.9, oxide);`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 mo2 = texture2D(tORM, vMW.zy * 1.3);
 diffuseColor.rgb *= 0.82 + 0.3 * mo2.b;
 // grime collects low on posts and plates
 float relY = min(abs(vMW.y), min(abs(vMW.y + 18.0), abs(vMW.y - 16.0)));
-diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.22, relY));`);
+diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.22, relY));
+float handTop = 1.0 - smoothstep(0.012, 0.05, abs(relY - 1.1));
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.0, 0.82), handTop * 0.6);
+// oxide blooms: patchy, heavier near the deck where water and dust sit
+float oxN = texture2D(tORM, vMW.xz * 0.23 + vMW.y * 0.17).b * 0.7 + texture2D(tORM, vMW.zy * 2.1).g * 0.3;
+float oxide = smoothstep(0.62, 0.8, oxN + 0.25 * (1.0 - smoothstep(0.0, 0.5, relY))) * (1.0 - handTop);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.11), oxide * 0.85);`);
   };
-  m.customProgramCacheKey = () => 'strata-s3-metal-' + color;
+  m.customProgramCacheKey = () => 'strata-s3-metal-v2-' + color;
   return m;
 }
 

@@ -33,8 +33,8 @@ const CAPTURE = params.has('capture');
 const touch = matchMedia('(pointer: coarse)').matches;
 type ProfileName = 'high' | 'low';
 const PROFILES = {
-  high: { dprMax: 1.75, msaa: 4, steps: 28, bloom: true, seekerMap: 1024, sunMap: 4096, dust: 7000, lod0R: 34, grain: 0.035, buildMs: 7, bounce: true },
-  low: { dprMax: 1.25, msaa: 0, steps: 16, bloom: false, seekerMap: 512, sunMap: 2048, dust: 2200, lod0R: 20, grain: 0.03, buildMs: 4, bounce: false },
+  high: { ssr: true, dprMax: 1.75, msaa: 4, steps: 28, bloom: true, seekerMap: 1024, sunMap: 4096, dust: 7000, lod0R: 34, grain: 0.035, buildMs: 7, bounce: true },
+  low: { ssr: false, dprMax: 1.25, msaa: 0, steps: 16, bloom: false, seekerMap: 512, sunMap: 2048, dust: 2200, lod0R: 20, grain: 0.03, buildMs: 4, bounce: false },
 };
 function storedProfile(): ProfileName | null { try { const v = localStorage.getItem('strata-s3-q'); return v === 'high' || v === 'low' ? v : null; } catch { return null; } }
 let profileName: ProfileName = (params.get('q') as ProfileName) || storedProfile() || (touch ? 'low' : 'high');
@@ -57,7 +57,7 @@ try {
   throw e;
 }
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.28;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = false;
@@ -91,8 +91,8 @@ const backer = new THREE.MeshBasicMaterial({ color: 0x030303 });
 
 // ---------------------------------------------------------------- lights
 const sunDir = new THREE.Vector3(-0.3, -1, 0.11).normalize();
-const sun = new THREE.DirectionalLight(new THREE.Color(0.74, 0.84, 1.0), 2.3);
-const SHAFT = 9; // in-scatter strength of the slot shafts in the haze
+const sun = new THREE.DirectionalLight(new THREE.Color(0.72, 0.83, 1.0), 3.1);
+const SHAFT = 12; // in-scatter strength of the slot shafts in the haze
 const sunTarget = new THREE.Vector3(0, 0, -80);
 sun.position.copy(sunTarget).addScaledVector(sunDir, -230);
 sun.target.position.copy(sunTarget);
@@ -104,17 +104,17 @@ sun.shadow.mapSize.set(P.sunMap, P.sunMap);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12;
 sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0x5c5b57, 0x1e1a15, 0.55);
+const hemi = new THREE.HemisphereLight(0x5a606a, 0x3a2b1c, 0.6);
 scene.add(hemi);
 // fills: light that has bounced off the lit west side reaches the east (record) wall, and a little the other way
-const fillE = new THREE.DirectionalLight(0x8a8f96, 0.3); fillE.position.set(-30, 12, -60); fillE.target.position.set(0, 0, -60);
-const fillW = new THREE.DirectionalLight(0x6c7480, 0.1); fillW.position.set(30, 10, -90); fillW.target.position.set(0, 0, -90);
+const fillE = new THREE.DirectionalLight(0xa08c72, 0.45); fillE.position.set(-30, 12, -60); fillE.target.position.set(0, 0, -60);
+const fillW = new THREE.DirectionalLight(0x8a7a66, 0.14); fillW.position.set(30, 10, -90); fillW.target.position.set(0, 0, -90);
 scene.add(fillE, fillE.target, fillW, fillW.target);
 // bounce from where the slot shafts land (bridges and the lower west wall); no shadows
 const bounces: THREE.PointLight[] = [];
 const kx = sunDir.x / sunDir.y;
-for (const b of BRIDGES) { const L = new THREE.PointLight(0x9aa2ac, 3.0, 34, 1.3); L.position.set((b.y - HALL.ceil) * kx, b.y + 2, b.z); bounces.push(L); }
-for (const z of [-50, -130]) { const L = new THREE.PointLight(0x8f97a2, 3.2, 40, 1.3); L.position.set(-20, -32, z); bounces.push(L); }
+for (const b of BRIDGES) { const L = new THREE.PointLight(0xb8a68c, 3.6, 36, 1.3); L.position.set((b.y - HALL.ceil) * kx, b.y + 2, b.z); bounces.push(L); }
+for (const z of [-50, -130]) { const L = new THREE.PointLight(0xa8988a, 3.4, 40, 1.3); L.position.set(-20, -32, z); bounces.push(L); }
 bounces.forEach((L) => scene.add(L));
 // the selected record lets a little real light into its own niche (kept separate from the emissive grooves)
 const recLamp = new THREE.PointLight(0xffa54a, 0, 3.2, 2);
@@ -312,13 +312,14 @@ function applyProfile(name: ProfileName) {
   bloom.enabled = P.bloom;
   grain.uniforms.uGrain.value = P.grain;
   atmo.march.uniforms.uSteps.value = P.steps;
+  atmo.comp.uniforms.uSSR.value = P.ssr ? 1 : 0;
   if (seeker.light.shadow.mapSize.x !== P.seekerMap) { seeker.light.shadow.mapSize.set(P.seekerMap, P.seekerMap); seeker.light.shadow.map?.dispose(); seeker.light.shadow.map = null; }
   if (sun.shadow.mapSize.x !== P.sunMap) { sun.shadow.mapSize.set(P.sunMap, P.sunMap); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   sun.shadow.needsUpdate = true;
   bounces.forEach((b) => (b.visible = P.bounce));
   // sub-centimetre metal (bolts, plates, pins) is below a pixel at phone resolutions: Low skips it
   for (const n of ['bolts', 'plates', 'pins']) { const o = scene.getObjectByName(n); if (o) o.visible = profileName === 'high'; }
-  hemi.intensity = P.bounce ? 0.55 : 0.7;
+  hemi.intensity = P.bounce ? 0.6 : 0.78;
   dust.points.geometry.setDrawRange(0, P.dust);
   resize();
   document.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === name)));
@@ -430,7 +431,7 @@ function update(dt: number) {
   pumpBuild(CAPTURE ? 1e9 : P.buildMs);
   // uniforms
   rock.uniforms.uTime.value = time;
-  const spotCol = new THREE.Color().copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.0009);
+  const spotCol = new THREE.Color().copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.0024);
   const am = atmo.march.uniforms;
   am.uTime.value = time; am.uSpotPos.value.copy(seeker.light.position); am.uSpotDir.value.copy(seeker.dir);
   am.uSpotAngle.value = seeker.light.angle; am.uSpotCol.value.copy(spotCol);
@@ -556,7 +557,7 @@ const api = {
   pose(pos: number[] | null, target?: number[], fov = 50) { rig.override = pos ? { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...target!), fov } : null; atmo.reset(); },
   quality: (q: ProfileName) => applyProfile(q),
   setSeeker: (on: boolean) => { seeker.enabled = on; },
-  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number; taa?: number; rk?: Record<string, number> }) => {
+  debug: (o: { dust?: boolean; atmo?: boolean; nrm?: number; bloom?: boolean; u?: Record<string, number>; freeze?: boolean; sun?: number; hemi?: number; taa?: number; rk?: Record<string, number>; cu?: Record<string, number> }) => {
     if (o.rk) for (const k in o.rk) (rock.uniforms as any)[k].value = o.rk[k];
     if (o.sun !== undefined) sun.intensity = o.sun;
     if (o.hemi !== undefined) hemi.intensity = o.hemi;
@@ -566,6 +567,7 @@ const api = {
     if (o.nrm !== undefined) rock.uniforms.uNrmStrength.value = o.nrm;
     if (o.bloom !== undefined) bloom.enabled = o.bloom;
     if (o.u) for (const k in o.u) (atmo.march.uniforms as any)[k].value = o.u[k];
+    if (o.cu) for (const k in o.cu) (atmo.comp.uniforms as any)[k].value = o.cu[k];
     if (o.freeze !== undefined) freezeAtmo = o.freeze;
   },
   project(id: number) { const v = records[id].center.clone().project(camera); return { x: v.x, y: v.y, z: v.z }; },

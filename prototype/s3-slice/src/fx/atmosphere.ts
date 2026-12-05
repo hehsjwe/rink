@@ -117,11 +117,60 @@ void main() {
 
 const compFrag = /* glsl */ `
 uniform sampler2D tColor; uniform sampler2D tAtm; uniform sampler2D tDepth; uniform vec2 uLowRes; uniform float uNear; uniform float uFar;
+uniform float uSSR; uniform mat4 uProj; uniform mat4 uProjInv; uniform mat4 uView; uniform float uTime; uniform vec2 uRes;
 varying vec2 vUv;
 float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+vec3 viewAt(vec2 uv, float d) { vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+/**
+ * Screen-space reflection for standing water (P3). Water is horizontal, so the reflected ray is the view ray mirrored
+ * about world up. It marches in view space with growing steps against the depth buffer, refines the hit, and returns
+ * what the screen shows there after the haze (so the skylight shafts and the lit hall appear in the puddles).
+ * Misses (ray leaves the screen or passes behind everything) return nothing: the material's analytic sky stays.
+ */
+vec4 ssr(vec2 uv, float d) {
+  vec3 vp = viewAt(uv, d);
+  vec3 nV = normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  vec3 vd = normalize(vp);
+  vec3 r = reflect(vd, nV);
+  float t = 0.18;
+  vec3 q; vec2 huv = vec2(-1.0); float prevT = 0.0;
+  for (int i = 0; i < 30; i++) {
+    q = vp + r * t;
+    if (q.z > -uNear) break;
+    vec4 cl = uProj * vec4(q, 1.0); vec2 suv = cl.xy / cl.w * 0.5 + 0.5;
+    if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) break;
+    float sz = lin(texture2D(tDepth, suv).x), rz = -q.z;
+    if (rz > sz + 0.03) {
+      if (rz - sz < 0.6 + t * 0.12) {
+        // refine between the last miss and this hit
+        float a = prevT, b = t;
+        for (int k = 0; k < 5; k++) { float m = 0.5 * (a + b); vec3 qm = vp + r * m; vec4 cm = uProj * vec4(qm, 1.0); vec2 um = cm.xy / cm.w * 0.5 + 0.5;
+          if (-qm.z > lin(texture2D(tDepth, um).x) + 0.03) b = m; else a = m; }
+        vec3 qh = vp + r * b; vec4 ch = uProj * vec4(qh, 1.0); huv = ch.xy / ch.w * 0.5 + 0.5; t = b;
+      }
+      break;
+    }
+    prevT = t; t *= 1.24; t += 0.05;
+  }
+  if (huv.x < 0.0) return vec4(0.0);
+  vec2 e = smoothstep(0.0, 0.08, huv) * smoothstep(1.0, 0.92, huv);
+  float fade = e.x * e.y * (1.0 - smoothstep(30.0, 70.0, t));
+  vec4 hc = texture2D(tColor, huv); vec4 ha = texture2D(tAtm, huv);
+  return vec4(hc.rgb * ha.a + ha.rgb, fade);
+}
 void main() {
   vec4 c = texture2D(tColor, vUv);
-  float dz = lin(texture2D(tDepth, vUv).x);
+  float d0 = texture2D(tDepth, vUv).x;
+  float dz = lin(d0);
+  if (uSSR > 0.5 && c.a < 0.995 && d0 < 0.99999) {
+    float m = clamp((1.0 - c.a) * 2.0, 0.0, 1.0);
+    vec4 rf = ssr(vUv, d0);
+    vec3 vd = normalize(viewAt(vUv, d0)); vec3 nV = normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-vd, nV), 0.0, 1.0), 5.0);
+    c.rgb += rf.rgb * rf.a * F * m;
+    if (uSSR > 1.5) c.rgb = vec3(m, rf.a, F);
+  }
   // joint bilateral upsample: weight the four nearest low-res texels by depth similarity
   vec2 lp = vUv * uLowRes; vec2 b = (floor(lp) + 0.5) / uLowRes; vec2 f = lp - floor(lp) - 0.5;
   vec4 acc = vec4(0.0); float wsum = 0.0;
@@ -163,14 +212,15 @@ export class AtmospherePass extends Pass {
         uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
         uSpotPos: { value: new THREE.Vector3() }, uSpotDir: { value: new THREE.Vector3(0, 0, -1) }, uSpotAngle: { value: 0.4 }, uSpotCol: { value: new THREE.Color(0, 0, 0) },
         uSunDir: { value: new THREE.Vector3(0, -1, 0) }, uSunCol: { value: new THREE.Color(0, 0, 0) },
-        uFogCol: { value: new THREE.Color(0.0105, 0.011, 0.0125) }, uDensity: { value: 0.0052 }, uFogY0: { value: 0 }, uFogH: { value: 45 },
+        uFogCol: { value: new THREE.Color(0.0125, 0.0117, 0.0106) }, uDensity: { value: 0.0045 }, uFogY0: { value: 0 }, uFogH: { value: 45 },
         uBore: { value: new THREE.Vector3(0, -246, 50) }, uBoreCol: { value: new THREE.Color(0.026, 0.031, 0.04) },
-        uSkyAmb: { value: 3.2 }, uFrame: { value: 0 }, uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
+        uSkyAmb: { value: 3.4 }, uFrame: { value: 0 }, uSteps: { value: 24 }, uTime: { value: 0 }, uMaxDist: { value: 260 }, uRes: { value: new THREE.Vector2() },
       },
     });
     this.comp = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: compFrag, depthTest: false, depthWrite: false,
-      uniforms: { tColor: { value: null }, tAtm: { value: this.rt.texture }, tDepth: { value: null }, uLowRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.1 }, uFar: { value: 1000 } },
+      uniforms: { tColor: { value: null }, tAtm: { value: this.rt.texture }, tDepth: { value: null }, uLowRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.1 }, uFar: { value: 1000 },
+        uSSR: { value: 1 }, uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
     });
     this.resolve = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: resolveFrag, depthTest: false, depthWrite: false,
@@ -212,6 +262,7 @@ export class AtmospherePass extends Pass {
     const c = this.comp.uniforms;
     c.tAtm.value = atm;
     c.tColor.value = readBuffer.texture; c.tDepth.value = readBuffer.depthTexture; c.uNear.value = cam.near; c.uFar.value = cam.far;
+    c.uProj.value.copy(cam.projectionMatrix); c.uProjInv.value.copy(cam.projectionMatrixInverse); c.uView.value.copy(cam.matrixWorldInverse); c.uTime.value = u.uTime.value;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.qC.render(renderer);
   }
@@ -222,9 +273,9 @@ export class AtmospherePass extends Pass {
 
 /** Film grain and a light vignette, after tone mapping (display space). */
 export const GrainShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVig: { value: 0.32 }, uCurve: { value: 0.35 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVig: { value: 0.32 }, uCurve: { value: 0.5 }, uSat: { value: 1.22 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uVig; uniform float uCurve; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uGrain; uniform float uVig; uniform float uCurve; uniform float uSat; varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
 void main(){ vec4 c = texture2D(tDiffuse, vUv);
   vec2 q = vUv - 0.5; float v = 1.0 - uVig * smoothstep(0.25, 0.85, dot(q, q) * 2.2);
@@ -232,7 +283,10 @@ void main(){ vec4 c = texture2D(tDiffuse, vUv);
   vec3 col = c.rgb * v;
   // grade: a gentle S-curve around mid-grey (keeps detail at both ends) and a split tone, cool shadows / warm highlights
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  // AgX rolls highlights off gently but leaves the image grey: recover saturation in the mids, then the S-curve
+  col = max(mix(vec3(l), col, uSat), 0.0);
   vec3 sc = mix(col, col * col * (3.0 - 2.0 * col), uCurve);
-  sc += vec3(-0.006, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.35, l)) + vec3(0.012, 0.004, -0.01) * smoothstep(0.45, 0.9, l);
+  // split tone: cool teal shadows (the cold air), warm amber highlights (the stone in light)
+  sc += vec3(-0.008, 0.002, 0.014) * (1.0 - smoothstep(0.0, 0.3, l)) + vec3(0.02, 0.007, -0.016) * smoothstep(0.35, 0.85, l);
   gl_FragColor = vec4(sc + g * (0.35 + c.rgb), c.a); }`,
 };
