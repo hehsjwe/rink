@@ -19,7 +19,7 @@ export const KEYS: Record<KeyId, Key> = {
     target: new THREE.Vector3(0, 110, 140), box: [-70, 70, 112, -112], sunBox: new THREE.Vector4(52, 133, -20, 186) },
   s3: { id: 's3', dir: new THREE.Vector3(-0.3, -1, 0.11).normalize(), color: new THREE.Color(0.72, 0.83, 1.0), intensity: 3.1, shaft: 12,
     target: new THREE.Vector3(0, 0, -80), box: [-62, 62, 128, -128], sunBox: new THREE.Vector4(-196, 38, -1e6, 1e6) },
-  deep: { id: 'deep', dir: new THREE.Vector3(-0.06, -1, 0.04).normalize(), color: new THREE.Color(0.62, 0.74, 0.95), intensity: 2.6, shaft: 1.4,
+  deep: { id: 'deep', dir: new THREE.Vector3(-0.06, -1, 0.04).normalize(), color: new THREE.Color(0.62, 0.74, 0.95), intensity: 3.8, shaft: 1.4,
     target: new THREE.Vector3(0, -150, -246), box: [-66, 66, 66, -66], sunBox: new THREE.Vector4(-330, -190, -345, 140) },
   vault: { id: 'vault', dir: new THREE.Vector3(0.05, -1, -0.03).normalize(), color: new THREE.Color(0.55, 0.66, 0.9), intensity: 0.4, shaft: 2.0, sunCyl: new THREE.Vector3(0, -246, 2.2),
     target: new THREE.Vector3(0, -420, -246), box: [-60, 60, 60, -60], sunBox: new THREE.Vector4(-320, -170, -480, -330) },
@@ -40,10 +40,12 @@ const upper = (p: number) => E(p, { hemiSky: C(0.42, 0.47, 0.56), hemiGround: C(
 const shaft = (p: number) => E(p, { hemiSky: C(0.36, 0.4, 0.46), hemiGround: C(0.2, 0.15, 0.1), hemi: 0.62, fogCol: C(0.014, 0.0145, 0.016), density: 0.0042, fogY0: 40, fogH: 70, skyAmb: 0, maxDist: 300, bore: new THREE.Vector3(0, 92, 60), boreCol: C(0.03, 0.035, 0.045), boreY: new THREE.Vector2(-30, 200), bounce: 0, sky: 1 });
 const s3 = (p: number) => E(p, { fill: 1 });
 const boreE = (p: number) => E(p, { hemiSky: C(0.3, 0.34, 0.4), hemiGround: C(0.12, 0.1, 0.08), hemi: 0.5, fogCol: C(0.011, 0.012, 0.014), density: 0.0042, fogY0: -120, fogH: 80, skyAmb: 0, maxDist: 300, boreCol: C(0.0075, 0.009, 0.012), boreY: new THREE.Vector2(-330, 140), bounce: 0 });
-const deep = (p: number) => E(p, { hemiSky: C(0.22, 0.27, 0.33), hemiGround: C(0.07, 0.075, 0.08), hemi: 0.95, exposure: 1.45, fogCol: C(0.006, 0.0075, 0.009), density: 0.0045, fogY0: -240, fogH: 60, skyAmb: 0, maxDist: 220, bore: new THREE.Vector3(0, -246, 16), boreCol: C(0.008, 0.011, 0.015), boreY: new THREE.Vector2(-360, -120), bounce: 0 });
-const vault = (p: number) => E(p, { hemiSky: C(0.2, 0.22, 0.27), hemiGround: C(0.16, 0.1, 0.05), hemi: 1.0, exposure: 1.45, fogCol: C(0.008, 0.008, 0.009), density: 0.0046, fogY0: -460, fogH: 50, skyAmb: 0, maxDist: 200, bore: new THREE.Vector3(0, -246, 7), boreCol: C(0.0035, 0.0045, 0.006), boreY: new THREE.Vector2(-395, -330), bounce: 0 });
+const deep = (p: number) => E(p, { hemiSky: C(0.22, 0.27, 0.33), hemiGround: C(0.07, 0.075, 0.08), hemi: 0.8, exposure: 1.5, fogCol: C(0.0035, 0.0045, 0.0055), density: 0.003, fogY0: -240, fogH: 110, skyAmb: 0, maxDist: 220, bore: new THREE.Vector3(0, -246, 16), boreCol: C(0.008, 0.011, 0.015), boreY: new THREE.Vector2(-360, -120), bounce: 0 });
+const vault = (p: number) => E(p, { hemiSky: C(0.2, 0.22, 0.27), hemiGround: C(0.16, 0.1, 0.05), hemi: 1.0, exposure: 1.55, fogCol: C(0.008, 0.008, 0.009), density: 0.0046, fogY0: -460, fogH: 50, skyAmb: 0, maxDist: 200, bore: new THREE.Vector3(0, -246, 7), boreCol: C(0.0035, 0.0045, 0.006), boreY: new THREE.Vector2(-395, -330), bounce: 0 });
+// Throat 3: the column narrows into a thread down the fissure, so the drop reads as light going on down, not a black hole
+const fissureE = (p: number) => E(p, { hemiSky: C(0.22, 0.26, 0.32), hemiGround: C(0.1, 0.08, 0.06), hemi: 1.1, exposure: 1.6, fogCol: C(0.005, 0.006, 0.0075), density: 0.004, fogY0: -400, fogH: 80, skyAmb: 0, maxDist: 200, bore: new THREE.Vector3(0, -246, 9), boreCol: C(0.014, 0.018, 0.024), boreY: new THREE.Vector2(-430, -220), bounce: 0 });
 export const ENVS: Env[] = [
-  upper(0), upper(0.1), shaft(0.15), shaft(0.296), s3(0.302), s3(0.612), boreE(0.626), boreE(0.65), deep(0.668), deep(0.8), vault(0.83), vault(1),
+  upper(0), upper(0.1), shaft(0.15), shaft(0.296), s3(0.302), s3(0.612), boreE(0.626), boreE(0.65), deep(0.668), deep(0.798), fissureE(0.812), vault(0.832), vault(1),
 ];
 export function keyAt(p: number): KeyId { return p < 0.299 ? 'upper' : p < 0.62 ? 's3' : p < 0.81 ? 'deep' : 'vault'; }
 /** Fade of the key light near a switch (it goes to 0 inside the throat, the map re-renders, it comes back). */

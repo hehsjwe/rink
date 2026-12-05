@@ -424,7 +424,7 @@ const nav = document.getElementById('nav')!;
 SCENES.forEach((s, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'n'; b.dataset.i = String(i);
   b.innerHTML = `<i></i><span>${s.label}</span>`; b.setAttribute('aria-label', `Go to ${s.label}`);
-  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(s.p, !reduced); });
+  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(s.p, !reduced && !CAPTURE); });
   nav.appendChild(b);
 });
 document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); scroll.scrollToProgress(0.012, !reduced); });

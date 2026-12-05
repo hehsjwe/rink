@@ -37,8 +37,8 @@ const S2: K[] = [
   { p: 0.255, pos: [-12.5, 99, 100.0], target: [-5.2, 96.5, 89], fov: 48 },
   { p: 0.27, pos: [-11, 63.6 + 0.4, 92.4], target: [-35.6, 61.4, 92], fov: 46, label: 'Record wall I', mTarget: [-35.6, 61.4, 92] },
   { p: 0.284, pos: [-15.8, 60.74 + E, 91.4], target: [-35.6, 61.0, 91.2], fov: 44, mTarget: [-35.6, 60.6, 91.2] },
-  { p: 0.292, pos: [-6.5, 60.74 + E, 92.0], target: [-26, 44, 88], fov: 48 },
-  { p: 0.2965, pos: [-0.8, 16, 64.5], target: [0, 1.8, 47], fov: 52 },
+  { p: 0.2905, pos: [-6.5, 60.74 + E, 92.0], target: [-24, 40, 86], fov: 48 },
+  { p: 0.2955, pos: [-0.8, 18, 65.5], target: [0, -2, 34], fov: 52 },
   { p: 0.2985, pos: [0, 1.66, 50.5], target: [0, 1.7, 20], fov: 52 },
 ];
 const s3Map = (p: number) => RANGES.s3[0] + p * (RANGES.s3[1] - RANGES.s3[0]);
@@ -48,7 +48,6 @@ const walk = walkwayPoints();
 const wk = (i: number, dy = E): [number, number, number] => [walk[i].x, walk[i].y + 0.04 + dy, walk[i].z];
 const bA = BRIDGE_START(), bB = BRIDGE_END();
 const bridgeEye = (u: number): [number, number, number] => { const x = bA.x + (bB.x - bA.x) * u, z = bA.z + (bB.z - bA.z) * u; return [x, bA.y + 0.04 - 0.45 * Math.sin(Math.PI * u) + E, z]; };
-const pit: [number, number, number] = [cx, FLOOR_Y - 60, cz];
 const ahead = (a: number, r: number, y: number): [number, number, number] => cyl(r, a, y);
 const S4: K[] = [
   { p: 0.565, pos: [-8, 1.66, -78.0], target: [-22, 1.6, -112], fov: 54 },
@@ -71,10 +70,11 @@ const S4: K[] = [
   { p: 0.742, pos: wk(4), target: [bB.x, bB.y + 1, bB.z], fov: 52 },
   { p: 0.75, pos: bridgeEye(0.02), target: [bB.x, bB.y, bB.z], fov: 54, label: 'Over the abyss' },
   { p: 0.76, pos: bridgeEye(0.45), target: [cx + 2, FLOOR_Y - 70, cz - 3], fov: 56, mTarget: [cx + 1, FLOOR_Y - 90, cz - 2] },
-  { p: 0.77, pos: bridgeEye(0.78), target: [bB.x - 6.5, bB.y + 3.6, bB.z - 3.5], fov: 50 },
-  { p: 0.782, pos: bridgeEye(0.92), target: [bB.x - 7.5, bB.y + 3.4, bB.z - 4.2], fov: 46, label: 'Record III' },
-  { p: 0.791, pos: bridgeEye(0.7), target: [cx, FLOOR_Y - 50, cz], fov: 54 },
-  { p: 0.8, pos: [cx + 1.5, FLOOR_Y - 22, cz - 1], target: pit, fov: 58 },
+  { p: 0.77, pos: bridgeEye(0.78), target: [bB.x + 6.5, bB.y + 3.0, bB.z - 3.5], fov: 50 },
+  { p: 0.782, pos: bridgeEye(0.92), target: [bB.x + 7.6, bB.y + 2.2, bB.z - 4.2], fov: 46, label: 'Record III' },
+  { p: 0.791, pos: bridgeEye(0.7), target: [cx + 12, FLOOR_Y - 34, cz - 8], fov: 54 },
+  // down the pit: across the shaft to the vein on the far wall, the light column falling past it
+  { p: 0.8, pos: cyl(6, 2.4 + Math.PI, FLOOR_Y - 14), target: cyl(15, 2.4, FLOOR_Y - 34), fov: 58, mTarget: cyl(15, 2.4, FLOOR_Y - 40) },
 ];
 const R = VAULT.ringR, RY = VAULT.ringY + 0.04 + E;
 const toDeg = Math.PI / 180;
