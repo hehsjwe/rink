@@ -71,7 +71,7 @@ export function radialShell(o: {
 }
 
 /** A horizontal polar surface (terraces, plateau, vault floor): rings rs × angles; height(r, a) gives y. Faces up. */
-export function polarDisk(o: { cx: number; cz: number; rs: number[]; nu: number; height: (r: number, a: number) => number; ao?: (r: number, a: number) => number; down?: boolean }) {
+export function polarDisk(o: { cx: number; cz: number; rs: number[]; nu: number; height: (r: number, a: number) => number; ao?: (r: number, a: number) => number; down?: boolean; skip?: (r: number, a: number) => boolean }) {
   const pos: number[] = [], ao: number[] = [], idx: number[] = [];
   const nr = o.rs.length, nu = o.nu;
   for (let j = 0; j < nr; j++) for (let i = 0; i <= nu; i++) {
@@ -81,6 +81,7 @@ export function polarDisk(o: { cx: number; cz: number; rs: number[]; nu: number;
   }
   for (let j = 0; j < nr - 1; j++) for (let i = 0; i < nu; i++) {
     const p = j * (nu + 1) + i, q = p + 1, s = p + nu + 1, t = s + 1;
+    if (o.skip && o.skip((o.rs[j] + o.rs[j + 1]) / 2, ((i + 0.5) / nu) * Math.PI * 2)) continue; // openings (roof slots)
     if (o.down) idx.push(p, q, s, q, t, s); else idx.push(p, s, q, q, s, t); // default: faces up (+y)
   }
   const g = new THREE.BufferGeometry();

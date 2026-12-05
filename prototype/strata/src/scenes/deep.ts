@@ -37,7 +37,64 @@ function cavR(a: number, y: number) {
   return prof + lobes - facet + joint + 0.25 * roughNoise(cx + x * prof, y, cz + z * prof);
 }
 
-export interface DeepBuild { rock: { key: string; geo: THREE.BufferGeometry; basalt?: boolean }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'iron' }[]; crystal: THREE.BufferGeometry; crystalSpots: THREE.Vector3[]; records: ExtraRecord[]; facades: Facade[]; colliders: Box[] }
+/** Ragged slots in the cavern roof (besides the oculus): the slanted daylight falls through them as separate shafts
+ * onto the column tops, so the forest is lit in patches (KB-06) instead of sitting in an even haze. */
+const SLOTS: [number, number, number, number][] = [[0.62, 33, 7.5, 1.7], [1.85, 39, 9, 1.25], [2.85, 27, 5, 2.1], [-2.25, 41, 8.5, 1.45], [-0.85, 30, 6.5, 1.9], [-1.55, 45, 5, 1.1]];
+function roofHole(r: number, a: number) {
+  for (const [ak, rc, hl, hw] of SLOTS) {
+    let da = a - ak; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const u = (r - rc) / hl, v = (da * r) / hw;
+    const j = 0.35 * fbm3(r * 0.35, a * 9, ak * 3, 2);
+    if (u * u + v * v < 1 + j) return true;
+  }
+  return false;
+}
+/** The slots' rock walls, between roof top (-160.2) and ceiling (~-166.5), wherever a hole cell meets a solid one. */
+function slotWalls(rs: number[], nu: number) {
+  const pos: number[] = [], ao: number[] = [];
+  const P = (r: number, a: number, y: number) => V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r);
+  const hole = (j: number, i: number) => j >= 0 && j < rs.length - 1 && roofHole((rs[j] + rs[j + 1]) / 2, (((i % nu) + nu) % nu + 0.5) / nu * Math.PI * 2);
+  const quad = (p0: THREE.Vector3, p1: THREE.Vector3) => {
+    const t0 = -159.9, b0 = -166.8 + 0.6 * hash1(Math.floor(p0.x * 3) + Math.floor(p0.z * 7)), b1 = -166.8 + 0.6 * hash1(Math.floor(p1.x * 3) + Math.floor(p1.z * 7));
+    const A = p0.clone().setY(t0), B = p1.clone().setY(t0), Cc = p1.clone().setY(b1), D = p0.clone().setY(b0);
+    for (const q of [A, D, B, B, D, Cc, A, B, D, B, Cc, D]) { pos.push(q.x, q.y, q.z); ao.push(0.55); } // both faces
+  };
+  for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < nu; i++) {
+    if (!hole(j, i)) continue;
+    const a0 = (i / nu) * Math.PI * 2, a1 = ((i + 1) / nu) * Math.PI * 2;
+    if (!hole(j - 1, i)) quad(P(rs[j], a0, 0), P(rs[j], a1, 0));
+    if (!hole(j + 1, i)) quad(P(rs[j + 1], a0, 0), P(rs[j + 1], a1, 0));
+    if (!hole(j, i - 1)) quad(P(rs[j], a0, 0), P(rs[j + 1], a0, 0));
+    if (!hole(j, i + 1)) quad(P(rs[j], a1, 0), P(rs[j + 1], a1, 0));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aAO', new THREE.Float32BufferAttribute(ao, 1));
+  return finish(g);
+}
+/** Warm galleries high in the sandstone band: small lit openings of the archive that continues behind the cavern wall
+ * (the only warm light in S4 besides the Seeker and record III's lamp). Vertex colours carry each window's warmth. */
+function galleries() {
+  const pos: number[] = [], col: number[] = [];
+  const rnd = mulberry(9001);
+  for (const [a0, y0, n] of [[0.35, -181, 5], [1.45, -176, 4], [2.55, -184, 6], [-1.85, -179, 5], [-2.85, -186, 3], [-0.45, -177, 4], [3.05, -174, 3]] as [number, number, number][]) {
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (k - n / 2) * 0.06 + (rnd() - 0.5) * 0.01, y = y0 + (rnd() < 0.3 ? -4.2 : 0);
+      if (rnd() < 0.18) continue; // dark ones
+      const r = cavR(a, y + 1.4) - 0.12, w = 0.95, h = 1.45; // 1.9 × 2.9 m openings: readable from across the cavern
+      const c = V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r), side = V(Math.cos(a), 0, -Math.sin(a));
+      const p = [c.clone().addScaledVector(side, -w).setY(y), c.clone().addScaledVector(side, w).setY(y), c.clone().addScaledVector(side, w).setY(y + 2 * h), c.clone().addScaledVector(side, -w).setY(y + 2 * h)];
+      const warm = 0.5 + 0.5 * rnd(), cc = [1.0 * warm, 0.55 * warm, 0.24 * warm];
+      for (const q of [p[0], p[2], p[1], p[0], p[3], p[2], p[0], p[1], p[2], p[0], p[2], p[3]]) { pos.push(q.x, q.y, q.z); col.push(...cc); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+export interface DeepBuild { rock: { key: string; geo: THREE.BufferGeometry; basalt?: boolean }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'iron' }[]; crystal: THREE.BufferGeometry; glow: THREE.BufferGeometry; crystalSpots: THREE.Vector3[]; records: ExtraRecord[]; facades: Facade[]; colliders: Box[] }
 
 /** Pit wall radius: columnar facets (about 1.6 m) falling 100 m to the fissure. */
 function pitRad(a: number, y: number) { const col = (a * 15) / 1.6, ci = Math.floor(col), cf = col - ci; return DEEP.pitR + 1.2 * fbm3(Math.sin(a) * 2, y * 0.03, Math.cos(a) * 2, 2) - 0.3 * (Math.abs(cf - 0.5) * 2) ** 2 + 0.4 * (hash1(ci * 5 + 3) - 0.5) + 0.3 * roughNoise(Math.sin(a) * 15, y, Math.cos(a) * 15); }
@@ -45,18 +102,19 @@ export function buildDeep(idBase: number): DeepBuild {
   const rock: DeepBuild['rock'] = [], colliders: Box[] = [];
   // ---------------------------------------------------------------- cavern wall (split in height bands)
   const bands = [[-162, -190], [-190, -212], [-212, FLOOR_Y - 2]];
-  bands.forEach(([hi, lo], i) => rock.push({ key: `d-wall-${i}`, basalt: true, geo: radialShell({ cx, cz, ys: gridLines(lo, hi, 0.9), nu: 260, radius: cavR, ao: (_a, y) => 0.5 + 0.3 * smooth(FLOOR_Y, -170, y) }) }));
+  bands.forEach(([hi, lo], i) => rock.push({ key: `d-wall-${i}`, basalt: i > 0, /* the top band is the sandstone the Bore was cut through (warm strata, galleries); basalt below */ geo: radialShell({ cx, cz, ys: gridLines(lo, hi, 0.9), nu: 260, radius: cavR, ao: (_a, y) => 0.5 + 0.3 * smooth(FLOOR_Y, -170, y) }) }));
   // roof: where the Bore meets the cavern the rock closes to an oculus (r 14) above the pit. Daylight from 400 m up falls
   // through it as one cold column into the abyss; the column forest around stays in the dark (Seeker, crystal veins).
   const ocR = (a: number, y: number) => 14 + 1.1 * fbm3(Math.sin(a) * 3, y * 0.08, Math.cos(a) * 3, 2) + 0.35 * roughNoise(Math.sin(a) * 14, y, Math.cos(a) * 14);
   rock.push({ key: 'd-roof', basalt: true, geo: merge([
-    polarDisk({ cx, cz, rs: gridLines(13.2, 51, 0.9), nu: 220, height: (r, a) => -160.2 + 0.5 * fbm3(Math.sin(a) * r * 0.2, 0, Math.cos(a) * r * 0.2, 2) - 0.6 * smooth(19, 14, r), ao: (r) => 0.55 + 0.4 * smooth(46, 30, r) }),
-    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.8), nu: 240, down: true, height: (r, a) => {
+    polarDisk({ cx, cz, rs: gridLines(13.2, 51, 0.9), nu: 220, skip: roofHole, height: (r, a) => -160.2 + 0.5 * fbm3(Math.sin(a) * r * 0.2, 0, Math.cos(a) * r * 0.2, 2) - 0.6 * smooth(19, 14, r), ao: (r) => 0.55 + 0.4 * smooth(46, 30, r) }),
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.8), nu: 240, down: true, skip: roofHole, height: (r, a) => {
       const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
       const hx = Math.floor(x / 1.9 + (Math.floor(z / 1.65) % 2) * 0.5), hz = Math.floor(z / 1.65);
       return -166.5 + 0.9 * (hash1(hx * 13 + hz * 7) - 0.5) + 1.6 * smooth(22, 15, r) + 1.2 * fbm3(x * 0.05, 0, z * 0.05, 2); // column ends hang from the ceiling
     }, ao: (r) => 0.4 + 0.3 * smooth(50, 25, r) }),
     radialShell({ cx, cz, ys: gridLines(-166.5, -159.8, 0.7), nu: 160, radius: ocR, ao: () => 0.7 }),
+    slotWalls(gridLines(13.2, 53, 0.8), 240),
   ]) });
   // floor: broken column tops (a pavement of hexagons), rubble against the wall, rimmed by the pit
   rock.push({ key: 'd-floor', basalt: true, geo: polarDisk({
@@ -204,7 +262,7 @@ export function buildDeep(idBase: number): DeepBuild {
     ao: () => 0.4,
   }) });
   void noise3;
-  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), crystalSpots, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
+  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), glow: galleries(), crystalSpots, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
 }
 
 function rotY(g: THREE.BufferGeometry, about: THREE.Vector3, ang: number) {

@@ -111,6 +111,14 @@ deepMat.uniforms.uBore.value = 1; deepMat.uniforms.uShaftC.value.set(BOREX.cx, B
 deepMat.uniforms.uShaftK.value = 1.0; deepMat.uniforms.uTint.value.setRGB(0.4, 0.41, 0.44); deepMat.uniforms.uSatK.value = 0.12; deepMat.uniforms.uLam.value = 0.12;
 deepMat.uniforms.uBasalt.value = 1; deepMat.uniforms.uNrmStrength.value = 0.55; deepMat.uniforms.uMacro.value = 0.5; deepMat.uniforms.uFarAlb.value.setRGB(0.12, 0.12, 0.13); deepMat.uniforms.uFarD.value.set(30, 120);
 deepMat.uniforms.uSkyFill.value.setRGB(0.42, 0.5, 0.6); deepMat.uniforms.uRadio.value.setRGB(0.05, 0.06, 0.07); deepMat.uniforms.uBounce.value.setRGB(0.12, 0.13, 0.15);
+// S4 upper wall: the sandstone the Bore was cut through, warm and stratified above the basalt (KB-06's warm strata)
+const deepWallMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
+deepWallMat.uniforms.uBore.value = 1; deepWallMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); deepWallMat.uniforms.uShaftY.value.set(-340, -60); deepWallMat.uniforms.uDirY.value.set(-300, -170);
+deepWallMat.uniforms.uShaftK.value = 0.8; deepWallMat.uniforms.uTint.value.setRGB(0.86, 0.71, 0.56); deepWallMat.uniforms.uSatK.value = 0.75; deepWallMat.uniforms.uLam.value = 1.0;
+deepWallMat.uniforms.uMacro.value = 1; deepWallMat.uniforms.uFarAlb.value.setRGB(0.2, 0.16, 0.12); deepWallMat.uniforms.uFarD.value.set(35, 140);
+deepWallMat.uniforms.uSkyFill.value.setRGB(0.36, 0.42, 0.5); deepWallMat.uniforms.uRadio.value.setRGB(0.09, 0.07, 0.05); deepWallMat.uniforms.uBounce.value.setRGB(0.14, 0.12, 0.1);
+const galleryMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: true });
+galleryMat.color.setScalar(4.0);
 // S5: obsidian-dark vault rock
 const vaultMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 vaultMat.uniforms.uBore.value = 1; vaultMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); vaultMat.uniforms.uShaftY.value.set(-520, -300); vaultMat.uniforms.uDirY.value.set(-520, -330);
@@ -198,12 +206,13 @@ function updateColumnLod(cam: THREE.Vector3) {
 }
 function buildDeepMeshes() {
   for (const r of deepB.rock) {
-    const m = addMesh(r.geo, deepMat.material, r.key, true, r.key === 'd-fissure' || r.key === 'd-pit' ? groups.fissure : groups.deep); // pit and fissure are seen from S4 and from the vault
+    const m = addMesh(r.geo, r.basalt === false ? deepWallMat.material : deepMat.material, r.key, true, r.key === 'd-fissure' || r.key === 'd-pit' ? groups.fissure : groups.deep); // pit and fissure are seen from S4 and from the vault
     const k = /^d-cols(L?)-(\d+)$/.exec(r.key);
     if (k) { const i = +k[2]; colLod[i] = colLod[i] ?? { hi: m, lo: m, c: new THREE.Vector3() }; if (k[1]) colLod[i].lo = m; else { colLod[i].hi = m; r.geo.computeBoundingSphere(); colLod[i].c.copy(r.geo.boundingSphere!.center); } }
   }
   for (const m of deepB.metal) addMesh(m.geo, metalOf(m.kind), m.key, true, groups.deep);
   const c = new THREE.Mesh(deepB.crystal, crystalMat); c.name = 'd-crystal'; groups.deep.add(c);
+  const gl = new THREE.Mesh(deepB.glow, galleryMat); gl.name = 'd-galleries'; groups.deep.add(gl);
   built.deep = true;
 }
 interface PlateObj { mesh: THREE.Mesh; base: THREE.Quaternion; ang: number; rec: ExtraRecord; open: number }
@@ -574,7 +583,7 @@ function update(dt: number) {
   if (built.deep && groups.deep.visible) updateColumnLod(camPos);
   if (built.s3) { s3.update(camPos, P.lod0R, profileName === 'high', groups.s3.visible); s3.pump(CAPTURE ? 1e9 : P.buildMs); }
   // uniforms
-  for (const m of [rock, upperMat, deepMat, vaultMat, boreMat]) m.uniforms.uTime.value = time;
+  for (const m of [rock, upperMat, deepMat, deepWallMat, vaultMat, boreMat]) m.uniforms.uTime.value = time;
   const spotCol = new THREE.Color().copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.0024);
   const am = atmo.march.uniforms;
   am.uTime.value = time; am.uSpotPos.value.copy(seeker.light.position); am.uSpotDir.value.copy(seeker.dir);
@@ -584,7 +593,7 @@ function update(dt: number) {
   du.uCam.value.copy(camPos); du.uTime.value = time;
   du.uSpotPos.value.copy(seeker.light.position); du.uSpotDir.value.copy(seeker.dir); du.uSpotAngle.value = seeker.light.angle;
   du.uSpotCol.value.copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.012);
-  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar(0.5 * keyFade(scroll.p)); }
+  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar((keyId === 'deep' ? 0.16 : 0.5) * keyFade(scroll.p)); } // S4: motes only glint inside the shafts
   grain.uniforms.uTime.value = time;
   // UI
   railEl.style.transform = `scaleY(${scroll.p.toFixed(4)})`;
