@@ -15,6 +15,7 @@ import { makeRockMaps, loadRockSet } from '@s3/render/textures';
 import { makeBedLuts } from '@s3/render/bedlut';
 import { loadAoBake } from '@s3/render/aobake';
 import { loadDebrisKit } from '@s3/render/debrisKit';
+import { makeIronMaterial } from './ironmat';
 import { makeRockMaterial, makeMetalMaterial, makeEnvironment } from '@s3/render/materials';
 import { AtmospherePass, GrainShader } from '@s3/fx/atmosphere';
 import { makeDust } from '@s3/fx/dust';
@@ -128,14 +129,14 @@ vaultMat.uniforms.uSkyFill.value.setRGB(0.3, 0.34, 0.4); vaultMat.uniforms.uRadi
 const env = makeEnvironment(renderer);
 const alloy = makeMetalMaterial(0xb3b0a8, 0.55, env, maps);
 const bronze = makeMetalMaterial(0x7a5634, 0.5, env, maps);
-const iron = makeMetalMaterial(0x4a3f35, 0.62, env, maps);
+const iron = makeIronMaterial(env, maps.orm); // painted, rusting structural iron (STEP 4+)
 const figureMat = new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: 0.95 });
 const crystalMat = new THREE.MeshStandardMaterial({ color: 0x0c2a2a, roughness: 0.25, metalness: 0, emissive: new THREE.Color(0.05, 0.55, 0.5), emissiveIntensity: 1.1 });
 const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(3) });
 const seamMat = makeEnergyMaterial(new THREE.Color(1.0, 0.55, 0.16), VAULT.cy - VAULT.r, VAULT.cy + VAULT.r);
 const coreMat = makeEnergyMaterial(new THREE.Color(1.0, 0.6, 0.2), SPINE.y0 - 4, SPINE.y1 + 4);
 coreMat.uniforms.uBase.value = 0.18;
-seamMat.uniforms.uBase.value = 0.09; // dormant: the radial seams are faint gold lines that draw the sphere
+seamMat.uniforms.uBase.value = 0.14; // dormant: the radial seams are faint gold lines that draw the sphere
 
 // ---------------------------------------------------------------- lights (fixed set: changing the count would recompile every shader)
 const sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -155,9 +156,20 @@ function setKey(id: KeyId) {
   sun.target.position.copy(k.target); sun.position.copy(k.target).addScaledVector(k.dir, -260);
   sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
   [sc.left, sc.right, sc.top, sc.bottom] = k.box; sc.updateProjectionMatrix();
+  boreMask.visible = id === 'deep';
   sun.shadow.needsUpdate = true;
   if (atmo) atmo.reset();
 }
+// Bore light mask (shadow caster only, never drawn): with the deep key the sun only reaches the Bore floor through an
+// irregular opening 100 m up the shaft, so the floor gets a lit patch and a shade crescent, and the beam in the haze
+// has an edge, instead of the whole shaft bottom being evenly lit.
+const boreMask = (() => {
+  const g = new THREE.RingGeometry(1, 70, 96, 1); const pa = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), r = Math.hypot(x, y); if (r < 2) { const a = Math.atan2(y, x), R = 37 + 3.5 * Math.sin(a * 3 + 1) + 2 * Math.sin(a * 7); pa.setXY(i, Math.cos(a) * R, Math.sin(a) * R); } }
+  g.rotateX(-Math.PI / 2); g.translate(BOREX.cx + 10, -60, BOREX.cz - 6);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.castShadow = true; m.layers.set(SUN_CAST); m.visible = false; m.name = 'bore-mask';
+  scene.add(m); return m;
+})();
 const hemi = new THREE.HemisphereLight(0x5a606a, 0x3a2b1c, 0.6);
 scene.add(hemi);
 const fillE = new THREE.DirectionalLight(0xa08c72, 0.45); fillE.position.set(-30, 12, -60); fillE.target.position.set(0, 0, -60);
@@ -485,6 +497,20 @@ function updateStrata(p: number, dt: number) {
   envAt(p, envNow);
   hemi.color.copy(envNow.hemiSky); hemi.groundColor.copy(envNow.hemiGround); hemi.intensity = envNow.hemi * (P.bounce ? 1 : 1.3);
   fillE.intensity = 0.45 * envNow.fill; fillW.intensity = 0.14 * envNow.fill;
+  // S5/S6: the two fill lights become the vault's indirect light. Warm from below (the Codex core's glow returned by
+  // the polished floor of the sphere), cold from above (the thread of daylight from the fissure). Directional, so they
+  // model the whole sphere with a gradient (no point-light falloff), and the Spine stays the brightest thing in frame.
+  if (p > 0.81) {
+    const v = THREE.MathUtils.smoothstep(p, 0.81, 0.835), w = Math.max(ending, codexWake * 0.5);
+    fillE.color.setRGB(1.0, 0.6, 0.3); fillE.position.set(BOREX.cx + 12, VAULT.cy - 60, BOREX.cz + 20); fillE.target.position.set(BOREX.cx, VAULT.cy, BOREX.cz);
+    fillW.color.setRGB(0.55, 0.65, 0.85); fillW.position.set(BOREX.cx - 10, VAULT.cy + 60, BOREX.cz - 14); fillW.target.position.set(BOREX.cx, VAULT.cy, BOREX.cz);
+    fillE.intensity = v * (0.55 + 0.9 * w); fillW.intensity = v * 0.3 * (1 - 0.5 * w);
+    fillE.updateMatrixWorld(); fillE.target.updateMatrixWorld(); fillW.updateMatrixWorld(); fillW.target.updateMatrixWorld();
+  } else if (fillE.position.y < -100) {
+    fillE.color.set(0xa08c72); fillE.position.set(-30, 12, -60); fillE.target.position.set(0, 0, -60);
+    fillW.color.set(0x8a7a66); fillW.position.set(30, 10, -90); fillW.target.position.set(0, 0, -90);
+    fillE.updateMatrixWorld(); fillE.target.updateMatrixWorld(); fillW.updateMatrixWorld(); fillW.target.updateMatrixWorld();
+  }
   bounces.forEach((b, i) => { b.position.copy(bounceHome[i].pos); b.color.copy(bounceHome[i].col); b.distance = bounceHome[i].dist; b.visible = P.bounce && envNow.bounce > 0.01; b.intensity = (b.position.y < -20 ? 3.4 : 3.6) * envNow.bounce; });
   if (keyId === 'deep' && p > 0.655) {
     // S4: the column of daylight lands in the pit; its lit walls throw a cold glow onto the bridge and the nearest column tops
@@ -515,7 +541,7 @@ function updateStrata(p: number, dt: number) {
     coreMat.uniforms.uProg.value = Math.min(1, ending * 1.2 + codexWake * 0.35);
     seamMat.uniforms.uProg.value = THREE.MathUtils.clamp((ending - 0.25) / 0.65, 0, 1);
     const fy = THREE.MathUtils.lerp(SPINE.y0, -330, THREE.MathUtils.smoothstep(ending, 0.05, 0.98));
-    pa.position.set(BOREX.cx + 3.2, (SPINE.y0 + SPINE.y1) / 2, BOREX.cz + 3.2); pa.color.setRGB(1, 0.58, 0.22); pa.intensity = 22 + 50 * wake; pa.distance = 55 + 25 * wake;
+    pa.position.set(BOREX.cx + 3.2, (SPINE.y0 + SPINE.y1) / 2, BOREX.cz + 3.2); pa.color.setRGB(1, 0.58, 0.22); pa.intensity = 22 + 95 * wake; pa.distance = 55 + 45 * wake; // S6 is lit by the Spine itself (directional falloff), not by a flat fill
     coreTop.set(BOREX.cx + 2, fy, BOREX.cz + 2);
     if (ending > 0.02) { pb.position.copy(coreTop); pb.color.setRGB(1, 0.62, 0.28); pb.intensity = 34 * Math.sin(Math.PI * Math.min(1, ending * 1.05)) + 10 * ending; pb.distance = 40; }
     else {
@@ -541,8 +567,8 @@ function updateStrata(p: number, dt: number) {
   // S6: as the light climbs, the vault fills with warm light (the climax is the brightest moment of the descent)
   if (ending > 0) {
     const e = THREE.MathUtils.smoothstep(ending, 0.0, 0.9);
-    hemi.intensity += 1.3 * e; hemi.color.lerp(new THREE.Color(1.0, 0.72, 0.42), 0.6 * e); hemi.groundColor.lerp(new THREE.Color(0.5, 0.3, 0.14), 0.6 * e);
-    renderer.toneMappingExposure += 0.35 * e;
+    hemi.intensity += 0.6 * e; hemi.color.lerp(new THREE.Color(1.0, 0.72, 0.42), 0.6 * e); hemi.groundColor.lerp(new THREE.Color(0.5, 0.3, 0.14), 0.6 * e);
+    renderer.toneMappingExposure += 0.15 * e;
   }
   // final typography
   endEl.classList.toggle('on', ending > 0.82);
@@ -593,7 +619,7 @@ function update(dt: number) {
   du.uCam.value.copy(camPos); du.uTime.value = time;
   du.uSpotPos.value.copy(seeker.light.position); du.uSpotDir.value.copy(seeker.dir); du.uSpotAngle.value = seeker.light.angle;
   du.uSpotCol.value.copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.012);
-  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar((keyId === 'deep' ? 0.16 : 0.5) * keyFade(scroll.p)); } // S4: motes only glint inside the shafts
+  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar((keyId === 'deep' || keyId === 'vault' ? 0.16 : 0.5) * keyFade(scroll.p)); } // S4: motes only glint inside the shafts
   grain.uniforms.uTime.value = time;
   // UI
   railEl.style.transform = `scaleY(${scroll.p.toFixed(4)})`;

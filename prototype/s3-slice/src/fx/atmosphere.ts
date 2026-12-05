@@ -36,6 +36,10 @@ void main() {
   vec3 wp = worldAt(vUv, d);
   vec3 rd = wp - uCamPos; float dist = length(rd); rd /= dist;
   if (d >= 0.99999) dist = uMaxDist;
+  // open sky above a shaft (strata S1/S2, skyAmb 0): the haze column ends where the ray leaves the shaft top; beyond
+  // it is open air that the sky dome already shows. Without this, looking up integrated 300 m of lit column (white).
+  bool openTop = uSkyAmb < 0.01 && uBoreY.y > 150.0 && rd.y > 0.05; // strata S1/S2 envs only
+  if (openTop) dist = min(dist, max(uBoreY.y - uCamPos.y, 0.0) / rd.y + 12.0);
   dist = min(dist, uMaxDist);
   int N = int(uSteps);
   float ds = dist / uSteps;
@@ -46,6 +50,9 @@ void main() {
   vec3 L = vec3(0.0); float T = 1.0;
   float cSun = dot(rd, -uSunDir);
   float phSun = mix(0.08, hg(cSun, 0.62) * 4.0, 0.7);
+  // looking up out of a shaft into open sky (S1/S2): no forward-scatter peak toward the top light, otherwise 100 m of
+  // lit haze against the light clips to white; the sky disc stays a soft, cool glow brighter than the rock
+  if (openTop) phSun = min(phSun, 0.3);
   // samples are spaced quadratically: dense near the camera (where the Seeker beam and nearby shafts change
   // fastest), sparse far away. This removes most of the dither noise for the same number of steps.
   for (int i = 0; i < 48; i++) {

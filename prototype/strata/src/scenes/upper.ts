@@ -5,7 +5,7 @@ import { buildHeightfield } from '@s3/world/heightfield';
 import { runGen } from '@s3/world/assemble';
 import { fbm3, noise3, hash1, smooth, mulberry, ridged3 } from '@s3/world/noise';
 import type { Box } from '@s3/world/layout';
-import { V, radialShell, polarDisk, beam, rod, merge, mergeMetal, gridLines } from '../world/geo';
+import { V, ibeam, bolt, radialShell, polarDisk, beam, rod, merge, mergeMetal, gridLines } from '../world/geo';
 import { facadeGeometry, nicheCells, facadeRecords, type Facade, type ExtraRecord } from '../world/facade';
 import { UPPER, TERRACE, COLONNADE, THROAT1 } from '../world/zones';
 
@@ -183,17 +183,30 @@ export function buildUpper(idBase: number): UpperBuild {
     const c0 = V(cx, T.y, cz);
     const P = (s: number, y: number, w: number) => c0.clone().addScaledVector(dir, s).addScaledVector(side, w).add(V(0, y, 0));
     for (const w of [-half, half]) {
-      iron.push(beam(P(-L, 0, w), P(L, 0, w), 0.42, 0.5), beam(P(-L, -depth, w), P(L, -depth, w), 0.42, 0.5));
+      iron.push(...ibeam(P(-L, 0, w), P(L, 0, w), 0.42, 0.5), ...ibeam(P(-L, -depth, w), P(L, -depth, w), 0.42, 0.5));
       let k = 0;
       for (let s = -L + 1.2; s < L - panel; s += panel, k++) {
-        iron.push(beam(P(s, -depth, w), P(s, 0, w), 0.26, 0.3));
-        iron.push(k % 2 ? beam(P(s, -depth, w), P(s + panel, 0, w), 0.24, 0.26) : beam(P(s, 0, w), P(s + panel, -depth, w), 0.24, 0.26));
+        iron.push(...ibeam(P(s, -depth, w), P(s, 0, w), 0.26, 0.3, side));
+        iron.push(...(k % 2 ? ibeam(P(s, -depth, w), P(s + panel, 0, w), 0.24, 0.26, side) : ibeam(P(s, 0, w), P(s + panel, -depth, w), 0.24, 0.26, side)));
         // gusset plates where members meet (the rivet heads are in the metal shader's grain)
         iron.push(beam(P(s - 0.35, -0.25, w + Math.sign(w) * 0.23), P(s + 0.35, -0.25, w + Math.sign(w) * 0.23), 0.03, 0.62));
         iron.push(beam(P(s - 0.35, -depth + 0.25, w + Math.sign(w) * 0.23), P(s + 0.35, -depth + 0.25, w + Math.sign(w) * 0.23), 0.03, 0.62));
+        // bolt groups through each gusset (2 rows × 4), heads on the outer face; a few are missing (sheared, rusted out)
+        const nOut = side.clone().multiplyScalar(Math.sign(w));
+        for (const yy of [-0.25, -depth + 0.25]) for (const du of [-0.26, -0.09, 0.09, 0.26]) for (const dv of [-0.19, 0.19]) {
+          if (hash1(Math.floor((s + du) * 31) + Math.floor((yy + dv) * 17) * 7 + T.y) < 0.07) continue;
+          iron.push(bolt(P(s + du, yy + dv, w + Math.sign(w) * 0.245), nOut, 0.032));
+        }
       }
     }
     for (let s = -L + 1.2; s < L; s += panel) { iron.push(beam(P(s, 0, -half), P(s, 0, half), 0.2, 0.22), beam(P(s, -depth, -half), P(s, -depth, half), 0.2, 0.22)); }
+    // bearing shoes: where each truss lands in the rock, a thick base plate anchored by a grid of bolts, a knee brace
+    for (const e of [-1, 1]) {
+      const sE = e * (R - 0.35), nW = dir.clone().multiplyScalar(-e);
+      iron.push(beam(P(sE, 0.6, 0), P(sE, -depth - 0.9, 0), 2 * half + 1.3, 0.08, dir.clone()));
+      for (let yy = 0.3; yy > -depth - 0.7; yy -= 0.55) for (const ww of [-half - 0.45, -half + 0.2, half - 0.2, half + 0.45]) iron.push(bolt(P(sE - e * 0.04, yy, ww), nW, 0.045));
+      for (const w of [-half, half]) iron.push(...ibeam(P(sE - e * 0.05, -depth - 0.6, w), P(sE - e * 2.6, -depth + 0.05, w), 0.2, 0.22, side));
+    }
     // walkway deck on the low truss (the dwell at record wall I), with rails
     if (T.y < 70) {
       iron.push(beam(P(-L + 1, 0.3, 0), P(L - 1, 0.3, 0), 2.0, 0.08));

@@ -105,6 +105,25 @@ export function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, h: number, u
   return g;
 }
 
+/** Rolled I-section between two points (flanges w wide, web between): the flange edges catch light and cast the thin
+ *  shadow lines a box section never has. */
+export function ibeam(a: THREE.Vector3, b: THREE.Vector3, w: number, h: number, up = V(0, 1, 0), tf = Math.max(0.03, h * 0.11), tw = Math.max(0.025, w * 0.12)) {
+  const z = b.clone().sub(a).normalize();
+  let u = up.clone(); if (Math.abs(u.dot(z)) > 0.98) u = V(1, 0, 0);
+  const x = new THREE.Vector3().crossVectors(u, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+  const off = y.clone().multiplyScalar(h / 2 - tf / 2);
+  return [beam(a, b, tw, h - 2 * tf, y), beam(a.clone().add(off), b.clone().add(off), w, tf, y), beam(a.clone().sub(off), b.clone().sub(off), w, tf, y)];
+}
+
+/** Hex bolt head (with a washer) on a surface at p, facing n. */
+export function bolt(p: THREE.Vector3, n: THREE.Vector3, r = 0.035) {
+  const head = new THREE.CylinderGeometry(r, r, r * 0.9, 6, 1, false), wash = new THREE.CylinderGeometry(r * 1.45, r * 1.45, r * 0.25, 8, 1, false);
+  head.translate(0, r * 0.7, 0); wash.translate(0, r * 0.12, 0);
+  const g = mergeGeometries([head.toNonIndexed(), wash.toNonIndexed()].map((q) => { q.deleteAttribute('uv'); return q; }), false)!;
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n.clone().normalize())); g.translate(p.x, p.y, p.z);
+  return g;
+}
+
 /** Cylinder between two points (cables, chains, posts). */
 export function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 6) {
   const d = b.clone().sub(a), L = d.length();

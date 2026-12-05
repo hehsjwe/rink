@@ -50,12 +50,28 @@ function roofHole(r: number, a: number) {
   return false;
 }
 /** The slots' rock walls, between roof top (-160.2) and ceiling (~-166.5), wherever a hole cell meets a solid one. */
+/** Floor of the Bore (the top of the cavern roof): quarry benches stepping down to the oculus, talus against the shaft
+ *  wall, rubble blocks. Seen from the Bore descent it reads as a worked shaft bottom, not a flat disc. */
+function benchK(r: number, a: number) { return (r - 17 - 1.6 * fbm3(Math.sin(a) * 2.5, 0.3, Math.cos(a) * 2.5, 2)) / 6.5; }
+function boreFloorH(r: number, a: number) {
+  const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+  const t = benchK(r, a), k = Math.max(0, Math.floor(t)), f = t - Math.floor(t);
+  const bench = t <= 0 ? 0 : k * 1.45 + 1.45 * smooth(0.86, 1.0, f) * (t > 0 ? 1 : 0);
+  const talus = 7.5 * Math.pow(smooth(38, 51, r), 1.6) * (0.55 + 0.45 * fbm3(x * 0.07, 1.7, z * 0.07, 2));
+  const bx = Math.floor(x / 1.3), bz = Math.floor(z / 1.3), hb = hash1(bx * 41 + bz * 23);
+  const block = hb > 0.82 ? 0.25 + 0.5 * hash1(bx * 7 + bz * 3) : 0;
+  return -160.2 + bench + talus + block * (0.4 + smooth(30, 48, r)) + 0.35 * fbm3(x * 0.3, 0, z * 0.3, 2) - 0.6 * smooth(19, 14, r);
+}
+function boreFloorAO(r: number, a: number) {
+  const t = benchK(r, a), f = t - Math.floor(t);
+  return (0.5 + 0.38 * smooth(48, 30, r)) * (t > 0 ? 1 - 0.35 * smooth(0.55, 0.86, f) : 1);
+}
 function slotWalls(rs: number[], nu: number) {
   const pos: number[] = [], ao: number[] = [];
   const P = (r: number, a: number, y: number) => V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r);
   const hole = (j: number, i: number) => j >= 0 && j < rs.length - 1 && roofHole((rs[j] + rs[j + 1]) / 2, (((i % nu) + nu) % nu + 0.5) / nu * Math.PI * 2);
   const quad = (p0: THREE.Vector3, p1: THREE.Vector3) => {
-    const t0 = -159.9, b0 = -166.8 + 0.6 * hash1(Math.floor(p0.x * 3) + Math.floor(p0.z * 7)), b1 = -166.8 + 0.6 * hash1(Math.floor(p1.x * 3) + Math.floor(p1.z * 7));
+    const t0 = boreFloorH((Math.hypot(p0.x - cx, p0.z - cz) + Math.hypot(p1.x - cx, p1.z - cz)) / 2, Math.atan2(p0.x - cx, p0.z - cz)) + 0.2, b0 = -166.8 + 0.6 * hash1(Math.floor(p0.x * 3) + Math.floor(p0.z * 7)), b1 = -166.8 + 0.6 * hash1(Math.floor(p1.x * 3) + Math.floor(p1.z * 7));
     const A = p0.clone().setY(t0), B = p1.clone().setY(t0), Cc = p1.clone().setY(b1), D = p0.clone().setY(b0);
     for (const q of [A, D, B, B, D, Cc, A, B, D, B, Cc, D]) { pos.push(q.x, q.y, q.z); ao.push(0.55); } // both faces
   };
@@ -107,14 +123,14 @@ export function buildDeep(idBase: number): DeepBuild {
   // through it as one cold column into the abyss; the column forest around stays in the dark (Seeker, crystal veins).
   const ocR = (a: number, y: number) => 14 + 1.1 * fbm3(Math.sin(a) * 3, y * 0.08, Math.cos(a) * 3, 2) + 0.35 * roughNoise(Math.sin(a) * 14, y, Math.cos(a) * 14);
   rock.push({ key: 'd-roof', basalt: true, geo: merge([
-    polarDisk({ cx, cz, rs: gridLines(13.2, 51, 0.9), nu: 220, skip: roofHole, height: (r, a) => -160.2 + 0.5 * fbm3(Math.sin(a) * r * 0.2, 0, Math.cos(a) * r * 0.2, 2) - 0.6 * smooth(19, 14, r), ao: (r) => 0.55 + 0.4 * smooth(46, 30, r) }),
-    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.8), nu: 240, down: true, skip: roofHole, height: (r, a) => {
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.4), nu: 480, skip: roofHole, height: boreFloorH, ao: boreFloorAO }),
+    polarDisk({ cx, cz, rs: gridLines(13.2, 53, 0.4), nu: 480, down: true, skip: roofHole, height: (r, a) => {
       const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
       const hx = Math.floor(x / 1.9 + (Math.floor(z / 1.65) % 2) * 0.5), hz = Math.floor(z / 1.65);
       return -166.5 + 0.9 * (hash1(hx * 13 + hz * 7) - 0.5) + 1.6 * smooth(22, 15, r) + 1.2 * fbm3(x * 0.05, 0, z * 0.05, 2); // column ends hang from the ceiling
     }, ao: (r) => 0.4 + 0.3 * smooth(50, 25, r) }),
     radialShell({ cx, cz, ys: gridLines(-166.5, -159.8, 0.7), nu: 160, radius: ocR, ao: () => 0.7 }),
-    slotWalls(gridLines(13.2, 53, 0.8), 240),
+    slotWalls(gridLines(13.2, 53, 0.4), 480),
   ]) });
   // floor: broken column tops (a pavement of hexagons), rubble against the wall, rimmed by the pit
   rock.push({ key: 'd-floor', basalt: true, geo: polarDisk({
