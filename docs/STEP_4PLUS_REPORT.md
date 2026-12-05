@@ -170,12 +170,13 @@ p 0.2 → 0.45 → 0.72 → 0.9 → 0.3 → 0.05로 점프하며 1.5 s마다 29�
 | 산출물 | 위치 | 비고 |
 |---|---|---|
 | 프로덕션 빌드 ZIP | 세션 스크래치 `deliverables/STRATA_STEP4PLUS_build.zip` (15.4 MB) | `site/` + 실행 안내 `RUN_KO.md`. 압축을 풀어 정적 서버로 열고 실제 렌더 1장으로 확인(오류 0). 저장소에는 넣지 않음 |
-| S1–S6 전체 데모 MP4 | 세션 스크래치 `deliverables/STRATA_STEP4PLUS_demo_800x450.mp4` | __DEMO__ |
+| S1–S6 전체 데모 MP4 | 세션 스크래치 `deliverables/STRATA_STEP4PLUS_demo_800x450.mp4` | 94 s, 2,256프레임, 24 fps, 33.9 MB. 최종 빌드(High)를 프레임마다 스크롤 위치를 정해 헤드리스 렌더(4구간, 렌더 시간 약 2 h). 페이지 오류 0, 휘도 3 미만 프레임 0(564 표본, 최저 6.0). **실시간 녹화 아님.** 프레임 시트: `deliverables/STRATA_STEP4PLUS_demo_frames.jpg` |
 | STEP 4 → 4+ 전후 비교 | `docs/strata4p/before_after_S1_S2.jpg`, `before_after_S3_T.jpg`, `before_after_S4.jpg`, `before_after_S5_S6.jpg`, `mobile_before_after.jpg` | 같은 포즈, 같은 해상도 |
 | KB 대비 비교 | 세션 스크래치 `deliverables/kb_vs_step4_vs_step4plus_LOCAL_ONLY.jpg` | **KB 원본이 들어 있어 저장소에 넣지 않음** |
 | 데스크톱/모바일·품질 시트 | `docs/strata4p/high_vs_low.jpg`, `desktop_vs_mobile.jpg`, `high_*.jpg`, `low_*.jpg`, `mobile_*.jpg` | |
 | Seeker 상태 | `docs/strata4p/seeker_states.jpg` | |
 | 검증 원문 | `prototype/strata/tests/*_4plus.result.txt`, `prototype/s3-slice/tests/verify_4plus.result.txt` | |
+| 데모 관찰 | — | S2 올려다보기("Iron under the sky")의 하늘 원판은 흰 과노출에서 밝은 회청색으로 바뀌었지만 여전히 화면에서 가장 밝은 영역입니다. S4 보행 시점과 기록 III는 어둡게 읽힙니다(§3.2) |
 | 크레딧 | **0 cr** 사용 (이번 단계 한도 0). 프로젝트 누계 24.5 / 400 cr 그대로 | Higgsfield·유료 생성 도구 사용 안 함. 기존 에셋·자체 코드만 사용 |
 
 주의: S2–S3, S5–S6의 High 비교 이미지 일부는 볼트 단순화·Bore 격자 축소 **직전** 빌드에서 찍었습니다. 차이는 볼트 머리 모양(와셔 유무)과 S1 갱 입구 난간(s2-mid 시점에서 난간이 없을 수 있음)뿐이고 Bore·구덩이·S2 원경은 최종 빌드로 다시 찍었습니다.
