@@ -29,7 +29,7 @@ npm run build && npm run preview             # production build on http://localh
 
 ## Controls
 
-Scroll or swipe to descend; reverse scroll replays the path exactly. Point to aim the Seeker light (on touch, press **Aim**, then drag). Click or tap an engraved record to approach it; `Esc` or the button returns to the path. The strata index on the right jumps between scenes (keyboard reachable). In S5, click the Spine to open the Codex and **Wake the Codex**.
+Scroll or swipe to descend; reverse scroll replays the path exactly. Point to aim the Seeker light (on touch, press **Aim**, then drag). Click or tap an engraved record to approach it; `Enter` inspects the record under the light (screen centre when using only the keyboard); `Esc` or the button returns to the path. The strata index on the right jumps between scenes (keyboard reachable). In S5, click the Spine to open the Codex and **Wake the Codex**.
 
 ## Tests
 

@@ -1,6 +1,7 @@
 // Frame-by-frame recording of the running site (real engine, real UI) for the demo video.
 // node tests/record.cjs <url> <outDir> <q> <w> <h> <segment.json>
-// segment: { fps, t0, t1, keys: [[t, p], ...], actions: [[t, js], ...] }  — p eases between keys; frames t0..t1 are written
+// segment: { fps, t0, t1, keys: [[t, p], ...], actions: [[t, js], ...], aims: [[ta, tb, x, y], ...] }
+//   p eases between keys; frames t0..t1 are written; actions before t0 are skipped; aims override the slow idle sway
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [url, out, q, w, h, file] = process.argv.slice(2);
@@ -18,14 +19,15 @@ function pAt(t) {
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`${url}/?capture&q=${q}`);
   await p.waitForFunction(() => window.__strata && window.__strata.ready, null, { timeout: 240000 });
-  const dt = 1 / seg.fps; const acts = [...(seg.actions || [])];
+  const dt = 1 / seg.fps; const acts = (seg.actions || []).filter((a) => a[0] >= seg.t0 - 1e-6);
+  const aimAt = (t) => { for (const [a, b, x, y] of seg.aims || []) if (t >= a && t < b) return [x, y]; return [0.22 * Math.sin(t * 0.35) + 0.05, -0.06 + 0.1 * Math.sin(t * 0.23 + 1)]; };
   // settle at the segment's first pose (temporal effects converge)
   await p.evaluate(([p0]) => { const s = window.__strata; s.setProgress(p0); s.step(30, 1 / 24); }, [pAt(seg.t0)]);
   const n0 = Math.round(seg.t0 * seg.fps), n1 = Math.round(seg.t1 * seg.fps); const T = Date.now();
   for (let n = n0; n < n1; n++) {
     const t = n * dt;
     while (acts.length && acts[0][0] <= t) { const [, js] = acts.shift(); await p.evaluate(`(() => { const s = window.__strata; ${js} })()`); }
-    const ax = 0.22 * Math.sin(t * 0.35) + 0.05, ay = -0.06 + 0.1 * Math.sin(t * 0.23 + 1);
+    const [ax, ay] = aimAt(t);
     await p.evaluate(([pp, ax, ay, dt]) => { const s = window.__strata; if (!s.state().locked) s.setProgress(pp); s.aim(ax, ay); s.step(1, dt); }, [pAt(t), ax, ay, dt]);
     await p.screenshot({ path: `${out}/f${String(n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90, timeout: 120000 });
     if (n % 50 === 0) console.log('frame', n, '/', n1, Math.round((Date.now() - T) / 1000) + 's');

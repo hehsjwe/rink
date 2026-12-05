@@ -37,6 +37,7 @@ const CAPTURE = params.has('capture');
 if (CAPTURE) document.documentElement.classList.add('capture'); // headless capture: no backdrop blur (software GL stalls on it), no CSS transitions
 const touch = matchMedia('(pointer: coarse)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('reduced');
+if (reduced) document.documentElement.classList.add('reduced');
 type ProfileName = 'high' | 'low';
 const PROFILES = {
   high: { ssr: true, dprMax: 1.75, msaa: 4, steps: 28, bloom: true, seekerMap: 1024, sunMap: 4096, dust: 7000, lod0R: 34, grain: 0.035, buildMs: 7, bounce: true, columns: 1 },
@@ -321,7 +322,11 @@ fsm.onFocused = () => showPanel(true);
 fsm.onExitStart = () => { showPanel(false); state.selected = -1; };
 fsm.onExited = () => { scroll.unlock(); focusRec = null; };
 scroll.onLockedIntent = (a) => { if (a > 260) fsm.exit(); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') fsm.exit(); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') fsm.exit();
+  // keyboard: Enter inspects what the light points at (screen centre unless a mouse has moved it); buttons keep their own Enter
+  else if (e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button, a, input') && !fsm.focusing) select(pointer.smooth.x, pointer.smooth.y);
+});
 document.getElementById('close')!.addEventListener('click', () => fsm.exit());
 document.addEventListener('visibilitychange', () => { if (document.hidden) fsm.snap(); });
 

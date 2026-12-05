@@ -74,3 +74,8 @@ kbd { font: 11px ui-monospace, monospace; color: var(--dim); margin-left: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { #chapter, #panel, #load, #intro, #end, #nav .n span, #nav .n i { transition: none; } }
 html.capture *, html.capture *::before { backdrop-filter: none !important; transition: none !important; }
+/* reduced motion (OS setting or ?reduced): no slides, short fades only (positions keep their centring transforms) */
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .2s !important; } #intro.gone { transform: translate(-50%, -50%); } #chapter { transform: none; } }
+html.reduced * { transition-duration: .2s !important; }
+html.reduced #intro.gone { transform: translate(-50%, -50%); }
+html.reduced #chapter { transform: none; }
