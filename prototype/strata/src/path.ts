@@ -86,7 +86,7 @@ const S4: K[] = [
   // the causeway: straight in over the column tops, through two shafts, the bridge and record III's mass on axis
   { p: 0.745, pos: wk(14), target: [bB.x, bB.y + 2, bB.z], fov: 54, label: 'The causeway' },
   { p: 0.753, pos: wk(17), target: [bB.x, bB.y + 1, bB.z], fov: 54 },
-  { p: 0.762, pos: bridgeEye(0.3), target: bridgeAt(0.62, -24, 13), fov: 56, label: 'Over the abyss', mTarget: bridgeAt(0.62, -27, 10) } /* forward and down into the pit: the light column falling past the lit columnar wall */,
+  { p: 0.762, pos: bridgeEye(0.3), target: bridgeAt(0.5, -13, 30), fov: 56, label: 'Over the abyss', mTarget: bridgeAt(0.5, -17, 24) } /* forward and down into the pit: the light column falling past the lit columnar wall */,
   { p: 0.772, pos: bridgeEye(0.7), target: recIII(1.2), fov: 50 },
   { p: 0.782, pos: bridgeEye(0.8), target: recIII(0.2), fov: 46, label: 'Record III' } /* square on to the face, the fissure walls framing it */,
   // STEP 6: down the pit without turning round: from record III the view tips straight down (yaw held), the camera

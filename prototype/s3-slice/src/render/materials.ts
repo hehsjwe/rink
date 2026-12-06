@@ -544,7 +544,7 @@ float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1
   }
 }
 reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale * gSky;
-reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
+reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale * gSky;
 reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(uDirY.x, uDirY.y, vWPos.y) : 1.0) * gLit;
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
 `)

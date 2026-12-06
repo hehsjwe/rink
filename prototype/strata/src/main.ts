@@ -116,6 +116,16 @@ deepMat.uniforms.uBore.value = 1; deepMat.uniforms.uShaftC.value.set(BOREX.cx, B
 deepMat.uniforms.uShaftK.value = 1.0; deepMat.uniforms.uTint.value.setRGB(0.4, 0.41, 0.44); deepMat.uniforms.uSatK.value = 0.12; deepMat.uniforms.uLam.value = 0.12;
 deepMat.uniforms.uBasalt.value = 1; deepMat.uniforms.uUpTint.value = 0.7; deepMat.uniforms.uDirScale.value = 0.55; deepMat.uniforms.uNrmStrength.value = 0.55; deepMat.uniforms.uMacro.value = 0.5; deepMat.uniforms.uFarAlb.value.setRGB(0.12, 0.12, 0.13); deepMat.uniforms.uFarD.value.set(30, 120);
 deepMat.uniforms.uSkyFill.value.setRGB(0.42, 0.5, 0.6); deepMat.uniforms.uRadio.value.setRGB(0.05, 0.06, 0.07); deepMat.uniforms.uBounce.value.setRGB(0.12, 0.13, 0.15);
+// the fissure's neck above the vault: the same basalt, but lit by the vault's own lights (deepMat fades all direct light
+// out below -300 so the sun cannot reach the pit floor; that fade also killed the S6 lamps on this wall)
+const fissMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
+for (const k in deepMat.uniforms) { const v = (deepMat.uniforms as any)[k].value; (fissMat.uniforms as any)[k].value = v && v.clone && !v.isTexture ? v.clone() : v; }
+fissMat.uniforms.uDirY.value.set(-2000, -1990);
+// the Bore floor is the top of the cavern roof ('d-roof'): it sees the sky and sun only through the shaft's open top
+// 300 m up (analytic gate in the rock shader; its underside, the S4 ceiling, faces down and is untouched)
+const roofMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
+for (const k in deepMat.uniforms) { const v = (deepMat.uniforms as any)[k].value; (roofMat.uniforms as any)[k].value = v && v.clone && !v.isTexture ? v.clone() : v; }
+roofMat.uniforms.uShadowGate.value.set(-175, 0.85);
 // S4 upper wall: the sandstone the Bore was cut through, warm and stratified above the basalt (KB-06's warm strata)
 const deepWallMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 deepWallMat.uniforms.uBore.value = 1; deepWallMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); deepWallMat.uniforms.uShaftY.value.set(-340, -60); deepWallMat.uniforms.uDirY.value.set(-300, -170);
@@ -224,7 +234,7 @@ function updateColumnLod(cam: THREE.Vector3) {
 }
 function buildDeepMeshes() {
   for (const r of deepB.rock) {
-    const m = addMesh(r.geo, r.basalt === false ? deepWallMat.material : deepMat.material, r.key, true, r.key === 'd-fissure' || r.key === 'd-pit' ? groups.fissure : groups.deep); // pit and fissure are seen from S4 and from the vault
+    const m = addMesh(r.geo, r.basalt === false ? deepWallMat.material : r.key === 'd-fissure' ? fissMat.material : r.key === 'd-roof' ? roofMat.material : deepMat.material, r.key, true, r.key === 'd-fissure' || r.key === 'd-pit' ? groups.fissure : groups.deep); // pit and fissure are seen from S4 and from the vault
     const k = /^d-cols(L?)-(\d+)$/.exec(r.key);
     if (k) { const i = +k[2]; colLod[i] = colLod[i] ?? { hi: m, lo: m, c: new THREE.Vector3() }; if (k[1]) colLod[i].lo = m; else { colLod[i].hi = m; r.geo.computeBoundingSphere(); colLod[i].c.copy(r.geo.boundingSphere!.center); } }
   }
@@ -274,13 +284,13 @@ function buildVaultMeshes() {
     // vault upward, lamp by lamp, toward the strata it came through); each on an iron bracket into the wall
     const ys = [-377, -371, -365, -359, -353, -347, -341, -335, -327, -318, -309];
     funnelLamps = ys.map((y, k) => {
-      const a = BOREX_A0 + k * 1.37, r = funnelR(a, y) - 0.8;
+      const a = BOREX_A0 + k * 1.37, r = funnelR(a, y) - (y < -365 ? 4.5 : 1.7); // under the neck's ceiling they hang clear of it
       return new THREE.Vector3(BOREX.cx + Math.sin(a) * r, y, BOREX.cz + Math.cos(a) * r);
     });
     const g = new THREE.BufferGeometry().setFromPoints(funnelLamps); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(funnelLamps.length * 3), 3));
     addHalos([], groups.vault, 0, ''); // make sure the halo texture exists
-    funnelHalo = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, map: haloTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
-    funnelHalo.name = 'v-funnellamps'; funnelHalo.frustumCulled = false; groups.vault.add(funnelHalo);
+    funnelHalo = new THREE.Points(g, new THREE.PointsMaterial({ size: 4.4, map: haloTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    funnelHalo.name = 'v-funnellamps'; funnelHalo.frustumCulled = false; groups.fissure.add(funnelHalo);
     funnelBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), funnelLamps.length);
     const bk: THREE.BufferGeometry[] = [];
     funnelLamps.forEach((L, i) => {
@@ -288,8 +298,8 @@ function buildVaultMeshes() {
       const d = new THREE.Vector3(L.x - BOREX.cx, 0, L.z - BOREX.cz).normalize();
       bk.push(beam(L.clone().addScaledVector(d, 1.5).add(new THREE.Vector3(0, 0.3, 0)), L.clone().add(new THREE.Vector3(0, 0.2, 0)), 0.07, 0.07));
     });
-    funnelBulbs.name = 'v-funnellamps-bulbs'; groups.vault.add(funnelBulbs);
-    const br = new THREE.Mesh(mergeMetal(bk), metalOf('iron')); br.name = 'v-funnelbrackets'; groups.vault.add(br);
+    funnelBulbs.name = 'v-funnellamps-bulbs'; groups.fissure.add(funnelBulbs);
+    const br = new THREE.Mesh(mergeMetal(bk), metalOf('iron')); br.name = 'v-funnelbrackets'; groups.fissure.add(br);
   }
   const lg = new THREE.SphereGeometry(0.13, 10, 8);
   const lan = new THREE.InstancedMesh(lg, lampMat, vaultB.lanterns.length); vaultB.lanterns.forEach((p, i) => lan.setMatrixAt(i, new THREE.Matrix4().setPosition(p))); lan.name = 'v-lanterns'; groups.vault.add(lan);
@@ -644,13 +654,13 @@ function updateStrata(p: number, dt: number) {
       pb.position.copy(best); pb.color.setRGB(1, 0.64, 0.32); pb.intensity = 26; pb.distance = 48;
     }
   } else { pa.intensity = 0; pb.intensity = 0; }
-  if (p >= 0.8 && funnelHalo && funnelBulbs) {
+  if (p >= 0.74 && funnelHalo && funnelBulbs) {
     // S6: the front climbs the neck of the fissure; each lamp lights as it passes, and two lights ride the front up the
     // wall facing the camera (so the opening above is lit stone, not a black disc)
     const fr = THREE.MathUtils.lerp(-392, -296, THREE.MathUtils.smoothstep(ending, 0.5, 1.0));
     const col = funnelHalo.geometry.getAttribute('color') as THREE.BufferAttribute; const c = new THREE.Color();
     funnelLamps.forEach((L, i) => {
-      const lit = THREE.MathUtils.clamp((fr - L.y) / 5, 0, 1);
+      const lit = Math.max(0.3, THREE.MathUtils.clamp((fr - L.y) / 5, 0, 1)); // dormant: a low keeper's flame, the way down
       col.setXYZ(i, lit * 1.0, lit * 0.7, lit * 0.42);
       funnelBulbs!.setColorAt(i, c.setRGB(0.05 + 2.9 * lit, 0.04 + 1.8 * lit, 0.03 + 0.85 * lit));
     });
@@ -658,11 +668,13 @@ function updateStrata(p: number, dt: number) {
     const g = THREE.MathUtils.smoothstep(ending, 0.5, 0.62);
     if (g > 0) {
       const camA = Math.atan2(camera.position.x - BOREX.cx, camera.position.z - BOREX.cz);
-      [[Math.PI - 0.5, 0], [Math.PI + 0.6, -7]].forEach(([da, dy], i) => {
-        const b = bounces[i], a = camA + da, y = Math.min(-300, fr + dy), r = funnelR(a, y) - 3;
-        b.visible = true; b.position.set(BOREX.cx + Math.sin(a) * r, y, BOREX.cz + Math.cos(a) * r);
-        b.color.setRGB(1.0, 0.6, 0.3); b.distance = 30; b.intensity = 16 * g;
-      });
+      // one light settles in the mouth of the neck and lights its whole underside (the disc the camera looks into);
+      // the other rides the front up the wall facing the camera until it is lost in the pit above
+      const b0 = bounces[0]; b0.visible = true; b0.position.set(BOREX.cx, Math.max(-374, Math.min(-366, fr)), BOREX.cz);
+      b0.color.setRGB(1.0, 0.6, 0.3); b0.distance = 48; b0.intensity = 240 * g;
+      const b1 = bounces[1], a = camA + Math.PI, y = Math.min(-312, fr - 4), r = funnelR(a, y) - 2.5;
+      b1.visible = true; b1.position.set(BOREX.cx + Math.sin(a) * r, y, BOREX.cz + Math.cos(a) * r);
+      b1.color.setRGB(1.0, 0.62, 0.32); b1.distance = 26; b1.intensity = 90 * g;
     }
   }
   codexWake = Math.max(0, codexWake - dt / 6);
@@ -726,7 +738,7 @@ function update(dt: number) {
   if (built.deep && groups.deep.visible) updateColumnLod(camPos);
   if (built.s3) { s3.update(camPos, P.lod0R, profileName === 'high', groups.s3.visible); s3.pump(CAPTURE ? 1e9 : P.buildMs); }
   // uniforms
-  for (const m of [rock, upperMat, deepMat, deepWallMat, vaultMat, boreMat]) m.uniforms.uTime.value = time;
+  for (const m of [rock, upperMat, deepMat, deepWallMat, fissMat, roofMat, vaultMat, boreMat]) m.uniforms.uTime.value = time;
   const spotCol = new THREE.Color().copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.0024);
   const am = atmo.march.uniforms;
   am.uTime.value = time; am.uSpotPos.value.copy(seeker.light.position); am.uSpotDir.value.copy(seeker.dir);
@@ -827,7 +839,7 @@ const api = {
   audio: () => ({ ctx: audio.ctx ? audio.ctx.state : null, muted: audio.muted, volume: audio.volume }),
   camera: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(3)), dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)), fov: +camera.fov.toFixed(2) }),
   seeker: () => ({ hit: seeker.hit.toArray().map((v) => +v.toFixed(2)), hitName: seeker.hitName, intensity: +seeker.effIntensity.toFixed(1) }),
-  pathReport, meanLuma, buildAll,
+  scene3: () => scene, cam3: () => camera, pathReport, meanLuma, buildAll, uOfS: (x: number) => timeline.uOfS(x), sOfU: (x: number) => timeline.sOfU(x),
   passReport(sunToo = false) {
     const sm = renderer.shadowMap as any, info = renderer.info;
     const orig = sm.render; let scs = 0, st = 0;
