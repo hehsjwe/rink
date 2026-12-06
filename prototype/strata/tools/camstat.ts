@@ -24,3 +24,17 @@ for (let k = 0; k < ks.length - 1; k++) {
   if (deg > 25 || mx > 60) rows.push(`${ks[k].p.toFixed(4)}-${ks[k + 1].p.toFixed(4)} ${deg.toFixed(0)}deg peak ${mx.toFixed(0)} ${ks[k].label ?? ''}`);
 }
 console.log(rows.join('\n'));
+// STEP 6 report: the STEP 4+ problem points, per 1 % of the new scroll and per screen height (pages = 60 * stretch)
+{
+  const pages = Math.round(60 * tl.stretch), scr = pages / 100; // screens per 1 % of scroll
+  const win = (u0: number, u1: number) => { let m = 0, prev: any = null; const s0 = tl.sOfU(u0), s1 = tl.sOfU(u1); for (let s = s0; s <= s1; s += step) { tl.sample(tl.uOfS(s), false, p); const d = p.target.clone().sub(p.pos).normalize(); if (prev) m = Math.max(m, d.angleTo(prev) * 180 / Math.PI * 0.01 / step); prev = d; } return m; };
+  const pts: [string, number, number][] = [['Throat 1 (u 0.288-0.300)', 0.288, 0.300], ['S3 exit (0.536-0.546)', 0.536, 0.546], ['S4 0.600', 0.595, 0.605], ['S4 0.737 region (0.728-0.746)', 0.728, 0.746], ['S4 0.787 region (0.780-0.795)', 0.780, 0.795], ['whole path', 0, 1]];
+  console.log(`pages ${pages} (1 % scroll = ${scr.toFixed(2)} screens)`);
+  for (const [n, a, b] of pts) { const m = win(a, b); console.log(`${n}: ${m.toFixed(1)} deg/1% scroll = ${(m / scr).toFixed(1)} deg/screen`); }
+  // portrait too
+  let mp = 0, prev: any = null; for (let s = 0; s <= 1; s += step) { tl.sample(tl.uOfS(s), true, p); const d = p.target.clone().sub(p.pos).normalize(); if (prev) mp = Math.max(mp, d.angleTo(prev) * 180 / Math.PI * 0.01 / step); prev = d; }
+  console.log(`portrait whole path: ${mp.toFixed(1)} deg/1% scroll = ${(mp / scr).toFixed(1)} deg/screen`);
+  // share of the scroll above 30 deg / 1 %
+  let over = 0, tot2 = 0; prev = null; for (let s = 0; s <= 1; s += step) { tl.sample(tl.uOfS(s), false, p); const d = p.target.clone().sub(p.pos).normalize(); if (prev) { tot2++; if (d.angleTo(prev) * 180 / Math.PI * 0.01 / step > 30) over++; } prev = d; }
+  console.log(`scroll share above 30 deg/1%: ${(100 * over / tot2).toFixed(1)} %`);
+}

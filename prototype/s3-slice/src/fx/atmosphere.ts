@@ -62,6 +62,7 @@ void main() {
     ds = dist * (u1 * u1 - u0 * u0);
     vec3 p = uCamPos + rd * t;
     float rho = density(p);
+    if (openTop) rho *= mix(1.0, 0.4, smoothstep(10.0, 60.0, t)); // looking up a shaft at dusk: the far column thins so the sky and clouds read through it (STEP 5)
     // ambient light in the haze: diffuse sky from the openings, pooled under the wells and fading with depth, so
     // distance reads as layers of lighter air (aerial perspective) while the abyss still goes dark, not grey
     vec3 S = uFogCol * (0.04 + skyField(p) * uSkyAmb * (0.3 + 1.5 * exp(-p.x * p.x / 70.0)));

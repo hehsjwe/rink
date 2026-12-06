@@ -19,10 +19,11 @@ export const SPINE = { r: 8.4, turns: 2.0, plates: 36, y0: VAULT.spineY0 + 6, y1
 const sphR = (y: number) => Math.sqrt(Math.max(0, VAULT.r * VAULT.r - (y - VAULT.cy) ** 2));
 
 export interface Plate { mesh: THREE.Mesh; base: THREE.Quaternion; pos: THREE.Vector3; ang: number; rec: ExtraRecord; open: number }
-export interface VaultBuild { rock: { key: string; geo: THREE.BufferGeometry }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'bronze' }[]; seams: THREE.BufferGeometry; core: THREE.BufferGeometry; lanterns: THREE.Vector3[]; plates: { geo: THREE.BufferGeometry; pos: THREE.Vector3; ang: number; rec: ExtraRecord }[]; records: ExtraRecord[] }
+export interface VaultBuild { rock: { key: string; geo: THREE.BufferGeometry }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'bronze' }[]; seams: THREE.BufferGeometry; core: THREE.BufferGeometry; lanterns: THREE.Vector3[]; indexLamps: THREE.Vector3[]; plates: { geo: THREE.BufferGeometry; pos: THREE.Vector3; ang: number; rec: ExtraRecord }[]; records: ExtraRecord[] }
 
 export function buildVault(idBase: number): VaultBuild {
   const rock: VaultBuild['rock'] = [];
+  const indexLamps: THREE.Vector3[] = [];
   const seamAt = (a: number) => { const s = (a / (Math.PI * 2)) * SEAMS; return Math.abs(s - Math.round(s)) * (Math.PI * 2 / SEAMS) * VAULT.r; }; // metres to the nearest seam
   // vault shell: obsidian-dark rock, smoothed by water, seams cut as shallow channels from the crown to the floor
   const top = -380, bot = VAULT.cy - VAULT.r + 2;
@@ -50,11 +51,13 @@ export function buildVault(idBase: number): VaultBuild {
   // repeated human-sized unit is what gives the 108 m sphere its scale; the seams stay clear as the light's roads.
   {
     const idx: THREE.BufferGeometry[] = [], bay = (Math.PI * 2) / SEAMS;
+    let tier = 0;
     const place = (g: THREE.BufferGeometry, a: number, tilt: number, r: number, y: number) => {
       g.rotateX(-tilt); g.rotateY(a); g.translate(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r); return g;
     };
     for (let y = bot + 7.5; y < top - 4; y += 6.4) {
       const r0 = sphR(y), tilt = Math.asin(THREE.MathUtils.clamp((y - VAULT.cy) / VAULT.r, -1, 1));
+      tier++;
       if (Math.abs(tilt) > 1.05) continue;
       for (let k = 0; k < SEAMS; k++) {
         const a = (k + 0.5) * bay, chord = 2 * r0 * Math.sin(bay / 2) - 1.6;
@@ -62,6 +65,8 @@ export function buildVault(idBase: number): VaultBuild {
         const rnd = (j: number) => hash1(k * 131 + Math.round(y) * 17 + j);
         // the ledge: a dressed cornice, its top a little worn
         idx.push(place(rockBox(V(chord, 0.55, 1.9), V(0, 0, 0), V(Math.ceil(chord / 1.2), 1, 2), { chipR: 0.14, chip: 0.14, erosion: 0.35, seed: k + y }), a, 0, r0 * Math.cos(bay / 2) - 0.2, y));
+        // a keeper's lamp on some ledges: points of warm light across the sphere (they give the dark its depth)
+        if (hash1(k * 71 + tier * 13 + 3) < 0.16) { const al = a + (hash1(k + tier * 5) - 0.5) * bay * 0.6, rl = r0 * Math.cos(bay / 2) - 1.0; indexLamps.push(V(cx + Math.sin(al) * rl, y + 0.55, cz + Math.cos(al) * rl)); }
         // tablets standing on it, leaning back toward the wall
         const nT = Math.max(2, Math.floor(chord / 1.9));
         for (let j = 0; j < nT; j++) {
@@ -157,7 +162,7 @@ export function buildVault(idBase: number): VaultBuild {
       id++;
     }
   }
-  return { rock, metal: [{ key: 'v-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'v-bronze', geo: mergeMetal(bronze), kind: 'bronze' }], seams: mergeMetal(seamParts), core, lanterns, plates, records };
+  return { rock, metal: [{ key: 'v-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'v-bronze', geo: mergeMetal(bronze), kind: 'bronze' }], seams: mergeMetal(seamParts), core, lanterns, indexLamps, plates, records };
 }
 
 /** Seam and core light: unlit, additive, a front that rises with uProg (0..1 over the vault's height), from below. */

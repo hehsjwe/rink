@@ -18,7 +18,9 @@ import type { CameraKey } from '@s3/engine/camera/timeline';
  *     speed in pixels and only the turns get more scroll.
  *  4. Everything is a pure function of s, so reverse scrolling replays exactly.
  */
-export const TURN_CAP = 30; // degrees per 1 % of scroll, desktop and portrait
+export const TURN_CAP = 29; // degrees per 1 % of scroll (1 under the 30 target: the table and the finite-difference check add ~0.8)
+/** Page height in screens: 1 % of scroll = 0.96 screens, so the cap is also ~31 degrees per screen height. */
+export const PAGES = 96;
 const SPEED_CAP = 60; // metres per 1 % of scroll (flights stay fast but not a blur)
 const N = 12000;
 
@@ -59,6 +61,8 @@ export class StrataTimeline {
   /** Total scroll length relative to the un-timed path (page height multiplier). */
   readonly stretch: number;
   lookAheadMax = 0;
+  /** Scroll share left for the base pace (straight stretches) and the share the turns and travel need. */
+  basePace = 0; needShare = 0;
   readonly rate = { turnU: new Float32Array(N + 1), speedU: new Float32Array(N + 1) };
 
   constructor(keys: CameraKey[]) {
@@ -78,14 +82,24 @@ export class StrataTimeline {
       this.rate.turnU[i] = turn; this.rate.speedU[i] = speed;
     }
     this.rate.turnU[0] = this.rate.turnU[1]; this.rate.speedU[0] = this.rate.speedU[1];
-    for (let i = 0; i <= N; i++) w[i] = Math.max(1, this.rate.turnU[i] / TURN_CAP, this.rate.speedU[i] / SPEED_CAP);
-    // smooth (so the camera eases into a slow stretch), then make sure smoothing did not dip below the need
-    let ws = w; for (let it = 0; it < 3; it++) { ws = gauss(ws, N * 0.0012); for (let i = 0; i <= N; i++) ws[i] = Math.max(ws[i], w[i]); }
-    ws = gauss(ws, N * 0.0006); for (let i = 0; i <= N; i++) ws[i] = Math.max(ws[i], w[i] * 0.98);
+    // exact allocation (STEP 6 final): every cell of u gets at least the scroll share its turn needs at TURN_CAP degrees
+    // per 1 % of scroll (and its travel at SPEED_CAP metres per 1 %); what is left is spread evenly as the base pace.
+    // The need is smoothed first (max with itself) so the camera eases into a slow turn instead of braking at its edge.
+    const need = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) need[i] = Math.max(this.rate.turnU[i] / TURN_CAP, this.rate.speedU[i] / SPEED_CAP) / N; // share of the whole scroll
+    let ns = need; for (let it = 0; it < 2; it++) { ns = gauss(ns, N * 0.0008); for (let i = 0; i <= N; i++) ns[i] = Math.max(ns[i], need[i]); }
+    let sumNeed = 0; for (let i = 0; i <= N; i++) sumNeed += ns[i];
+    let lo = 0, hi = 4;
+    // dwell: the first frame (S1, the poster) and the ending (S6) get more base pace than the transit strata
+    const dwell = (u: number) => 1 + 1.3 * THREE.MathUtils.smoothstep(0.12 - u, 0, 0.02) + 2.2 * THREE.MathUtils.smoothstep(u - 0.935, 0, 0.02);
+    const dw = new Float32Array(N + 1); for (let i = 0; i <= N; i++) dw[i] = dwell(i / N);
+    for (let it = 0; it < 60; it++) { const b = (lo + hi) / 2; let t = 0; for (let i = 0; i <= N; i++) t += Math.max(ns[i], (b * dw[i]) / N); if (t > 1) hi = b; else lo = b; }
+    this.basePace = lo; this.needShare = sumNeed;
+    for (let i = 0; i <= N; i++) w[i] = Math.max(ns[i], (lo * dw[i]) / N);
     let acc = 0; this.sOfUTab[0] = 0;
-    for (let i = 1; i <= N; i++) { acc += (ws[i - 1] + ws[i]) / 2; this.sOfUTab[i] = acc; }
+    for (let i = 1; i <= N; i++) { acc += (w[i - 1] + w[i]) / 2; this.sOfUTab[i] = acc; }
     for (let i = 0; i <= N; i++) this.sOfUTab[i] /= acc;
-    this.stretch = acc / N;
+    this.stretch = PAGES / 60;
     // invert
     let j = 0;
     for (let i = 0; i <= N; i++) {

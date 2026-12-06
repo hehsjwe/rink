@@ -143,7 +143,7 @@ function galleries() {
   return g;
 }
 
-export interface DeepBuild { rock: { key: string; geo: THREE.BufferGeometry; basalt?: boolean }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'iron' }[]; crystal: THREE.BufferGeometry; glow: THREE.BufferGeometry; crystalSpots: THREE.Vector3[]; records: ExtraRecord[]; facades: Facade[]; colliders: Box[] }
+export interface DeepBuild { rock: { key: string; geo: THREE.BufferGeometry; basalt?: boolean }[]; metal: { key: string; geo: THREE.BufferGeometry; kind: 'alloy' | 'iron' }[]; crystal: THREE.BufferGeometry; glow: THREE.BufferGeometry; crystalSpots: THREE.Vector3[]; pitLamps: THREE.Vector3[]; records: ExtraRecord[]; facades: Facade[]; colliders: Box[] }
 
 /** Pit wall radius: columnar facets (about 1.6 m) falling 100 m to the fissure. */
 function pitRad(a: number, y: number) { const col = (a * 15) / 1.6, ci = Math.floor(col), cf = col - ci; return DEEP.pitR + 1.2 * fbm3(Math.sin(a) * 2, y * 0.03, Math.cos(a) * 2, 2) - 0.3 * (Math.abs(cf - 0.5) * 2) ** 2 + 0.4 * (hash1(ci * 5 + 3) - 0.5) + 0.3 * roughNoise(Math.sin(a) * 15, y, Math.cos(a) * 15); }
@@ -182,6 +182,14 @@ export function buildDeep(idBase: number): DeepBuild {
     radius: pitRad,
     ao: (_a, y) => 0.35 + 0.3 * smooth(FISSURE.y1, FLOOR_Y, y),
   }) });
+  // keepers' lamps down the pit wall: a slow spiral of small warm points falling away into the dark, the only way the
+  // eye can read 100 m of depth through the haze (each on an iron bracket into the columns)
+  const pitLamps: THREE.Vector3[] = [];
+  for (let k = 0; k < 11; k++) {
+    const y = FLOOR_Y - 7 - k * 8.6 - 2 * hash1(k * 5 + 1), a = BRIDGE.a + 0.9 + k * 0.83 + 0.3 * hash1(k * 9);
+    const r = pitRad(a, y) - 0.9;
+    pitLamps.push(V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r));
+  }
   // ---------------------------------------------------------------- the column forest
   const walk = walkPts();
   const bA = BRIDGE_START(), bB = BRIDGE_END();
@@ -367,8 +375,9 @@ export function buildDeep(idBase: number): DeepBuild {
     },
     ao: () => 0.4,
   }) });
+  for (const L of pitLamps) { const d = V(L.x - cx, 0, L.z - cz).normalize(); iron.push(beam(L.clone().addScaledVector(d, 1.05).add(V(0, 0.25, 0)), L.clone().add(V(0, 0.18, 0)), 0.06, 0.06)); }
   void noise3;
-  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), glow, crystalSpots, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
+  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), glow, crystalSpots, pitLamps, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
 }
 
 function rotY(g: THREE.BufferGeometry, about: THREE.Vector3, ang: number) {

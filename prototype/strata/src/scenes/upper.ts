@@ -79,7 +79,7 @@ export function buildUpper(idBase: number): UpperBuild {
   const rock: UpperBuild['rock'] = [], metal: UpperBuild['metal'] = [];
   const colliders: Box[] = [];
   // ---------------------------------------------------------------- shaft wall
-  const ys = gridLines(UPPER.y0 - 2, UPPER.rim, 0.85, RINGS_U.flatMap((y) => [y - 0.9, y - 0.7, y, y + 0.15, y + 0.3, y + 3.2, y + 3.35, y + 3.5, y + 3.7]).concat([WALL_I.y0 - 3, WALL_I.y0 + WALL_I.h + 3, 6.2, 6.6]));
+  const ys = gridLines(UPPER.y0 - 2, UPPER.rim, 0.85, RINGS_U.flatMap((y) => [y - 0.9, y - 0.7, y, y + 0.15, y + 0.3, y + 3.2, y + 3.35, y + 3.5, y + 3.7]).concat([WALL_I.y0 - 3, WALL_I.y0 + WALL_I.h + 3, 6.2, 6.6, 32, 66, 100, 134, 160]));
   const throatA = Math.PI; // toward -z (the S3 passage)
   const shell = (lo: number, hi: number, key: string) => rock.push({ key, geo: radialShell({
     cx, cz, ys: ys.filter((y) => y >= lo - 1e-6 && y <= hi + 1e-6), nu: 380, radius: shaftR, ao: ringAO,

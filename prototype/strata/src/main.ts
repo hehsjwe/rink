@@ -28,6 +28,7 @@ import { buildUpper, figureGeometry } from './scenes/upper';
 import { DOORS, buildDeep } from './scenes/deep';
 import { buildVault, makeEnergyMaterial, SPINE } from './scenes/vault';
 import { pickFacade, type ExtraRecord } from './world/facade';
+import { beam, mergeMetal } from './world/geo';
 import { V } from './world/geo';
 import { UPPER, BOREX, VAULT, RANGES } from './world/zones';
 import { KEYS as LIGHTKEYS, keyAt, keyFade, envAt, newEnv, makeSky, type KeyId } from './env';
@@ -230,11 +231,36 @@ function buildDeepMeshes() {
   for (const m of deepB.metal) addMesh(m.geo, metalOf(m.kind), m.key, true, groups.deep);
   const c = new THREE.Mesh(deepB.crystal, crystalMat); c.name = 'd-crystal'; groups.deep.add(c);
   const gl = new THREE.Mesh(deepB.glow, galleryMat); gl.name = 'd-galleries'; groups.deep.add(gl);
+  addHalos(deepB.pitLamps, groups.fissure, 2.4, 'd-pitlamps');
   built.deep = true;
 }
 interface PlateObj { mesh: THREE.Mesh; base: THREE.Quaternion; ang: number; rec: ExtraRecord; open: number }
 const plates: PlateObj[] = [];
+// small warm lamps far away: a halo sprite around each (the bulb alone is sub-pixel at 30-100 m)
+let haloTex: THREE.Texture | null = null;
+let funnelLamps: THREE.Vector3[] = [], funnelHalo: THREE.Points | null = null, funnelBulbs: THREE.InstancedMesh | null = null;
+/** Radius of the fissure's neck above the vault (same construction as deep.ts 'd-fissure', without the noise). */
+function funnelR(a: number, y: number) {
+  const ell = 1 / Math.sqrt((Math.sin(a) / 9) ** 2 + (Math.cos(a) / 4.5) ** 2);
+  const sph = Math.sqrt(Math.max(0, 54 * 54 - (y + 420) ** 2));
+  const sm = (e0: number, e1: number, x: number) => { const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const base = THREE.MathUtils.lerp(ell, Math.max(ell, sph), sm(-368, -381, y));
+  return THREE.MathUtils.lerp(base, 15, sm(-342, -331, y));
+}
+const BOREX_A0 = 40 * Math.PI / 180 + Math.PI; // opposite the S6 camera, so the first lamps face it
+function addHalos(pts: THREE.Vector3[], group: THREE.Group, size: number, name: string) {
+  if (!haloTex) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c2 = cv.getContext('2d')!;
+    const gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,160,1)'); gr.addColorStop(0.18, 'rgba(255,170,90,0.55)'); gr.addColorStop(1, 'rgba(255,140,60,0)');
+    c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64); haloTex = new THREE.CanvasTexture(cv);
+  }
+  if (!pts.length) return;
+  const halo = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ size, map: haloTex, color: new THREE.Color(1, 0.7, 0.42), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  halo.name = name; halo.frustumCulled = false; group.add(halo);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), lampMat, pts.length); pts.forEach((p, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().setPosition(p))); bulbs.name = name + '-bulbs'; group.add(bulbs);
+}
 function buildVaultMeshes() {
+  addHalos(vaultB.indexLamps, groups.vault, 1.8, 'v-indexlamps');
   for (const r of vaultB.rock) addMesh(r.geo, vaultMat.material, r.key, true, groups.vault);
   for (const m of vaultB.metal) addMesh(m.geo, metalOf(m.kind), m.key, true, groups.vault);
   const seams = new THREE.Mesh(vaultB.seams, seamMat); seams.name = 'v-seams'; seams.frustumCulled = false; groups.vault.add(seams);
@@ -242,6 +268,28 @@ function buildVaultMeshes() {
   {
     const pts: THREE.Vector3[] = []; for (let y = -384; y <= -300; y += 4) pts.push(new THREE.Vector3(BOREX.cx + 0.9 * Math.sin(y * 0.11) + 0.6, y, BOREX.cz + 0.5 * Math.cos(y * 0.07)));
     const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.22, 6, false), threadMat); th.name = 'v-thread'; th.frustumCulled = false; groups.vault.add(th);
+  }
+  {
+    // S6: keepers' lamps up the neck of the fissure, dark until the rising light reaches each one (the light leaves the
+    // vault upward, lamp by lamp, toward the strata it came through); each on an iron bracket into the wall
+    const ys = [-377, -371, -365, -359, -353, -347, -341, -335, -327, -318, -309];
+    funnelLamps = ys.map((y, k) => {
+      const a = BOREX_A0 + k * 1.37, r = funnelR(a, y) - 0.8;
+      return new THREE.Vector3(BOREX.cx + Math.sin(a) * r, y, BOREX.cz + Math.cos(a) * r);
+    });
+    const g = new THREE.BufferGeometry().setFromPoints(funnelLamps); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(funnelLamps.length * 3), 3));
+    addHalos([], groups.vault, 0, ''); // make sure the halo texture exists
+    funnelHalo = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, map: haloTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    funnelHalo.name = 'v-funnellamps'; funnelHalo.frustumCulled = false; groups.vault.add(funnelHalo);
+    funnelBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), funnelLamps.length);
+    const bk: THREE.BufferGeometry[] = [];
+    funnelLamps.forEach((L, i) => {
+      funnelBulbs!.setMatrixAt(i, new THREE.Matrix4().setPosition(L)); funnelBulbs!.setColorAt(i, new THREE.Color(0.05, 0.04, 0.03));
+      const d = new THREE.Vector3(L.x - BOREX.cx, 0, L.z - BOREX.cz).normalize();
+      bk.push(beam(L.clone().addScaledVector(d, 1.5).add(new THREE.Vector3(0, 0.3, 0)), L.clone().add(new THREE.Vector3(0, 0.2, 0)), 0.07, 0.07));
+    });
+    funnelBulbs.name = 'v-funnellamps-bulbs'; groups.vault.add(funnelBulbs);
+    const br = new THREE.Mesh(mergeMetal(bk), metalOf('iron')); br.name = 'v-funnelbrackets'; groups.vault.add(br);
   }
   const lg = new THREE.SphereGeometry(0.13, 10, 8);
   const lan = new THREE.InstancedMesh(lg, lampMat, vaultB.lanterns.length); vaultB.lanterns.forEach((p, i) => lan.setMatrixAt(i, new THREE.Matrix4().setPosition(p))); lan.name = 'v-lanterns'; groups.vault.add(lan);
@@ -314,6 +362,7 @@ const rig = new CameraRig(camera, timeline as any);
 rig.capture = CAPTURE;
 const spacer = document.getElementById('spacer')!;
 const scroll = new ScrollController(spacer, Math.round(60 * timeline.stretch)); // page grows with the turn budget (straight stretches keep their pixel speed)
+scroll.maxRate = 0.035; scroll.jumpRate = 0.08; scroll.maxAccel = 0.12; // STEP 6: camera speed limit (progress/s); a normal wheel or swipe stays under it, flings and jumps fly
 /** World progress u (scene ranges, light keys, records): the scroll progress re-timed by the camera's turn budget. */
 let WP = 0;
 const toScroll = (u: number) => timeline.sOfU(u);
@@ -461,6 +510,12 @@ const endCount = document.getElementById('end-count')!;
 statsEl.hidden = !params.has('stats');
 const status = (t: string) => { statusEl.textContent = t; };
 // chapter index: one entry per stratum, keyboard reachable, jumps by native scroll
+// STEP 6 navigation: a jump is a continuous fly-through at the jump speed limit (no cut, no fade to black); with
+// reduced motion it is a cut, which is what that setting asks for
+function jump(target: number) {
+  if (reduced || CAPTURE) { scroll.scrollToProgress(target); scroll.raw = target; scroll.p = target; scroll.v = 0; return; }
+  scroll.jumpTo(target);
+}
 const SCENES = [
   { label: 'I · The Rim', p: 0.0 }, { label: 'II · The Iron Stratum', p: 0.12 }, { label: 'III · The Carved Stratum', p: RANGES.s3[0] + 0.001 },
   { label: 'IV · The Deep Stratum', p: 0.664 }, { label: 'V · The Index', p: 0.826 }, { label: 'VI · Light carries time', p: 0.955 },
@@ -469,11 +524,11 @@ const nav = document.getElementById('nav')!;
 SCENES.forEach((s, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'n'; b.dataset.i = String(i);
   b.innerHTML = `<i></i><span>${s.label}</span>`; b.setAttribute('aria-label', `Go to ${s.label}`);
-  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(toScroll(s.p), !reduced && !CAPTURE); });
+  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); jump(toScroll(s.p)); });
   nav.appendChild(b);
 });
 document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); if (!CAPTURE) audio.setMuted(false); scroll.scrollToProgress(toScroll(0.012), !reduced); });
-document.getElementById('again')!.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(0, !reduced && !CAPTURE); introEl.classList.remove('gone'); });
+document.getElementById('again')!.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); jump(0); });
 document.getElementById('begin-quiet')!.addEventListener('click', () => { introEl.classList.add('gone'); audio.setMuted(true); scroll.scrollToProgress(toScroll(0.012), !reduced); });
 // ---------------------------------------------------------------- sound (procedural, starts only from a click / tap / key)
 const audio = new StrataAudio();
@@ -535,7 +590,7 @@ function updateStrata(p: number, dt: number) {
     const v = THREE.MathUtils.smoothstep(p, 0.81, 0.835), w = Math.max(ending, codexWake * 0.5);
     fillE.color.setRGB(1.0, 0.6, 0.3); fillE.position.set(BOREX.cx + 12, VAULT.cy - 60, BOREX.cz + 20); fillE.target.position.set(BOREX.cx, VAULT.cy, BOREX.cz);
     fillW.color.setRGB(0.55, 0.65, 0.85); fillW.position.set(BOREX.cx - 10, VAULT.cy + 60, BOREX.cz - 14); fillW.target.position.set(BOREX.cx, VAULT.cy, BOREX.cz);
-    fillE.intensity = v * (0.55 + 0.9 * w); fillW.intensity = v * 0.3 * (1 - 0.5 * w);
+    fillE.intensity = v * (0.85 + 0.6 * w); fillW.intensity = v * 0.42 * (1 - 0.5 * w);
     fillE.updateMatrixWorld(); fillE.target.updateMatrixWorld(); fillW.updateMatrixWorld(); fillW.target.updateMatrixWorld();
   } else if (fillE.position.y < -100) {
     fillE.color.set(0xa08c72); fillE.position.set(-30, 12, -60); fillE.target.position.set(0, 0, -60);
@@ -589,6 +644,27 @@ function updateStrata(p: number, dt: number) {
       pb.position.copy(best); pb.color.setRGB(1, 0.64, 0.32); pb.intensity = 26; pb.distance = 48;
     }
   } else { pa.intensity = 0; pb.intensity = 0; }
+  if (p >= 0.8 && funnelHalo && funnelBulbs) {
+    // S6: the front climbs the neck of the fissure; each lamp lights as it passes, and two lights ride the front up the
+    // wall facing the camera (so the opening above is lit stone, not a black disc)
+    const fr = THREE.MathUtils.lerp(-392, -296, THREE.MathUtils.smoothstep(ending, 0.5, 1.0));
+    const col = funnelHalo.geometry.getAttribute('color') as THREE.BufferAttribute; const c = new THREE.Color();
+    funnelLamps.forEach((L, i) => {
+      const lit = THREE.MathUtils.clamp((fr - L.y) / 5, 0, 1);
+      col.setXYZ(i, lit * 1.0, lit * 0.7, lit * 0.42);
+      funnelBulbs!.setColorAt(i, c.setRGB(0.05 + 2.9 * lit, 0.04 + 1.8 * lit, 0.03 + 0.85 * lit));
+    });
+    col.needsUpdate = true; funnelBulbs.instanceColor!.needsUpdate = true;
+    const g = THREE.MathUtils.smoothstep(ending, 0.5, 0.62);
+    if (g > 0) {
+      const camA = Math.atan2(camera.position.x - BOREX.cx, camera.position.z - BOREX.cz);
+      [[Math.PI - 0.5, 0], [Math.PI + 0.6, -7]].forEach(([da, dy], i) => {
+        const b = bounces[i], a = camA + da, y = Math.min(-300, fr + dy), r = funnelR(a, y) - 3;
+        b.visible = true; b.position.set(BOREX.cx + Math.sin(a) * r, y, BOREX.cz + Math.cos(a) * r);
+        b.color.setRGB(1.0, 0.6, 0.3); b.distance = 30; b.intensity = 16 * g;
+      });
+    }
+  }
   codexWake = Math.max(0, codexWake - dt / 6);
   if (audio.ctx) audio.update(dt, p, scrollSpeed, keyId as 'upper', state.selected >= 0 ? state.level[state.selected] : litNow, woken.size, Math.max(ending, codexWake * 0.5), ending);
   coreMat.uniforms.uTime.value = time; seamMat.uniforms.uTime.value = time;
@@ -748,6 +824,7 @@ const api = {
   selectRecord(id: number) { return fsm.request(focusFor(records[id]), 0); },
   state: () => ({ fsm: fsm.state, weight: +fsm.weight.toFixed(3), p: +WP.toFixed(4), selected: state.selected, selT: state.selT, glowing: state.activeCount, woken: woken.size, profile: profileName, dpr, key: keyId, ending: +ending.toFixed(3), locked: scroll.locked, scrollY: scrollY, built: { ...built }, visible: Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.visible])), focusKind: fsm.current?.kind ?? null, panel: (panel.querySelector('.t') as HTMLElement).textContent }),
   level: (id: number) => state.level[id],
+  audio: () => ({ ctx: audio.ctx ? audio.ctx.state : null, muted: audio.muted, volume: audio.volume }),
   camera: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(3)), dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)), fov: +camera.fov.toFixed(2) }),
   seeker: () => ({ hit: seeker.hit.toArray().map((v) => +v.toFixed(2)), hitName: seeker.hitName, intensity: +seeker.effIntensity.toFixed(1) }),
   pathReport, meanLuma, buildAll,
@@ -828,7 +905,7 @@ if (params.has('bench') && !CAPTURE) {
     await new Promise<void>((done) => {
       const step = (now: number) => {
         if (t0 < 0) { t0 = now; last = now; }
-        const s = Math.min(1, (now - t0) / 1000 / secs); scroll.scrollToProgress(s);
+        const s = Math.min(1, (now - t0) / 1000 / secs); scroll.scrollToProgress(s); scroll.raw = s; scroll.p = s; scroll.v = 0; // the bench drives the camera directly (no speed limit)
         const dt = now - last; last = now;
         const u = timeline.uOfS(s); const i = ranges.findIndex((r) => u >= r[0] && u <= r[1]);
         if (dt > 0 && i >= 0 && now - t0 > 500) buckets[names[i]].push(dt);

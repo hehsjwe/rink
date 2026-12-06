@@ -43,7 +43,7 @@ export function makeRockMaterial(maps: RockMaps, set: RockSet, stateTex: THREE.D
     uTime: { value: 0 }, uDirScale: { value: 1 }, uAmbScale: { value: 1 }, uCrack: { value: 1 },
     uBore: { value: 0 },
     // shaft top-light (uBore = 1): axis xz, light fades over y0..y1, direct light fades over dy0..dy1; tint/saturation/laminae for other strata (STEP 4)
-    uShaftC: { value: new THREE.Vector2(0, -246) }, uShaftY: { value: new THREE.Vector2(-170, 150) }, uDirY: { value: new THREE.Vector2(30, 140) }, uShaftK: { value: 1.6 }, uShadowGate: { value: new THREE.Vector2(1e9, 0) },
+    uShaftC: { value: new THREE.Vector2(0, -246) }, uShaftY: { value: new THREE.Vector2(-170, 150) }, uDirY: { value: new THREE.Vector2(30, 140) }, uShaftK: { value: 1.6 }, uGateTop: { value: new THREE.Vector2(140, 49) }, uShadowGate: { value: new THREE.Vector2(1e9, 0) },
     uTint: { value: new THREE.Color(1, 1, 1) }, uSatK: { value: 1 }, uLam: { value: 1 }, uMacro: { value: 0 }, uBasalt: { value: 0 }, uPolish: { value: 0 }, uUpTint: { value: 1 }, uFarAlb: { value: new THREE.Color(0.3, 0.26, 0.21) }, uFarD: { value: new THREE.Vector2(45, 240) }, uSkyFill: { value: new THREE.Color(0.55, 0.6, 0.68).multiplyScalar(0.9) }, uBounce: { value: new THREE.Color(0.62, 0.48, 0.33).multiplyScalar(0.5) }, uRadio: { value: new THREE.Color(0.52, 0.41, 0.29).multiplyScalar(0.3) },
   };
   // the texture set is known once loaded; the program is compiled after that (main awaits rockSet.ready)
@@ -88,7 +88,7 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vAO; varying vec4 vRec; va
 uniform sampler2D tORM; uniform sampler2D tNrm; uniform sampler2D tFloorA; uniform sampler2D tFloorN; uniform sampler2D tNoise;
 uniform float uAOPow; uniform float uWetEnv; uniform float uDbg; uniform float uScale; uniform float uScaleF; uniform float uAlbGain; uniform float uCav; uniform float uDetail; uniform float uNrmStrength; uniform vec3 uGold; uniform float uDormant; uniform float uGain; uniform float uSelGain;
 uniform float uTime; uniform float uDirScale; uniform float uAmbScale; uniform float uCrack; uniform vec3 uSkyFill; uniform vec3 uBounce; uniform vec3 uRadio; uniform float uBore;
-uniform vec2 uShaftC; uniform vec2 uShaftY; uniform vec2 uDirY; uniform float uShaftK; uniform vec2 uShadowGate; uniform vec3 uTint; uniform float uSatK; uniform float uLam; uniform float uMacro; uniform float uBasalt; uniform float uPolish; uniform float uUpTint; uniform vec3 uFarAlb; uniform vec2 uFarD;
+uniform vec2 uShaftC; uniform vec2 uShaftY; uniform vec2 uDirY; uniform float uShaftK; uniform vec2 uShadowGate; uniform vec2 uGateTop; float gLit = 1.0; float gSky = 1.0; uniform vec3 uTint; uniform float uSatK; uniform float uLam; uniform float uMacro; uniform float uBasalt; uniform float uPolish; uniform float uUpTint; uniform vec3 uFarAlb; uniform vec2 uFarD;
 ${SKY_GLSL}
 ${BED_GLSL}
 // one scan sample from the wall atlas: lower half hard beds, upper half soft beds. Gradients come from the continuous
@@ -500,13 +500,21 @@ float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1
     // (ledges, ring decks) catch it, the gallery recesses do not
     float g = smoothstep(uShaftY.x, uShaftY.y, vWPos.y);
     sk = g * g * uShaftK; facing = clamp(0.15 + 0.85 * nW.y + 0.25 * dot(nW.xz, normalize(uShaftC - vWPos.xz + 1e-4)), 0.04, 1.0);
-#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-    // strata only (S3 keeps strength 0): above uShadowGate.x the shaft term follows the sun's shadow map, so the
-    // lit opening of a shaft throws a real light/shadow edge onto the floor instead of an even wash
+#if NUM_DIR_LIGHTS > 0
+    // strata only (S3 keeps strength 0): above uShadowGate.x the floors and benches see the sky/sun only through the
+    // shaft's open top (y uGateTop.x, radius uGateTop.y): trace toward the sun to that plane. Exact for a round shaft,
+    // so the Bore floor gets a lit lens and a shadowed rest instead of an even disc.
     if (uShadowGate.y > 0.0 && vWPos.y > uShadowGate.x) {
-      DirectionalLightShadow dls = directionalLightShadows[ 0 ];
-      float shv = getShadow( directionalShadowMap[ 0 ], dls.shadowMapSize, dls.shadowIntensity, dls.shadowBias, dls.shadowRadius, vDirectionalShadowCoord[ 0 ] );
-      sk *= mix(1.0, mix(1.0 - uShadowGate.y, 1.0, shv), smoothstep(0.45, 0.85, nW.y)); // floors and benches only
+      vec3 Ls = normalize(inverseTransformDirection(directionalLights[ 0 ].direction, viewMatrix));
+      float tt = (uGateTop.x - vWPos.y) / max(Ls.y, 0.05);
+      vec2 q = vWPos.xz + Ls.xz * tt - uShaftC;
+      gLit = smoothstep(uGateTop.y + 3.0, uGateTop.y - 3.0, length(q));
+      float upF = smoothstep(0.45, 0.85, nW.y);
+      sk *= mix(1.0, mix(1.0 - uShadowGate.y, 1.0, gLit), upF);
+      gLit = mix(1.0, mix(1.0 - uShadowGate.y, 1.0, gLit), upF);
+      // the open top is a small disc 300 m up: an up-facing floor sees almost none of the sky, so the hemisphere fill
+      // (which assumes a whole sky) is cut the same way, and the lens of sunlight is what reads
+      gSky = mix(1.0, 0.22, upF * uShadowGate.y);
     }
 #endif
   }
@@ -535,9 +543,9 @@ float ambientOcclusion = clamp(pow(vAO, uAOPow) * cav * (1.0 - crack * 0.6) * (1
     reflectedLight.indirectSpecular += envC * F * wetR * uWetEnv;
   }
 }
-reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale;
+reflectedLight.indirectDiffuse *= ambientOcclusion * uAmbScale * gSky;
 reflectedLight.indirectSpecular *= ambientOcclusion * uAmbScale;
-reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(uDirY.x, uDirY.y, vWPos.y) : 1.0);
+reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.6) * uDirScale * (uBore > 0.5 ? smoothstep(uDirY.x, uDirY.y, vWPos.y) : 1.0) * gLit;
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6) * uDirScale;
 `)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>

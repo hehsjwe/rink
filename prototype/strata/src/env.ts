@@ -19,7 +19,7 @@ export const KEYS: Record<KeyId, Key> = {
     target: new THREE.Vector3(0, 110, 140), box: [-70, 70, 112, -112], sunBox: new THREE.Vector4(52, 133, -20, 186) },
   s3: { id: 's3', dir: new THREE.Vector3(-0.3, -1, 0.11).normalize(), color: new THREE.Color(0.72, 0.83, 1.0), intensity: 3.1, shaft: 12,
     target: new THREE.Vector3(0, 0, -80), box: [-62, 62, 128, -128], sunBox: new THREE.Vector4(-196, 38, -1e6, 1e6) },
-  deep: { id: 'deep', dir: new THREE.Vector3(-0.16, -1, 0.1).normalize(), color: new THREE.Color(0.66, 0.77, 0.97), intensity: 2.3, shaft: 1.8,
+  deep: { id: 'deep', dir: new THREE.Vector3(-0.16, -1, 0.1).normalize(), color: new THREE.Color(0.72, 0.79, 0.92), intensity: 2.0, shaft: 1.8,
     target: new THREE.Vector3(0, -150, -246), box: [-66, 66, 66, -66], sunBox: new THREE.Vector4(-330, -190, -345, 140) },
   vault: { id: 'vault', dir: new THREE.Vector3(0.05, -1, -0.03).normalize(), color: new THREE.Color(0.55, 0.66, 0.9), intensity: 0.4, shaft: 2.0, sunCyl: new THREE.Vector3(0, -246, 2.2),
     target: new THREE.Vector3(0, -420, -246), box: [-60, 60, 60, -60], sunBox: new THREE.Vector4(-320, -170, -480, -330) },

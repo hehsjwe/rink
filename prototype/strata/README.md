@@ -1,4 +1,4 @@
-# STRATA — full site (STEP 4)
+# STRATA — full site (final, STEP 5–7)
 
 A real-time three.js descent through six strata: S1 The Rim → S2 The Iron Stratum → S3 The Carved Stratum → S4 The Deep Stratum → S5 The Index → S6 Light carries time. Every frame is rendered live (no image or video backgrounds).
 
@@ -21,7 +21,8 @@ npm run build && npm run preview             # production build on http://localh
 
 | option | effect |
 | --- | --- |
-| `?q=high` / `?q=low` | quality profile (default: High on desktop, Low on touch) |
+| `?q=high` / `?q=medium` / `?q=low` | quality profile (default: High on desktop, Low on touch; the choice is remembered) |
+| `?bench` / `?bench=60` | real-time benchmark: scrolls the whole descent in N seconds (default 90, min 20) and reports fps / p95 frame time per scene with the GPU name; copy the JSON from the overlay |
 | `?stats` | frame-time / draw-call overlay |
 | `?reduced` | reduced motion (also follows the OS setting) |
 | `?all` | build every stratum before starting (no streaming) |
@@ -29,7 +30,7 @@ npm run build && npm run preview             # production build on http://localh
 
 ## Controls
 
-Scroll or swipe to descend; reverse scroll replays the path exactly. Point to aim the Seeker light (on touch, press **Aim**, then drag). Click or tap an engraved record to approach it; `Enter` inspects the record under the light (screen centre when using only the keyboard); `Esc` or the button returns to the path. The strata index on the right jumps between scenes (keyboard reachable). In S5, click the Spine to open the Codex and **Wake the Codex**.
+Scroll or swipe to descend; reverse scroll replays the path exactly. The camera has a speed and acceleration limit, so a fling or a chapter jump becomes a continuous fly-through (a cut only with reduced motion). Point to aim the Seeker light (on touch, press **Aim**, then drag). Click or tap an engraved record to approach it; `Enter` inspects the record under the light (screen centre when using only the keyboard); `Esc` or the button returns to the path. The strata index on the right jumps between scenes (keyboard reachable). In S5, click the Spine to open the Codex and **Wake the Codex**. Sound is procedural (Web Audio) and starts only from **Descend** (or the Sound button); **in silence** enters muted; `M` toggles, the slider sets the volume.
 
 ## Tests
 
