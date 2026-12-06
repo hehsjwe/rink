@@ -1,6 +1,17 @@
 # WORK PROGRESS
 
-## >>> CURRENT MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval (COMPLETE 2026-12-05 21:25, waiting for user review)
+## >>> CURRENT MANDATE (2026-12-06): FINAL PRODUCTION — STEP 5 → 6 → 7 → FINAL QUALITY REVIEW (continuous, no interim approval)
+- Approved: S5 environment rebuild (S4 first: move walkway/bridge, columns, slots, Record III, abyss), S6 camera system (spline/slerp/arc-length, re-time scroll, target 30°/1 % site-wide), transitions, Seeker, procedural sound + mute/volume, UI; S7 optimisation, Medium profile, compatibility, release candidate; final 100-point review per scene (target 80), up to 3 focused re-improvement cycles per scene, revert what does not help.
+- **Credits: 0 cr approved** (project 24.5/400). No Higgsfield / paid AI / paid assets / paid APIs / paid hosting. If a paid tool would help, only record cost/effect/free alternative in the final report.
+- **Repo is PUBLIC (checked 2026-12-06): do NOT push new work.** Local commits + tags only; private source backup ZIP to the user. Already public: everything up to f1f95f8 (STEP 4+). Never change visibility. No KB images / KB sheets / builds / videos / keys in the repo.
+- Checkpoint: tag `checkpoint-step4plus` = f1f95f8.
+- Deliverables: STRATA_FINAL_BUILD.zip, STRATA_FINAL_SOURCE.zip, RUN_KO.md, README.md, licences; STRATA_FINAL_DEMO.mp4 (1920×1080 30 fps if feasible, frame-by-frame vs real-time stated); comparison sheets (KB ones private); STEP_5/6/7_REPORT.md, FINAL_QUALITY_REPORT.md, FINAL_PERFORMANCE_REPORT.md, FINAL_ASSET_LICENSES.md.
+- No GPU claims from SwiftShader; untested browsers/devices marked unverified; give the user a runnable benchmark.
+
+### Final mandate log
+- 2026-12-06 start: visibility public → local-only commits. Tag checkpoint-step4plus.
+
+## PREVIOUS MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval (COMPLETE 2026-12-05 21:25, waiting for user review)
 - Improve visuals only (no new features). S4 first, then Bore, S2 sky, S1/S2 iron, S5/S6, camera (p 0.737), mobile framing.
 - **Credit limit for this step: 0 cr. Higgsfield and any paid AI image/video/3D generation forbidden.** If something would need money, hold only that item and ask.
 - Keep repo/results private: repo is PUBLIC (unchanged by us, reported). No KB originals, references, scan KTX2, zips or videos in the repo.
