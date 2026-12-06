@@ -48,7 +48,12 @@ const walk = walkwayPoints();
 const wk = (i: number, dy = E): [number, number, number] => [walk[i].x, walk[i].y + 0.04 + dy, walk[i].z];
 const bA = BRIDGE_START(), bB = BRIDGE_END();
 const bridgeEye = (u: number): [number, number, number] => { const x = bA.x + (bB.x - bA.x) * u, z = bA.z + (bB.z - bA.z) * u; return [x, bA.y + 0.04 - 0.45 * Math.sin(Math.PI * u) + E, z]; };
-const ahead = (a: number, r: number, y: number): [number, number, number] => cyl(r, a, y);
+/** Straight down from pos, leaning `lean` toward record III's facing (keeps yaw, so tipping down is a pure pitch). */
+const downFrom = (pos: [number, number, number], lean: number): [number, number, number] => { const l = Math.hypot(7.6, 4.2); return [pos[0] + (7.6 / l) * lean * 30, pos[1] - 30, pos[2] - (4.2 / l) * lean * 30]; };
+/** A point along the bridge line at u, dy below the deck, `side` metres off to the right (over the railing). */
+const bridgeAt = (u: number, dy: number, side = 0): [number, number, number] => { const tx = bB.x - bA.x, tz = bB.z - bA.z, l = Math.hypot(tx, tz); return [bA.x + tx * u + (tz / l) * side, bA.y + dy, bA.z + tz * u - (tx / l) * side]; };
+/** Look target from walk point i: ahead along the ledge and in across the cavern (r 22, 0.9 rad further on). */
+const wkLook = (i: number, dy = 0, inward = 0): [number, number, number] => { const q = walk[Math.min(i, walk.length - 1)]; const a = Math.atan2(q.x - cx, q.z - cz) - 0.9 + inward * 0.5; return cyl(22 - inward * 8, a, q.y - 12 + dy); };
 const S4: K[] = [
   { p: 0.565, pos: [-8, 1.66, -78.0], target: [-22, 1.6, -112], fov: 54 },
   { p: 0.573, pos: [-21.7, 1.65, -84], target: [-21.6, 1.6, -132], fov: 54 },
@@ -60,24 +65,27 @@ const S4: K[] = [
   { p: 0.626, pos: [0, -8.3, -199.0], target: [0, -90, -238], fov: 58, label: 'Throat II · The Bore', mTarget: [0, -110, -240] },
   { p: 0.638, pos: [0.5, -45, -236], target: [0, -170, -246.5], fov: 60 },
   { p: 0.652, pos: [1.2, -128, -244.5], target: [2, -250, -246], fov: 60 },
-  { p: 0.664, pos: [5, -176, -240], target: [28, -214, -226], fov: 56, label: 'IV · The Deep Stratum' },
-  { p: 0.676, pos: [22, -198.5, -231], target: [cx + 4, -214, cz + 10], fov: 54 },
-  // lateral tracking: look ahead along the walkway and out into the forest (the light column stays at the frame edge)
-  { p: 0.688, pos: wk(0), target: ahead(0.92, 40, -214), fov: 52 },
-  { p: 0.702, pos: wk(1), target: ahead(0.45, 42, -216), fov: 52, mTarget: ahead(0.2, 36, -212) } /* portrait: along the walkway, not into the wall */,
-  { p: 0.716, pos: wk(2), target: ahead(0.0, 41, -219), fov: 52, mTarget: ahead(-0.2, 35, -212) },
-  // the walkway circles the pit and the bridge comes back across it: an unavoidable U-turn. STEP 4+ spreads it over
-  // four keys turning one way only (wall -> along the walkway -> down into the pit -> the bridge), ~60 deg per key
-  { p: 0.724, pos: wk(3), target: [cx - 31.1, -216, cz + 32.6], fov: 52 },
-  { p: 0.733, pos: [(wk(3)[0] + wk(4)[0]) / 2, (wk(3)[1] + wk(4)[1]) / 2, (wk(3)[2] + wk(4)[2]) / 2], target: [cx - 28, -216, cz + 7.8], fov: 53 },
-  { p: 0.742, pos: wk(4), target: [cx - 6.6, -232, cz - 2.3], fov: 54 },
-  { p: 0.75, pos: bridgeEye(0.02), target: [bB.x, bB.y, bB.z], fov: 54, label: 'Over the abyss' },
-  { p: 0.76, pos: bridgeEye(0.45), target: [cx + 2, FLOOR_Y - 70, cz - 3], fov: 56, mTarget: [cx + 1, FLOOR_Y - 90, cz - 2] },
-  { p: 0.77, pos: bridgeEye(0.78), target: [bB.x + 6.5, bB.y + 3.0, bB.z - 3.5], fov: 50 },
-  { p: 0.782, pos: bridgeEye(0.92), target: [bB.x + 7.6, bB.y + 2.2, bB.z - 4.2], fov: 46, label: 'Record III' },
-  { p: 0.791, pos: bridgeEye(0.7), target: [cx + 12, FLOOR_Y - 34, cz - 8], fov: 54 },
-  // down the pit: across the shaft to the vein on the far wall, the light column falling past it
-  { p: 0.8, pos: cyl(6, 2.4 + Math.PI, FLOOR_Y - 14), target: cyl(15, 2.4, FLOOR_Y - 22), fov: 58, mTarget: cyl(15, 2.4, FLOOR_Y - 26) } /* STEP 4+: the vein, the lit rim and the light column falling past, not a dark wall */,
+  { p: 0.664, pos: [5, -176, -240], target: [30, -204, -228], fov: 56, label: 'IV · The Deep Stratum' },
+  // STEP 5: glide out under the roof over the column field to the ledge (the slot shafts cross the frame)
+  { p: 0.674, pos: [30, -190, -233], target: wkLook(0, -6), fov: 56 },
+  // the ledge along the wall: looking ahead and in across the terraces to the shafts and the far wall's galleries
+  { p: 0.684, pos: wk(0), target: wkLook(0), fov: 54 },
+  { p: 0.693, pos: wk(2), target: wkLook(2), fov: 54 },
+  { p: 0.702, pos: wk(4), target: wkLook(4), fov: 54, label: 'The ledge' },
+  { p: 0.711, pos: wk(6), target: wkLook(6), fov: 54 },
+  { p: 0.72, pos: wk(8), target: wkLook(8), fov: 54 },
+  { p: 0.729, pos: wk(10), target: wkLook(10), fov: 54 },
+  { p: 0.737, pos: wk(12), target: wkLook(12, 0, 0.55), fov: 54 },
+  // the causeway: straight in over the column tops, through two shafts, the bridge and record III's mass on axis
+  { p: 0.745, pos: wk(14), target: [bB.x, bB.y + 2, bB.z], fov: 54, label: 'The causeway' },
+  { p: 0.753, pos: wk(17), target: [bB.x, bB.y + 1, bB.z], fov: 54 },
+  { p: 0.762, pos: bridgeEye(0.3), target: bridgeAt(0.62, -34, 11), fov: 56, label: 'Over the abyss', mTarget: bridgeAt(0.6, -44, 9) } /* forward and down into the pit: the light column falling past the lit columnar wall */,
+  { p: 0.772, pos: bridgeEye(0.76), target: [bB.x + 6.5, bB.y + 3.0, bB.z - 3.5], fov: 50 },
+  { p: 0.782, pos: bridgeEye(0.86), target: [bB.x + 7.6, bB.y + 2.4, bB.z - 4.2], fov: 48, label: 'Record III' },
+  // STEP 6: down the pit without turning round: from record III the view tips straight down (yaw held), the camera
+  // steps off the bridge end into the shaft and sinks past the lit columnar wall to the fissure
+  { p: 0.792, pos: bridgeEye(0.8), target: downFrom(bridgeEye(0.8), 0.35), fov: 56 },
+  { p: 0.802, pos: cyl(5, Math.atan2(bB.x - cx, bB.z - cz), FLOOR_Y - 22), target: downFrom(cyl(5, Math.atan2(bB.x - cx, bB.z - cz), FLOOR_Y - 22), 0.12), fov: 58 },
 ];
 const R = VAULT.ringR, RY = VAULT.ringY + 0.04 + E;
 const toDeg = Math.PI / 180;

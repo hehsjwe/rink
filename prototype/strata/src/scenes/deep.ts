@@ -15,11 +15,30 @@ import { BOREX, DEEP, FISSURE, VAULT } from '../world/zones';
  */
 const { cx, cz } = BOREX;
 export const FLOOR_Y = -228;
-// walkway: from the landing under the Bore (north-east) around to the pit edge, then the bridge across the pit (along x)
-const WALK = [[30, 1.15], [32, 0.7], [33, 0.25], [31, -0.2], [26, -0.62], [19, -1.05]] as const; // (r, angle)
 export const BRIDGE = { a: -1.05, r0: 19, r1: -21, y: FLOOR_Y + 3.2 };
-// the walkway descends from the landing to the bridge head as a long ramp (about 15°), flatter at the top
-const walkPts = () => WALK.map(([r, a], i) => V(cx + Math.sin(a) * r, DEEP.walkY + (BRIDGE.y - DEEP.walkY) * Math.pow(i / (WALK.length - 1), 1.25), cz + Math.cos(a) * r));
+/**
+ * STEP 5: the walkway is a rock LEDGE along the cavern wall (under the sandstone band, beside the archive's warm
+ * doorways), descending gently through 129 degrees of arc; from its end a CAUSEWAY of column tops runs straight in
+ * to the bridge, and the bridge carries on along the same line over the pit to record III. Walking the ledge the
+ * camera looks across the column field (kept below eye level) to the slot shafts and the far wall; on the causeway it
+ * walks through two shafts with the bridge, the light column in the pit and record III's mass on one axis ahead.
+ */
+export const LEDGE = { a0: 1.2, a1: BRIDGE.a, y0: -199.5, y1: -211.5, n: 12 };
+/** Smoothed wall line at walkway height (the faceting of the wall is left out so the ledge does not zig-zag). */
+export function ledgeR(a: number) { return 60.6 + 6 * fbm3(Math.sin(a) * 1.3 + 3, -206 * 0.012, Math.cos(a) * 1.3, 3) - 3.4; }
+export const ledgeY = (a: number) => LEDGE.y0 + (LEDGE.y1 - LEDGE.y0) * THREE.MathUtils.clamp((a - LEDGE.a0) / (LEDGE.a1 - LEDGE.a0), 0, 1);
+const CAUSE_N = 5;
+const walkPts = () => {
+  const out: THREE.Vector3[] = [];
+  for (let k = 0; k <= LEDGE.n; k++) { const a = LEDGE.a0 + (LEDGE.a1 - LEDGE.a0) * (k / LEDGE.n); const r = ledgeR(a); out.push(V(cx + Math.sin(a) * r, ledgeY(a), cz + Math.cos(a) * r)); }
+  const rE = ledgeR(LEDGE.a1);
+  for (let k = 1; k <= CAUSE_N; k++) {
+    const t = k / CAUSE_N, r = rE + (BRIDGE.r0 - rE) * t;
+    const y = LEDGE.y1 + (BRIDGE.y - LEDGE.y1) * (t * 0.85 + 0.15 * t * t);
+    out.push(V(cx + Math.sin(BRIDGE.a) * r, y, cz + Math.cos(BRIDGE.a) * r));
+  }
+  return out;
+};
 export function walkwayPoints() { return walkPts(); }
 export const BRIDGE_END = () => V(cx + Math.sin(BRIDGE.a) * BRIDGE.r1, BRIDGE.y, cz + Math.cos(BRIDGE.a) * BRIDGE.r1);
 export const BRIDGE_START = () => V(cx + Math.sin(BRIDGE.a) * BRIDGE.r0, BRIDGE.y, cz + Math.cos(BRIDGE.a) * BRIDGE.r0);
@@ -90,7 +109,11 @@ function slotWalls(rs: number[], nu: number) {
 }
 /** Warm galleries high in the sandstone band: small lit openings of the archive that continues behind the cavern wall
  * (the only warm light in S4 besides the Seeker and record III's lamp). Vertex colours carry each window's warmth. */
+/** Doorway light positions along the ledge (filled by galleries()). */
+export const DOORS: THREE.Vector3[] = [];
+const DOORF: { c: THREE.Vector3; side: THREE.Vector3; n: THREE.Vector3; y: number; w: number; h: number }[] = [];
 function galleries() {
+  DOORS.length = 0; DOORF.length = 0;
   const pos: number[] = [], col: number[] = [];
   const rnd = mulberry(9001);
   for (const [a0, y0, n] of [[0.35, -189, 5], [1.45, -185, 4], [2.55, -192, 6], [-1.85, -187, 5], [-2.85, -193, 3], [-0.45, -185, 4], [3.05, -182, 3]] as [number, number, number][]) {
@@ -103,6 +126,16 @@ function galleries() {
       const warm = 0.5 + 0.5 * rnd(), cc = [1.0 * warm, 0.55 * warm, 0.24 * warm];
       for (const q of [p[0], p[2], p[1], p[0], p[3], p[2], p[0], p[1], p[2], p[0], p[2], p[3]]) { pos.push(q.x, q.y, q.z); col.push(...cc); }
     }
+  }
+  // doorways of the archive opening onto the ledge (warm, at walking height: the near warm light against the cold shafts)
+  for (const a of [1.02, 0.55, 0.05, -0.42, -0.83]) {
+    const y = ledgeY(a) - 0.12, r = cavR(a, y + 1.2) - 0.18, w = 0.62, h = 1.18;
+    const c = V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r), side = V(Math.cos(a), 0, -Math.sin(a));
+    const p = [c.clone().addScaledVector(side, -w).setY(y), c.clone().addScaledVector(side, w).setY(y), c.clone().addScaledVector(side, w).setY(y + 2 * h), c.clone().addScaledVector(side, -w).setY(y + 2 * h)];
+    const cc = [0.95, 0.5, 0.2];
+    for (const q of [p[0], p[2], p[1], p[0], p[3], p[2], p[0], p[1], p[2], p[0], p[2], p[3]]) { pos.push(q.x, q.y, q.z); col.push(...cc); }
+    DOORS.push(V(cx + Math.sin(a) * (r - 1.6), y + 1.6, cz + Math.cos(a) * (r - 1.6)));
+    DOORF.push({ c, side, n: V(-Math.sin(a), 0, -Math.cos(a)), y, w, h });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -152,32 +185,47 @@ export function buildDeep(idBase: number): DeepBuild {
   // ---------------------------------------------------------------- the column forest
   const walk = walkPts();
   const bA = BRIDGE_START(), bB = BRIDGE_END();
-  const distSeg = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) => {
-    const ab = b.clone().sub(a).setY(0), ap = p.clone().sub(a).setY(0); const t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq()));
-    return ap.sub(ab.multiplyScalar(t)).length();
+  /** horizontal distance to a polyline and the path height at the nearest point */
+  const near = (p: THREE.Vector3, pts: THREE.Vector3[]) => {
+    let best = Infinity, y = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1], ab = B.clone().sub(A).setY(0), ap = p.clone().sub(A).setY(0);
+      const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(1e-6, ab.lengthSq()))), d = ap.sub(ab.multiplyScalar(t)).length();
+      if (d < best) { best = d; y = A.y + (B.y - A.y) * t; }
+    }
+    return { d: best, y };
   };
-  const nearPath = (p: THREE.Vector3) => { let d = distSeg(p, bA, bB); for (let i = 0; i < walk.length - 1; i++) d = Math.min(d, distSeg(p, walk[i], walk[i + 1])); return d; };
+  const arc = walk.slice(0, LEDGE.n + 1), cause = walk.slice(LEDGE.n).concat([bA, bB]);
   const sectors: THREE.BufferGeometry[][] = Array.from({ length: 10 }, () => []);
   const sectorsLo: THREE.BufferGeometry[][] = Array.from({ length: 10 }, () => []);
   const sp = 2.05, rowH = sp * Math.sqrt(3) / 2;
   let nCols = 0;
+  const inArc = (a: number) => { const lo = Math.min(LEDGE.a0, LEDGE.a1), hi = Math.max(LEDGE.a0, LEDGE.a1); return a > lo - 0.06 && a < hi + 0.06; };
   for (let j = -32; j <= 32; j++) for (let i = -32; i <= 32; i++) {
     const x = cx + (i + (j & 1) * 0.5) * sp, z = cz + j * rowH;
-    const r = Math.hypot(x - cx, z - cz); if (r < DEEP.pitR + 2.2 || r > 57) continue;
+    const r = Math.hypot(x - cx, z - cz); if (r < DEEP.pitR + 2.2 || r > 60) continue;
     const a = Math.atan2(x - cx, z - cz);
     const wallR = cavR(a, FLOOR_Y + 2); if (r > wallR - 1.2) continue;
-    const p = V(x, 0, z), dp = nearPath(p);
-    if (dp < 2.4) continue;
-    // clusters: dense groves and open glades, denser toward the wall
-    const k = fbm3(x * 0.045, 0, z * 0.045, 3) + 0.35 * smooth(30, 55, r) - 0.08;
-    if (k < 0.02 && dp > 5) continue;
+    if (inArc(a) && r > ledgeR(a) - 1.9) continue; // nothing grows under the ledge shelf
+    const p = V(x, 0, z), nA = near(p, arc), nC = near(p, cause);
     const h0 = hash1(i * 7919 + j * 104729);
-    // heights: stumps near the path (foreground parallax), tall columns against the wall, a few broken near the pit
-    let h = 2 + 46 * Math.pow(smooth(18, 58, r), 1.4) * (0.45 + 0.75 * h0) + 6 * k;
-    if (dp < 6) h = Math.min(h, 1.2 + 4.5 * h0);
+    // terraces (a stepped pavement, KB-06 / columnar basalt): 6 m cells share a level, quantised to 1.3 m steps
+    const ci = Math.floor(x / 6.2 + 0.5 * Math.floor(z / 5.4)), cj = Math.floor(z / 5.4), hc = hash1(ci * 131 + cj * 71);
+    const field = 2 + 30 * Math.pow(smooth(17, 56, r), 1.2) * (0.45 + 0.55 * fbm3(x * 0.03, 0, z * 0.03, 3) + 0.35 * hc);
+    let h = Math.max(0.6, Math.round(field / 1.3) * 1.3 + 0.25 * (h0 - 0.5));
+    // a few towers far from the walk (scale and parallax against the far wall)
+    if (nA.d > 24 && nC.d > 10 && h0 > 0.965) h += 10 + 12 * hash1(i + j * 3);
+    h = Math.min(h, 34 + (h0 > 0.965 ? 12 : 0));
+    // below the ledge: the field steps down toward the walk so the view runs over the tops
+    if (nA.d < 18) h = Math.min(h, nA.y - FLOOR_Y - 3.2 - 0.45 * (18 - nA.d));
+    // the causeway: columns under the deck carry it (their tops just under the treads), the ones beside it step down
+    if (nC.d < 1.25) h = nC.y - FLOOR_Y - 0.28;
+    else if (nC.d < 7) h = Math.min(h, nC.y - FLOOR_Y - 1.6 - 0.9 * (nC.d - 1.25));
+    if (r < DEEP.pitR + 6) h = Math.min(h, 1.2 + 3 * h0); // broken stumps at the lip
+    if (h < 0.5) continue;
     const rad = (sp / 2) * (0.93 + 0.06 * hash1(i * 3 + j * 5)) / Math.cos(Math.PI / 6) * 0.98;
     const si = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 10) % 10;
-    sectors[si].push(column(x, z, FLOOR_Y - 0.6, h, rad, i * 31 + j)); sectorsLo[si].push(column(x, z, FLOOR_Y - 0.6, h, rad, i * 31 + j, 1));
+    sectors[si].push(column(x, z, FLOOR_Y - 0.6, h + 0.6, rad, i * 31 + j)); sectorsLo[si].push(column(x, z, FLOOR_Y - 0.6, h + 0.6, rad, i * 31 + j, 1));
     nCols++;
   }
   sectors.forEach((s, i) => { if (s.length) rock.push({ key: `d-cols-${i}`, basalt: true, geo: merge(s) }, { key: `d-colsL-${i}`, basalt: true, geo: merge(sectorsLo[i]) }); });
@@ -200,25 +248,67 @@ export function buildDeep(idBase: number): DeepBuild {
   // ---------------------------------------------------------------- walkway on struts and the bridge over the pit (Keeper alloy)
   const alloy: THREE.BufferGeometry[] = [], iron: THREE.BufferGeometry[] = [];
   const curve = new THREE.CatmullRomCurve3(walk, false, 'centripetal');
-  const N = 90;
+  const N = 150, arcEnd = LEDGE.n / (walk.length - 1);
   for (let k = 0; k < N; k++) {
     const p0 = curve.getPoint(k / N), p1 = curve.getPoint((k + 1) / N);
     const t = p1.clone().sub(p0).normalize(), n = V(t.z, 0, -t.x);
-    alloy.push(beam(p0, p1, 1.5, 0.07));
+    const slope = (p0.y - p1.y) / Math.max(0.01, Math.hypot(p1.x - p0.x, p1.z - p0.z));
+    if (slope > 0.16) {
+      // stair: treads every 0.19 m of rise (the causeway goes down in flights over the column tops)
+      const rise = p0.y - p1.y, nT = Math.max(1, Math.round(rise / 0.19));
+      for (let q = 0; q < nT; q++) { const pp = p0.clone().lerp(p1, (q + 0.5) / nT); alloy.push(beam(pp.clone().addScaledVector(n, -0.72), pp.clone().addScaledVector(n, 0.72), 0.3, 0.05)); }
+    } else alloy.push(beam(p0, p1, 1.5, 0.07));
     for (const w of [-0.74, 0.74]) {
       alloy.push(beam(p0.clone().addScaledVector(n, w).add(V(0, 1.06, 0)), p1.clone().addScaledVector(n, w).add(V(0, 1.06, 0)), 0.045, 0.045));
       alloy.push(beam(p0.clone().addScaledVector(n, w).add(V(0, -0.12, 0)), p1.clone().addScaledVector(n, w).add(V(0, -0.12, 0)), 0.08, 0.16));
       if (k % 3 === 0) alloy.push(rod(p0.clone().addScaledVector(n, w), p0.clone().addScaledVector(n, w).add(V(0, 1.08, 0)), 0.026));
     }
-    // struts down to the floor stumps, in pairs, splayed
-    if (k % 6 === 0) for (const w of [-0.6, 0.6]) iron.push(beam(p0.clone().addScaledVector(n, w).add(V(0, -0.2, 0)), p0.clone().addScaledVector(n, w * 2.4).setY(FLOOR_Y + 0.2), 0.12, 0.12));
+    // on the ledge: iron brackets anchored into the wall under the outer edge
+    if (k / N < arcEnd && k % 7 === 0) {
+      const a = Math.atan2(p0.x - cx, p0.z - cz), out = V(-Math.sin(a), 0, -Math.cos(a)); // toward the cavern centre
+      const edge = p0.clone().addScaledVector(out, 0.7).add(V(0, -0.2, 0)), foot = p0.clone().addScaledVector(out, -1.6).add(V(0, -2.4, 0));
+      iron.push(beam(edge, foot, 0.1, 0.1));
+    }
   }
-  // stair from the walkway down to the bridge head
+  // doorway frames: cut-stone jambs and a lintel standing proud of the wall around each warm opening
+  const glow = galleries();
+  rock.push({ key: 'd-doors', geo: merge(DOORF.flatMap((d, i) => {
+    const c = d.c.clone().addScaledVector(d.n, 0.25), ang = Math.atan2(d.n.x, d.n.z);
+    return [
+      rockBox(V(0.55, 2 * d.h + 0.5, 0.9), c.clone().addScaledVector(d.side, -d.w - 0.3).setY(d.y + d.h + 0.1), V(1, 3, 1), { chipR: 0.12, chip: 0.2, erosion: 0.6, seed: 31 + i }),
+      rockBox(V(0.55, 2 * d.h + 0.5, 0.9), c.clone().addScaledVector(d.side, d.w + 0.3).setY(d.y + d.h + 0.1), V(1, 3, 1), { chipR: 0.12, chip: 0.2, erosion: 0.6, seed: 47 + i }),
+      rockBox(V(2 * d.w + 1.4, 0.6, 1.0), c.clone().setY(d.y + 2 * d.h + 0.42), V(3, 1, 1), { chipR: 0.12, chip: 0.2, erosion: 0.6, seed: 63 + i }),
+    ].map((g) => rotY(g, c, ang));
+  })) });
+  // deck colliders (thin boxes) so the Seeker sees the walkway and the bridge under it and caps itself at arm's length
+  for (let k = 0; k < 80; k++) {
+    const p0 = curve.getPoint(k / 80), p1 = curve.getPoint((k + 1) / 80);
+    colliders.push({ min: V(Math.min(p0.x, p1.x) - 0.8, Math.min(p0.y, p1.y) - 0.2, Math.min(p0.z, p1.z) - 0.8), max: V(Math.max(p0.x, p1.x) + 0.8, Math.max(p0.y, p1.y) + 0.02, Math.max(p0.z, p1.z) + 0.8), name: 'deck' });
+  }
+  for (let k = 0; k < 24; k++) {
+    const p0 = bA.clone().lerp(bB, k / 24), p1 = bA.clone().lerp(bB, (k + 1) / 24);
+    colliders.push({ min: V(Math.min(p0.x, p1.x) - 0.7, p0.y - 0.6, Math.min(p0.z, p1.z) - 0.7), max: V(Math.max(p0.x, p1.x) + 0.7, p0.y + 0.02, Math.max(p0.z, p1.z) + 0.7), name: 'deck' });
+  }
+  // the ledge itself: a shelf of rock along the wall under the deck, broken front edge, corbels below
   {
-    const a = walk[walk.length - 1], b = bA.clone();
-    const n = Math.ceil((a.y - b.y) / 0.19), t = b.clone().sub(a).setY(0).normalize(), w = V(t.z, 0, -t.x);
-    for (let k = 0; k < n; k++) { const p = a.clone().lerp(b, k / n); alloy.push(beam(p.clone().addScaledVector(w, -0.7), p.clone().addScaledVector(w, 0.7), 0.3, 0.05)); }
-    for (const s of [-0.75, 0.75]) { alloy.push(beam(a.clone().addScaledVector(w, s).add(V(0, -0.1, 0)), b.clone().addScaledVector(w, s).add(V(0, -0.1, 0)), 0.06, 0.24), beam(a.clone().addScaledVector(w, s).add(V(0, 1.0, 0)), b.clone().addScaledVector(w, s).add(V(0, 1.0, 0)), 0.04, 0.04)); }
+    const pos: number[] = [], ao: number[] = [];
+    const NA = 220;
+    const P = (a: number, r: number, y: number) => V(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r);
+    const quad = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3, D: THREE.Vector3, o: number[]) => { for (const [q, w] of [[A, o[0]], [B, o[1]], [C, o[2]], [A, o[0]], [C, o[2]], [D, o[3]]] as [THREE.Vector3, number][]) { pos.push(q.x, q.y, q.z); ao.push(w); } };
+    for (let k = 0; k < NA; k++) {
+      const a0 = LEDGE.a0 + (LEDGE.a1 - LEDGE.a0) * (k / NA), a1 = LEDGE.a0 + (LEDGE.a1 - LEDGE.a0) * ((k + 1) / NA);
+      const e0 = ledgeR(a0) - 1.05 - 0.35 * fbm3(a0 * 40, 0, 1, 2), e1 = ledgeR(a1) - 1.05 - 0.35 * fbm3(a1 * 40, 0, 1, 2);
+      const w0 = cavR(a0, ledgeY(a0)) + 0.6, w1 = cavR(a1, ledgeY(a1)) + 0.6;
+      const y0 = ledgeY(a0) - 0.14, y1 = ledgeY(a1) - 0.14;
+      const b0 = y0 - 1.6 - 1.4 * fbm3(a0 * 25, 3, 0, 2) - (hash1(k >> 2) > 0.8 ? 1.8 : 0), b1 = y1 - 1.6 - 1.4 * fbm3(a1 * 25, 3, 0, 2) - (hash1((k + 1) >> 2) > 0.8 ? 1.8 : 0);
+      // CCW seen from the cavern so the faces point up and out (a1 < a0)
+      quad(P(a0, e0, y0), P(a0, w0, y0), P(a1, w1, y1), P(a1, e1, y1), [0.8, 0.55, 0.55, 0.8]); // top
+      quad(P(a0, e0, b0), P(a0, e0, y0), P(a1, e1, y1), P(a1, e1, b1), [0.5, 0.75, 0.75, 0.5]); // front
+      quad(P(a0, w0 - 0.4, b0 - 0.8), P(a0, e0, b0), P(a1, e1, b1), P(a1, w1 - 0.4, b1 - 0.8), [0.35, 0.45, 0.45, 0.35]); // underside back to the wall
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aAO', new THREE.Float32BufferAttribute(ao, 1));
+    rock.push({ key: 'd-ledge', basalt: true, geo: finish(g) });
   }
   {
     const t = bB.clone().sub(bA).normalize(), n = V(t.z, 0, -t.x), L = bA.distanceTo(bB);
@@ -278,7 +368,7 @@ export function buildDeep(idBase: number): DeepBuild {
     ao: () => 0.4,
   }) });
   void noise3;
-  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), glow: galleries(), crystalSpots, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
+  return { rock, metal: [{ key: 'd-alloy', geo: mergeMetal(alloy), kind: 'alloy' }, { key: 'd-iron', geo: mergeMetal(iron), kind: 'iron' }], crystal: mergeMetal(crystal), glow, crystalSpots, records, facades: [facade], colliders: colliders.concat([{ min: V(cx - 70, FLOOR_Y - 120, cz - 70), max: V(cx - 69, FLOOR_Y - 119, cz - 69), name: 'deep' }]), };
 }
 
 function rotY(g: THREE.BufferGeometry, about: THREE.Vector3, ang: number) {

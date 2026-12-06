@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import './style.css';
-import { CameraTimeline } from '@s3/engine/camera/timeline';
+import { StrataTimeline } from './camera';
 import { CameraRig } from '@s3/engine/camera/CameraRig';
 import { ScrollController } from '@s3/engine/input/ScrollController';
 import { PointerController } from '@s3/engine/input/PointerController';
@@ -24,7 +24,7 @@ import { RecordState, AFTERGLOW } from '@s3/records';
 import { KEYS, CHAPTERS } from './path';
 import { S3World, SEEKER_CAST, SUN_CAST } from './scenes/s3';
 import { buildUpper, figureGeometry } from './scenes/upper';
-import { buildDeep } from './scenes/deep';
+import { DOORS, buildDeep } from './scenes/deep';
 import { buildVault, makeEnergyMaterial, SPINE } from './scenes/vault';
 import { pickFacade, type ExtraRecord } from './world/facade';
 import { V } from './world/geo';
@@ -300,11 +300,14 @@ function applyProfile(name: ProfileName) {
 }
 
 // ---------------------------------------------------------------- camera, input, interaction
-const timeline = new CameraTimeline(KEYS);
-const rig = new CameraRig(camera, timeline);
+const timeline = new StrataTimeline(KEYS);
+const rig = new CameraRig(camera, timeline as any);
 rig.capture = CAPTURE;
 const spacer = document.getElementById('spacer')!;
-const scroll = new ScrollController(spacer, 60);
+const scroll = new ScrollController(spacer, Math.round(60 * timeline.stretch)); // page grows with the turn budget (straight stretches keep their pixel speed)
+/** World progress u (scene ranges, light keys, records): the scroll progress re-timed by the camera's turn budget. */
+let WP = 0;
+const toScroll = (u: number) => timeline.sOfU(u);
 scroll.capture = CAPTURE;
 const pointer = new PointerController(document.body);
 pointer.capture = CAPTURE;
@@ -450,10 +453,10 @@ const nav = document.getElementById('nav')!;
 SCENES.forEach((s, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'n'; b.dataset.i = String(i);
   b.innerHTML = `<i></i><span>${s.label}</span>`; b.setAttribute('aria-label', `Go to ${s.label}`);
-  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(s.p, !reduced && !CAPTURE); });
+  b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(toScroll(s.p), !reduced && !CAPTURE); });
   nav.appendChild(b);
 });
-document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); scroll.scrollToProgress(0.012, !reduced); });
+document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); scroll.scrollToProgress(toScroll(0.012), !reduced); });
 let lastChapter = '';
 
 // ---------------------------------------------------------------- per-frame stratum logic
@@ -518,6 +521,9 @@ function updateStrata(p: number, dt: number) {
     [[9, -217, 3], [-8, -219, -5]].forEach(([dx, y, dz], i) => {
       const b = bounces[i]; b.visible = true; b.position.set(BOREX.cx + dx, y, BOREX.cz + dz); b.color.setRGB(0.5, 0.6, 0.78); b.distance = 30; b.intensity = 9 * g;
     });
+    // STEP 5: the two archive doorways nearest the camera spill warm light onto the ledge (the near warm practicals)
+    const near = DOORS.map((d) => [d, d.distanceToSquared(camera.position)] as [THREE.Vector3, number]).sort((x, y) => x[1] - y[1]);
+    for (let i = 0; i < 2 && i < near.length; i++) { const b = bounces[2 + i]; b.visible = true; b.position.copy(near[i][0]); b.color.setRGB(1.0, 0.56, 0.24); b.distance = 16; b.intensity = 7 * g * THREE.MathUtils.smoothstep(Math.sqrt(near[i][1]), 40, 12); }
   }
   renderer.toneMappingExposure = envNow.exposure;
   if (flatDbg) { hemi.intensity = flatDbg; hemi.color.setRGB(1, 1, 1); hemi.groundColor.setRGB(0.5, 0.5, 0.5); }
@@ -533,8 +539,12 @@ function updateStrata(p: number, dt: number) {
   ending = THREE.MathUtils.clamp((p - RANGES.s6[0]) / (RANGES.s6[1] - RANGES.s6[0]), 0, 1);
   if (p < 0.2) { pa.position.copy(upperB.lamp); pa.color.setRGB(1, 0.6, 0.28); pa.intensity = 14 * (1 - THREE.MathUtils.smoothstep(p, 0.12, 0.2)); pa.distance = 22; pb.intensity = 0; }
   else if (p > 0.62 && p < 0.82) {
-    const s = deepB.crystalSpots; pa.position.copy(s[0]); pa.color.setRGB(0.15, 0.85, 0.75); pa.intensity = 5; pa.distance = 14;
-    pb.position.copy(s[1]); pb.color.setRGB(0.15, 0.85, 0.75); pb.intensity = 4; pb.distance = 14;
+    // STEP 5: the teal vein light sits on the ledge's vein (beside the walk) and in the pit; record III gets a warm
+    // keeper's lamp in front of its fissure once the causeway is reached (the records are gold, never teal)
+    const s = deepB.crystalSpots, f = deepB.facades[0];
+    if (p > 0.742) { pa.position.copy(f.origin).addScaledVector(f.ax, f.w * 0.5).addScaledVector(f.n, 2.4).add(new THREE.Vector3(0, 2.6, 0)); pa.color.setRGB(1, 0.62, 0.3); pa.intensity = 6 * THREE.MathUtils.smoothstep(p, 0.742, 0.756); pa.distance = 13; }
+    else { pa.position.copy(s[1]); pa.color.setRGB(0.15, 0.85, 0.75); pa.intensity = 5; pa.distance = 16; }
+    pb.position.copy(s[2]); pb.color.setRGB(0.15, 0.85, 0.75); pb.intensity = 5; pb.distance = 22;
   } else if (p >= 0.8) {
     // the core: dormant glow, rising in S6; one light follows the front up the Spine and into the fissure
     const wake = Math.max(ending, codexWake * 0.5);
@@ -578,20 +588,21 @@ function updateStrata(p: number, dt: number) {
 function update(dt: number) {
   time += dt; frame++;
   scroll.update(dt);
-  scrollSpeed = Math.abs(scroll.p - pPrev) / Math.max(dt, 1e-3); pPrev = scroll.p;
+  WP = timeline.uOfS(scroll.p);
+  scrollSpeed = Math.abs(WP - pPrev) / Math.max(dt, 1e-3); pPrev = WP;
   pointer.update(dt, time);
   fsm.tick(dt, scrollSpeed, false, false);
   rig.focusWeight = fsm.weight;
   rig.pointerWeight = pointer.hasMouse && !reduced ? (fsm.focusing ? 0.25 : 1) : 0;
-  rig.update(dt, scroll.p, portrait(), pointer.smooth);
+  rig.update(dt, WP, portrait(), pointer.smooth);
   camera.updateMatrixWorld();
   camPos.copy(camera.position);
   zoneVisibility(camPos);
   // stream strata ahead of the camera (S3 when nearing the passage, S4/S5 before the Bore)
-  if (!built.s3 && scroll.p > 0.16) void buildS3();
-  if (!built.deep && scroll.p > 0.45) buildDeepMeshes();
-  if (!built.vault && scroll.p > 0.62) buildVaultMeshes();
-  const pending = (scroll.p > 0.29 && !built.s3) || (scroll.p > 0.62 && !built.deep) || (scroll.p > 0.8 && !built.vault);
+  if (!built.s3 && WP > 0.16) void buildS3();
+  if (!built.deep && WP > 0.45) buildDeepMeshes();
+  if (!built.vault && WP > 0.62) buildVaultMeshes();
+  const pending = (WP > 0.29 && !built.s3) || (WP > 0.62 && !built.deep) || (WP > 0.8 && !built.vault);
   statusEl.classList.toggle('on', pending);
   seeker.update(dt, pointer.smooth, fsm.focusing);
   {
@@ -602,7 +613,7 @@ function update(dt: number) {
   }
   state.update(dt, seeker, CAPTURE && dt === 0);
   for (let i = 0; i < records.length; i++) if (state.level[i] > 0.35) woken.add(i);
-  updateStrata(fsm.focusing ? (scroll.p) : scroll.p, dt);
+  updateStrata(fsm.focusing ? (WP) : WP, dt);
   if (focusRec) recLamp.position.copy(focusRec.center).addScaledVector(focusRec.normal, 0.35);
   recLamp.intensity = 0.6 * state.selT;
   updateGlowLamps(camPos);
@@ -619,18 +630,18 @@ function update(dt: number) {
   du.uCam.value.copy(camPos); du.uTime.value = time;
   du.uSpotPos.value.copy(seeker.light.position); du.uSpotDir.value.copy(seeker.dir); du.uSpotAngle.value = seeker.light.angle;
   du.uSpotCol.value.copy(seeker.light.color).multiplyScalar(seeker.effIntensity * 0.012);
-  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar((keyId === 'deep' || keyId === 'vault' ? 0.16 : 0.5) * keyFade(scroll.p)); } // S4: motes only glint inside the shafts
+  if (sun.shadow.map) { du.tShadow.value = sun.shadow.map.texture; du.uShadowMat.value.copy(sun.shadow.matrix); du.uShadowOn.value = 1; du.uSunCol.value.copy(sun.color).multiplyScalar((keyId === 'deep' || keyId === 'vault' ? 0.16 : 0.5) * keyFade(WP)); } // S4: motes only glint inside the shafts
   grain.uniforms.uTime.value = time;
   // UI
-  railEl.style.transform = `scaleY(${scroll.p.toFixed(4)})`;
+  railEl.style.transform = `scaleY(${WP.toFixed(4)})`;
   // a moment label ("Record III", "Over the abyss") holds for a short stretch after its key, then the stratum title
   // returns (STEP 4: "Record III" used to linger down the pit and through Throat 3)
   let ch = CHAPTERS[0].label, title = ch;
-  for (const c of CHAPTERS) if (scroll.p >= c.p - 0.004) { const isTitle = /^[IVX]+ ·/.test(c.label); if (isTitle) title = c.label; ch = isTitle || scroll.p < c.p + 0.014 ? c.label : title; }
+  for (const c of CHAPTERS) if (WP >= c.p - 0.004) { const isTitle = /^[IVX]+ ·/.test(c.label); if (isTitle) title = c.label; ch = isTitle || WP < c.p + 0.014 ? c.label : title; }
   if (ch !== lastChapter) { lastChapter = ch; chapterEl.classList.remove('on'); void chapterEl.offsetWidth; chapterEl.textContent = ch; chapterEl.classList.add('on'); }
-  let si = 0; SCENES.forEach((s, i) => { if (scroll.p >= s.p - 0.002) si = i; });
+  let si = 0; SCENES.forEach((s, i) => { if (WP >= s.p - 0.002) si = i; });
   nav.querySelectorAll<HTMLElement>('.n').forEach((b, i) => b.classList.toggle('cur', i === si));
-  introEl.classList.toggle('gone', scroll.p > 0.006 || introEl.classList.contains('gone') && scroll.p > 0);
+  introEl.classList.toggle('gone', WP > 0.006 || introEl.classList.contains('gone') && WP > 0);
   if (pointer.hasMouse && frame % 3 === 0 && !fsm.focusing) { const h = pickAt(pointer.raw.x, pointer.raw.y); document.body.style.cursor = h.rec || h.codex ? 'pointer' : ''; }
 }
 function render() { renderer.info.reset(); composer.render(); }
@@ -655,21 +666,35 @@ function statsText() {
 }
 
 // ---------------------------------------------------------------- test API (capture mode steps only through this)
-function pathReport(step = 0.001) {
-  const out = { samples: 0, maxTurnPer1: 0, maxTurnAt: 0, maxSpeedPer1: 0, maxSpeedAt: 0, minClearS3: Infinity, minClearS3At: 0, peaks: [] as [number, number][] };
+/**
+ * Camera continuity on the SCROLL axis (what the user feels): samples scroll progress s, maps it to the pose.
+ * turn = degrees the view turns per 1 % of total scroll; perScreen = degrees per 100vh of scroll (absolute, does not
+ * depend on the page length). Speed in metres per 1 % of scroll. Peaks over 30 deg/1 % are listed. Desktop and portrait.
+ */
+function pathReport(step = 0.0005) {
+  const pages = Math.round(60 * timeline.stretch);
+  const out = { samples: 0, pages, stretch: +timeline.stretch.toFixed(3), maxTurnPer1: 0, maxTurnAt: 0, maxTurnPer1Portrait: 0, maxTurnAtPortrait: 0, maxTurnPerScreen: 0, maxSpeedPer1: 0, maxSpeedAt: 0, minClearS3: Infinity, minClearS3At: 0, peaks: [] as [number, number][], totalTurnDeg: 0 };
   const pose = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50 };
-  const prev = new THREE.Vector3(), prevDir = new THREE.Vector3(); let has = false;
-  for (let p = 0; p <= 1.00001; p += step) {
-    timeline.sample(p, false, pose);
-    const dir = pose.target.clone().sub(pose.pos).normalize();
-    if (has) {
-      const turn = THREE.MathUtils.radToDeg(dir.angleTo(prevDir)) * (0.01 / step); if (turn > out.maxTurnPer1) { out.maxTurnPer1 = turn; out.maxTurnAt = p; }
-      if (turn > 80) { const last = out.peaks[out.peaks.length - 1]; if (last && p - last[0] < 0.004) { if (turn > last[1]) { last[0] = +p.toFixed(4); last[1] = Math.round(turn); } } else out.peaks.push([+p.toFixed(4), Math.round(turn)]); }
-      const sp = pose.pos.distanceTo(prev) * (0.01 / step); if (sp > out.maxSpeedPer1) { out.maxSpeedPer1 = sp; out.maxSpeedAt = p; }
+  for (const portrait of [false, true]) {
+    const prev = new THREE.Vector3(), prevDir = new THREE.Vector3(); let has = false;
+    for (let s = 0; s <= 1.00001; s += step) {
+      const u = timeline.uOfS(Math.min(1, s));
+      timeline.sample(u, portrait, pose);
+      const dir = pose.target.clone().sub(pose.pos).normalize();
+      if (has) {
+        const deg = THREE.MathUtils.radToDeg(dir.angleTo(prevDir)), turn = deg * (0.01 / step);
+        if (!portrait) {
+          out.totalTurnDeg += deg;
+          if (turn > out.maxTurnPer1) { out.maxTurnPer1 = turn; out.maxTurnAt = +u.toFixed(4); }
+          if (turn > 30) { const last = out.peaks[out.peaks.length - 1]; if (last && u - last[0] < 0.004) { if (turn > last[1]) { last[0] = +u.toFixed(4); last[1] = Math.round(turn); } } else out.peaks.push([+u.toFixed(4), Math.round(turn)]); }
+          const sp = pose.pos.distanceTo(prev) * (0.01 / step); if (sp > out.maxSpeedPer1) { out.maxSpeedPer1 = sp; out.maxSpeedAt = +u.toFixed(4); }
+        } else if (turn > out.maxTurnPer1Portrait) { out.maxTurnPer1Portrait = turn; out.maxTurnAtPortrait = +u.toFixed(4); }
+      }
+      if (!portrait && u > RANGES.s3[0] && u < RANGES.s3[1]) { const d = distToBoxes(colliders, pose.pos); if (d.d < out.minClearS3) { out.minClearS3 = d.d; out.minClearS3At = +u.toFixed(4); } }
+      prev.copy(pose.pos); prevDir.copy(dir); has = true; if (!portrait) out.samples++;
     }
-    if (p > RANGES.s3[0] && p < RANGES.s3[1]) { const d = distToBoxes(colliders, pose.pos); if (d.d < out.minClearS3) { out.minClearS3 = d.d; out.minClearS3At = p; } }
-    prev.copy(pose.pos); prevDir.copy(dir); has = true; out.samples++;
   }
+  out.maxTurnPerScreen = out.maxTurnPer1 * 100 / pages;
   return out;
 }
 function meanLuma() {
@@ -686,12 +711,12 @@ const syncPx = new Uint8Array(4);
 async function buildAll() { if (!built.s3) await buildS3(); if (!built.deep) buildDeepMeshes(); if (!built.vault) buildVaultMeshes(); }
 const api = {
   ready: false, records, colliders, timings, keys: KEYS,
-  setProgress(p: number) { scroll.scrollToProgress(p); scroll.p = p; scroll.raw = p; pPrev = p; },
+  setProgress(p: number) { const s = toScroll(p); scroll.scrollToProgress(s); scroll.p = s; scroll.raw = s; WP = p; pPrev = p; },
   step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { update(dt); render(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncPx); return api.state(); }, // readPixels: wait until the GPU has really drawn them
   aim(x: number, y: number) { pointer.raw.x = x; pointer.raw.y = y; pointer.smooth.x = x; pointer.smooth.y = y; pointer.lastInput = performance.now(); },
   select, exit: () => fsm.exit(), wake: () => wakeBtn.click(),
   selectRecord(id: number) { return fsm.request(focusFor(records[id]), 0); },
-  state: () => ({ fsm: fsm.state, weight: +fsm.weight.toFixed(3), p: +scroll.p.toFixed(4), selected: state.selected, selT: state.selT, glowing: state.activeCount, woken: woken.size, profile: profileName, dpr, key: keyId, ending: +ending.toFixed(3), locked: scroll.locked, scrollY: scrollY, built: { ...built }, visible: Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.visible])), focusKind: fsm.current?.kind ?? null, panel: (panel.querySelector('.t') as HTMLElement).textContent }),
+  state: () => ({ fsm: fsm.state, weight: +fsm.weight.toFixed(3), p: +WP.toFixed(4), selected: state.selected, selT: state.selT, glowing: state.activeCount, woken: woken.size, profile: profileName, dpr, key: keyId, ending: +ending.toFixed(3), locked: scroll.locked, scrollY: scrollY, built: { ...built }, visible: Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.visible])), focusKind: fsm.current?.kind ?? null, panel: (panel.querySelector('.t') as HTMLElement).textContent }),
   level: (id: number) => state.level[id],
   camera: () => ({ pos: camera.position.toArray().map((v) => +v.toFixed(3)), dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)), fov: +camera.fov.toFixed(2) }),
   seeker: () => ({ hit: seeker.hit.toArray().map((v) => +v.toFixed(2)), hitName: seeker.hitName, intensity: +seeker.effIntensity.toFixed(1) }),
@@ -742,7 +767,7 @@ const api = {
   await rockSet.ready;
   if (CAPTURE || params.has('all')) { setLoad(0.5, 'all strata…'); await buildAll(); }
   setLoad(0.82, 'compiling shaders…'); await nextFrame();
-  const p0 = CAPTURE ? 0 : scroll.raw;
+  const p0 = CAPTURE ? 0 : timeline.uOfS(scroll.raw); WP = p0;
   if (!CAPTURE && p0 > 0.16) await buildAll();
   updateStrata(p0, 0);
   rig.update(0, p0, portrait(), pointer.smooth); camera.updateMatrixWorld();
