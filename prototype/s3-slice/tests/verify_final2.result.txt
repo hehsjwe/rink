@@ -1,0 +1,19 @@
+LOG {"path":{"minClear":0.5581442134604545,"minAt":0.5060000000000003,"minName":"endNearR","maxTurnPer1":25.549113253308636,"maxTurnAt":0.9360000000000007,"minClearPortrait":0.567767899671782,"maxTurnPer1Portrait":21.109730953407336,"maxTurnAtPortrait":0.8320000000000006,"samples":501}}
+LOG {"focusReport":{"recordsInReach":149,"minClearFromStructures":0.780939448830007,"worstId":794,"blockedSightLines":0}}
+LOG {"id":568}
+LOG {"inactive":0.002}
+LOG {"rise_every_0.1s":[0.146,0.25,0.326,0.382,0.422,0.451,0.472,0.487,0.498,0.506]}
+LOG {"afterglow_every_0.1s":[0.501,0.487,0.465,0.435,0.401,0.362,0.32,0.276,0.231,0.187,0.145,0.106,0.071,0.042,0.019,0.005,0.001,0,0,0,0,0,0,0,0]}
+LOG {"select":"enter"}
+LOG {"approach_every_0.1s":[["FOCUS_ENTERING",0.001,0.17],["FOCUS_ENTERING",0.012,0.33],["FOCUS_ENTERING",0.039,0.5],["FOCUS_ENTERING",0.093,0.67],["FOCUS_ENTERING",0.182,0.83],["FOCUS_ENTERING",0.315,1],["FOCUS_ENTERING",0.5,1],["FOCUS_ENTERING",0.685,1],["FOCUS_ENTERING",0.818,1],["FOCUS_ENTERING",0.907,1],["FOCUS_ENTERING",0.961,1],["FOCUS_ENTERING",0.988,1]]}
+LOG {"focusCam":{"pos":[22.144,2.295,-48.781],"dir":[1,-0.001,-0.011],"fov":53.93}}
+LOG {"panel":"0 "}
+LOG {"return_every_0.1s":[["FOCUS_EXITING",0.949],["FOCUS_EXITING",0.863],["FOCUS_EXITING",0.713],["FOCUS_EXITING",0.481],["FOCUS_EXITING",0.261],["FOCUS_EXITING",0.121],["FOCUS_EXITING",0.043],["FOCUS_EXITING",0.009],["FOCUS_EXITING",0],["IDLE",0],["IDLE",0],["IDLE",0]]}
+LOG {"returnCam":{"pos":[22.05,1.65,-46.2],"dir":[0.63,-0.048,-0.775],"fov":48}}
+LOG {"scrollPreserved":[3888,3888,0.72]}
+LOG {"reverse":{"fwd":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"back":{"pos":[22.05,1.65,-18],"dir":[0.013,0.027,-1],"fov":54},"dPos":0,"dDir":0}}
+LOG {"qualitySwitch":{"high":59.96,"toLow":[60.52,60.56,60.56],"toHigh":[59.75,59.8,59.79],"lowCallMs":9,"highCallMs":1}}
+LOG {"navigation":"navigate"}
+LOG {"stats":{"calls":169,"trianglesDrawn":1406216,"geometries":157,"textures":32,"sceneTrisAllLods":2131468,"lod0Tris":1005600,"programs":35,"aoBake":{"on":true,"applied":164,"missing":0},"rockSet":"scan","debris":{"pieces":887,"lod0Tris":154700,"lod1Tris":36668,"lod1TalusTris":11380},"records":4032,"afterglow":1.7,"profile":"high","dpr":1,"buffer":[640,360]}}
+LOG {"timings":{"textures":3376,"wallsLod1":1563,"shells":421,"structures":1463,"debris":222}}
+DONE {"ms":1386754,"pageErrors":0}

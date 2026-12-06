@@ -25,6 +25,17 @@ function pAt(t) {
   const toU = seg.space === 's' ? 'window.__strata.uOfS' : '(x)=>x';
   const dt = 1 / seg.fps; const acts = (seg.actions || []).filter((a) => a[0] >= seg.t0 - 1e-6);
   const aimAt = (t) => { for (const [a, b, x, y] of seg.aims || []) if (t >= a && t < b) return [x, y]; return [0.22 * Math.sin(t * 0.35) + 0.05, -0.06 + 0.1 * Math.sin(t * 0.23 + 1)]; };
+  // seg.replay: a chunk resumed after the start of the story re-runs the earlier actions first (at their own poses, with
+  // the real time to the next action, capped at 5 s), so state such as the woken Codex carries into the chunk
+  if (seg.replay) {
+    const past = (seg.actions || []).filter((a) => a[0] < seg.t0 - 1e-6);
+    for (let i = 0; i < past.length; i++) {
+      const [t, js] = past[i]; const gap = Math.min(5, ((past[i + 1] || [seg.t0])[0]) - t);
+      await p.evaluate(([pp, f]) => { const s = window.__strata; if (!s.state().locked) s.setProgress(eval(f)(pp)); s.step(24, 1 / 24); }, [pAt(t), toU]);
+      await p.evaluate(`(() => { const s = window.__strata; ${js} })()`);
+      await p.evaluate((n) => window.__strata.step(n, 0.1), Math.round(gap * 10));
+    }
+  }
   // settle at the segment's first pose (temporal effects converge)
   await p.evaluate(([p0, f]) => { const s = window.__strata; s.setProgress(eval(f)(p0)); s.step(30, 1 / 24); }, [pAt(seg.t0), toU]);
   const n0 = Math.round(seg.t0 * seg.fps), n1 = Math.round(seg.t1 * seg.fps); const T = Date.now();
