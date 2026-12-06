@@ -58,6 +58,7 @@ export class StrataTimeline {
   private uOfSTab = new Float32Array(N + 1);
   /** Total scroll length relative to the un-timed path (page height multiplier). */
   readonly stretch: number;
+  lookAheadMax = 0;
   readonly rate = { turnU: new Float32Array(N + 1), speedU: new Float32Array(N + 1) };
 
   constructor(keys: CameraKey[]) {
@@ -114,6 +115,23 @@ export class StrataTimeline {
       const y = yawF(u), pi = THREE.MathUtils.clamp(pitchF(u), -lim, lim);
       dir[i * 3] = Math.cos(pi) * Math.sin(y); dir[i * 3 + 1] = Math.sin(pi); dir[i * 3 + 2] = Math.cos(pi) * Math.cos(y);
       fov[i] = fovF(u);
+    }
+    // look-ahead: on fast flights (shaft descents, the Bore drop) the view leans a little toward the direction of
+    // travel, the way an operator anticipates; at walking speed (< 30 m per 1 % of u) the composed targets are untouched
+    {
+      const vx = new Float32Array(N + 1), vy = new Float32Array(N + 1), vz = new Float32Array(N + 1), sp = new Float32Array(N + 1);
+      for (let i = 0; i <= N; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(N, i + 1);
+        vx[i] = pos[b * 3] - pos[a * 3]; vy[i] = pos[b * 3 + 1] - pos[a * 3 + 1]; vz[i] = pos[b * 3 + 2] - pos[a * 3 + 2];
+        sp[i] = Math.hypot(vx[i], vy[i], vz[i]) / ((b - a) / N) / 100;
+      }
+      const gx = gauss(vx, N * 0.002), gy = gauss(vy, N * 0.002), gz = gauss(vz, N * 0.002), gs = gauss(sp, N * 0.002);
+      for (let i = 0; i <= N; i++) {
+        const k = 0.22 * THREE.MathUtils.smoothstep(gs[i], 30, 80), l = Math.hypot(gx[i], gy[i], gz[i]);
+        if (k <= 0 || l < 1e-9) continue;
+        dir[i * 3] += (gx[i] / l) * k; dir[i * 3 + 1] += (gy[i] / l) * k; dir[i * 3 + 2] += (gz[i] / l) * k;
+      }
+      this.lookAheadMax = Math.max(this.lookAheadMax, gs.reduce((m, v) => Math.max(m, v), 0));
     }
     // light smoothing of the view (removes the kink a PCHIP slope reset leaves at a key) without moving the framing
     const sm = (arr: Float32Array, c: number) => { const ch = new Float32Array(N + 1); for (let i = 0; i <= N; i++) ch[i] = arr[i * 3 + c]; return gauss(ch, N * 0.0005); };

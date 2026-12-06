@@ -108,6 +108,7 @@ export class SeekerLight {
     // anything else inside the cone close to the hand (a railing, a pier edge) also caps the intensity:
     // eight rim rays at half the cone angle, where the profile is ~0.22 of the axis
     near = Math.min(near, this.rimNear());
+    if (this.nearOnly.length) near = Math.min(near, THREE.MathUtils.clamp((rayBoxes(this.nearOnly, this.light.position, this.dir, 12).t / SEEKER.calib) ** 2, 0.025, 1));
     this.effIntensity = this.enabled ? SEEKER.intensity * near : 0;
     this.light.intensity = this.effIntensity;
     // bounce sits a little in front of the lit patch
@@ -115,6 +116,8 @@ export class SeekerLight {
     const E = this.effIntensity * 0.62 / Math.max(d * d, 1); // illuminance at the centre of the patch
     this.bounce.intensity = this.enabled ? Math.min(E, 6) * 0.34 : 0;
   }
+  /** Thin things (railings) that cap the intensity when close inside the cone but never take the aim. */
+  nearOnly: Box[] = [];
   private rim = new THREE.Vector3(); private u = new THREE.Vector3(); private v = new THREE.Vector3();
   private rimNear() {
     const a = this.light.angle * 0.5, ca = Math.cos(a), sa = Math.sin(a);
@@ -125,6 +128,7 @@ export class SeekerLight {
       const t = (k / 8) * Math.PI * 2;
       this.rim.copy(this.dir).multiplyScalar(ca).addScaledVector(this.u, Math.cos(t) * sa).addScaledVector(this.v, Math.sin(t) * sa);
       m = Math.min(m, rayBoxes(this.boxes, this.light.position, this.rim, 12).t);
+      if (this.nearOnly.length) m = Math.min(m, rayBoxes(this.nearOnly, this.light.position, this.rim, 12).t);
     }
     return THREE.MathUtils.clamp((m / SEEKER.calib) ** 2 / 0.22, 0.025, 1);
   }

@@ -14,14 +14,18 @@
     <header class="id"><span class="k">STRATA</span></header>
     <div class="ctl">
       <div class="seg" role="group" aria-label="Rendering quality">
-        <button type="button" data-q="high" aria-pressed="false">High</button><button type="button" data-q="low" aria-pressed="false">Low</button>
+        <button type="button" data-q="high" aria-pressed="false">High</button><button type="button" data-q="medium" aria-pressed="false">Medium</button><button type="button" data-q="low" aria-pressed="false">Low</button>
+      </div>
+      <div class="snd" role="group" aria-label="Sound">
+        <button type="button" id="snd" aria-pressed="false" title="Sound (M)">Sound</button><input type="range" id="vol" min="0" max="1" step="0.05" value="0.7" aria-label="Volume" />
       </div>
       <button type="button" id="explore" aria-pressed="false" hidden>Aim</button>
     </div>
     <section id="intro" aria-labelledby="intro-t">
       <h1 id="intro-t">STRATA</h1>
       <p class="sub">An archive of light, settled in stone.</p>
-      <button type="button" id="begin">Descend</button>
+      <div class="go"><button type="button" id="begin">Descend</button><button type="button" id="begin-quiet" class="quiet">in silence</button></div>
+      <i class="cue" aria-hidden="true"></i>
     </section>
     <p id="chapter" aria-live="polite"></p>
     <p class="hint"><span class="d">Scroll to descend · point to aim the light · click a record</span><span class="m">Swipe to descend · Aim, then drag the light · tap a record</span></p>
@@ -32,8 +36,10 @@
       <div class="acts"><button type="button" id="wake" hidden>Wake the Codex</button><button type="button" id="close">Return to the path <kbd>Esc</kbd></button></div>
     </aside>
     <section id="end" aria-live="polite">
+      <i class="rule" aria-hidden="true"></i>
       <p class="l">Light carries time.</p>
       <p class="c" id="end-count"></p>
+      <button type="button" id="again">Return to the surface</button>
     </section>
     <p id="status" role="status"></p>
     <pre id="stats" hidden></pre>

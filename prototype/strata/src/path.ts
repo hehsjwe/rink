@@ -1,7 +1,7 @@
 import type { CameraKey } from '@s3/engine/camera/timeline';
 import { S3_KEYS } from '@s3/world/path';
 import { RANGES, BOREX, VAULT } from './world/zones';
-import { walkwayPoints, BRIDGE_START, BRIDGE_END, FLOOR_Y } from './scenes/deep';
+import { walkwayPoints, BRIDGE_START, BRIDGE_END, FLOOR_Y, BRIDGE } from './scenes/deep';
 
 /**
  * The whole descent as one camera path on scroll progress p. Each scene keeps its STEP 2-C/2-D direction:
@@ -49,11 +49,18 @@ const wk = (i: number, dy = E): [number, number, number] => [walk[i].x, walk[i].
 const bA = BRIDGE_START(), bB = BRIDGE_END();
 const bridgeEye = (u: number): [number, number, number] => { const x = bA.x + (bB.x - bA.x) * u, z = bA.z + (bB.z - bA.z) * u; return [x, bA.y + 0.04 - 0.45 * Math.sin(Math.PI * u) + E, z]; };
 /** Straight down from pos, leaning `lean` toward record III's facing (keeps yaw, so tipping down is a pure pitch). */
-const downFrom = (pos: [number, number, number], lean: number): [number, number, number] => { const l = Math.hypot(7.6, 4.2); return [pos[0] + (7.6 / l) * lean * 30, pos[1] - 30, pos[2] - (4.2 / l) * lean * 30]; };
+const downFrom = (pos: [number, number, number], lean: number): [number, number, number] => { const t = recIII(); const dx = t[0] - pos[0], dz = t[2] - pos[2], l = Math.hypot(dx, dz); return [pos[0] + (dx / l) * lean * 30, pos[1] - 30, pos[2] + (dz / l) * lean * 30]; };
 /** A point along the bridge line at u, dy below the deck, `side` metres off to the right (over the railing). */
 const bridgeAt = (u: number, dy: number, side = 0): [number, number, number] => { const tx = bB.x - bA.x, tz = bB.z - bA.z, l = Math.hypot(tx, tz); return [bA.x + tx * u + (tz / l) * side, bA.y + dy, bA.z + tz * u - (tx / l) * side]; };
 /** Look target from walk point i: ahead along the ledge and in across the cavern (r 22, 0.9 rad further on). */
 const wkLook = (i: number, dy = 0, inward = 0): [number, number, number] => { const q = walk[Math.min(i, walk.length - 1)]; const a = Math.atan2(q.x - cx, q.z - cz) - 0.9 + inward * 0.5; return cyl(22 - inward * 8, a, q.y - 12 + dy); };
+/** Centre of record III's face (same construction as deep.ts: the fissure in the basalt mass beyond the bridge). */
+const recIII = (dy = 0, out = 0): [number, number, number] => {
+  const fa = BRIDGE.a + Math.PI, mx = cx + Math.sin(fa) * 27, mz = cz + Math.cos(fa) * 27;
+  const tx = cx - mx, tz = cz - mz, tl = Math.hypot(tx, tz), nx = tx / tl, nz = tz / tl, sx = nz, sz = -nx;
+  const ox = mx - nx * 2.2 + sx * 2.05, oz = mz - nz * 2.2 + sz * 2.05; // facade origin; it runs 3.9 m along -side
+  return [ox - sx * 1.95 + nx * out, FLOOR_Y + 1.0 + 3.05 + dy, oz - sz * 1.95 + nz * out];
+};
 const S4: K[] = [
   { p: 0.565, pos: [-8, 1.66, -78.0], target: [-22, 1.6, -112], fov: 54 },
   { p: 0.573, pos: [-21.7, 1.65, -84], target: [-21.6, 1.6, -132], fov: 54 },
@@ -63,7 +70,7 @@ const S4: K[] = [
   { p: 0.611, pos: [0, -4.4, -175.5], target: [0, -8.3, -205], fov: 56 },
   { p: 0.619, pos: [0, -8.34, -191], target: [0, -12, -246], fov: 56 },
   { p: 0.626, pos: [0, -8.3, -199.0], target: [0, -90, -238], fov: 58, label: 'Throat II · The Bore', mTarget: [0, -110, -240] },
-  { p: 0.638, pos: [0.5, -45, -236], target: [0, -170, -246.5], fov: 60 },
+  { p: 0.638, pos: [0.5, -45, -236], target: [-26, -160, -272], fov: 60 } /* oblique: the far wall's benches and the floor's lit crescent, not a target-like disc */,
   { p: 0.652, pos: [1.2, -128, -244.5], target: [2, -250, -246], fov: 60 },
   { p: 0.664, pos: [5, -176, -240], target: [30, -204, -228], fov: 56, label: 'IV · The Deep Stratum' },
   // STEP 5: glide out under the roof over the column field to the ledge (the slot shafts cross the frame)
@@ -80,8 +87,8 @@ const S4: K[] = [
   { p: 0.745, pos: wk(14), target: [bB.x, bB.y + 2, bB.z], fov: 54, label: 'The causeway' },
   { p: 0.753, pos: wk(17), target: [bB.x, bB.y + 1, bB.z], fov: 54 },
   { p: 0.762, pos: bridgeEye(0.3), target: bridgeAt(0.62, -34, 11), fov: 56, label: 'Over the abyss', mTarget: bridgeAt(0.6, -44, 9) } /* forward and down into the pit: the light column falling past the lit columnar wall */,
-  { p: 0.772, pos: bridgeEye(0.76), target: [bB.x + 6.5, bB.y + 3.0, bB.z - 3.5], fov: 50 },
-  { p: 0.782, pos: bridgeEye(0.86), target: [bB.x + 7.6, bB.y + 2.4, bB.z - 4.2], fov: 48, label: 'Record III' },
+  { p: 0.772, pos: bridgeEye(0.7), target: recIII(1.2), fov: 50 },
+  { p: 0.782, pos: bridgeEye(0.8), target: recIII(0.2), fov: 46, label: 'Record III' } /* square on to the face, the fissure walls framing it */,
   // STEP 6: down the pit without turning round: from record III the view tips straight down (yaw held), the camera
   // steps off the bridge end into the shaft and sinks past the lit columnar wall to the fissure
   { p: 0.792, pos: bridgeEye(0.8), target: downFrom(bridgeEye(0.8), 0.35), fov: 56 },

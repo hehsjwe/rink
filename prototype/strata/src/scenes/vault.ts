@@ -44,6 +44,43 @@ export function buildVault(idBase: number): VaultBuild {
     rockBox(V(8, 1.6, 8), V(cx, bot + 2.1, cz), V(4, 2, 4), { chipR: 0.25, chip: 0.12 }),
     rockBox(V(5.2, 2.4, 5.2), V(cx, bot + 4.0, cz), V(3, 3, 3), { chipR: 0.2, chip: 0.1 }),
   ]) });
+  // ---------------------------------------------------------------- THE INDEX: tiers of ledges and record tablets
+  // between the seams, the whole inner sphere is shelved like an archive: a cornice ledge every 6.4 m and, on each
+  // ledge, a row of upright stone tablets leaning back on the wall (some missing, some fallen forward). The small,
+  // repeated human-sized unit is what gives the 108 m sphere its scale; the seams stay clear as the light's roads.
+  {
+    const idx: THREE.BufferGeometry[] = [], bay = (Math.PI * 2) / SEAMS;
+    const place = (g: THREE.BufferGeometry, a: number, tilt: number, r: number, y: number) => {
+      g.rotateX(-tilt); g.rotateY(a); g.translate(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r); return g;
+    };
+    for (let y = bot + 7.5; y < top - 4; y += 6.4) {
+      const r0 = sphR(y), tilt = Math.asin(THREE.MathUtils.clamp((y - VAULT.cy) / VAULT.r, -1, 1));
+      if (Math.abs(tilt) > 1.05) continue;
+      for (let k = 0; k < SEAMS; k++) {
+        const a = (k + 0.5) * bay, chord = 2 * r0 * Math.sin(bay / 2) - 1.6;
+        if (chord < 3) continue;
+        const rnd = (j: number) => hash1(k * 131 + Math.round(y) * 17 + j);
+        // the ledge: a dressed cornice, its top a little worn
+        idx.push(place(rockBox(V(chord, 0.55, 1.9), V(0, 0, 0), V(Math.ceil(chord / 1.2), 1, 2), { chipR: 0.14, chip: 0.14, erosion: 0.35, seed: k + y }), a, 0, r0 * Math.cos(bay / 2) - 0.2, y));
+        // tablets standing on it, leaning back toward the wall
+        const nT = Math.max(2, Math.floor(chord / 1.9));
+        for (let j = 0; j < nT; j++) {
+          const rr = rnd(j);
+          if (rr < 0.12) continue; // a gap: taken
+          const h = 2.6 + 0.9 * rnd(j + 40), w = 1.15 + 0.35 * rnd(j + 80), off = -chord / 2 + (j + 0.5) * (chord / nT) + (rnd(j + 120) - 0.5) * 0.3;
+          const g = rockBox(V(w, h, 0.26), V(0, 0, 0), V(2, 3, 1), { chipR: 0.08, chip: 0.1, erosion: 0.25, seed: k * 7 + j + y });
+          const fallen = rr > 0.95, aj = a + off / r0, lean = tilt > 0 ? -tilt - 0.05 : 0.1 - tilt * 0.9;
+          g.translate(0, h / 2, 0);
+          g.rotateX(fallen ? -1.25 : lean + 0.05 * (rnd(j + 160) - 0.5));
+          g.translate(0, 0, fallen ? -0.4 : 0);
+          const rIn = r0 - 0.5;
+          g.rotateY(aj); g.translate(cx + Math.sin(aj) * rIn, y + 0.27, cz + Math.cos(aj) * rIn);
+          idx.push(g);
+        }
+      }
+    }
+    rock.push({ key: 'v-index', geo: merge(idx) });
+  }
   // ---------------------------------------------------------------- the seams' light lines (lit from below in S6)
   const seamParts: THREE.BufferGeometry[] = [];
   for (let k = 0; k < SEAMS; k++) {

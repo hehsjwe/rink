@@ -10,6 +10,13 @@
 
 ### Final mandate log
 - 2026-12-06 start: visibility public → local-only commits. Tag checkpoint-step4plus.
+- 3a01691 S4 rebuilt (ledge + causeway + bridge axis), StrataTimeline turn-budget camera (pages 83, stretch 1.38; abs. metric 51.6°/screen max).
+- Uncommitted → next commit: procedural audio (src/audio.ts, mute/vol, gesture-only start), Medium profile, ?bench mode, context-loss handling, rock shadow gate (Bore floor), FIX: comment had swallowed deepMat tint/sat/laminae (S4 white column tops), deepMat uUpTint 0.7.
+- S1 poster pass: dusk sky with cloud deck + afterglow band (env.ts makeSky), roofed portico over the last 3 bays (beams + slabs, one fallen), flagstone paving + pier rubble, two lintel pairs fallen (headframe apex visible), hoist houses + chimney beyond the shaft, darker far plateau.
+- S2: jointed/bedded shaft wall (blocks, chamfers, dropped blocks), finer shaft mesh (0.85 m × 380), iron deck plates/seams/tread in ironmat (v3), upper shaft volumetric 3.2→2.4.
+- S5: THE INDEX tiers (ledges + leaning tablets) inside the vault; S6: thread of light up the fissure + stronger final light in the funnel.
+- Camera: look-ahead on fast flights (>30 m/1 %u) in camera.ts.
+- Render helper: scratchpad run_list.sh (MODE list in tests/deliver.js). Renders: test-output/e6a, e6b (S1/S4/Bore).
 
 ## PREVIOUS MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval (COMPLETE 2026-12-05 21:25, waiting for user review)
 - Improve visuals only (no new features). S4 first, then Bore, S2 sky, S1/S2 iron, S5/S6, camera (p 0.737), mobile framing.

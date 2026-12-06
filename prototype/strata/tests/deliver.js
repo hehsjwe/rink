@@ -3,6 +3,9 @@ const MODE = window.MODE || 'scenes';
 const ALL = [[0.0,'s1-far'],[0.06,'s1-mid'],[0.095,'s1-near'],[0.15,'s2-far'],[0.205,'s2-mid'],[0.28,'s2-near-wallI'],[0.297,'t1-throat'],[0.36,'s3-far'],[0.45,'s3-mid'],[0.52,'s3-near'],[0.58,'s4-ledge'],[0.632,'t2-bore'],[0.664,'s4-far'],[0.70,'s4-mid-walk'],[0.755,'s4-bridge'],[0.782,'s4-near-recIII'],[0.80,'s4-pit'],[0.812,'t3-fissure'],[0.826,'s5-far'],[0.856,'s5-mid-ring'],[0.89,'s5-near-codex'],[0.92,'s5-under'],[0.96,'s6-a'],[0.995,'s6-end']];
 const SUB = ['s1-mid','s2-near-wallI','s3-mid','s4-mid-walk','s4-near-recIII','s5-mid-ring','s6-end'];
 const out = [];
+if (MODE === 'list') {
+  for (const [p, n] of window.LIST) { s.setProgress(p); s.aim(0.1, -0.05); s.step(36, 1/30); await shot(n); out.push([n, Math.round(s.meanLuma())]); }
+}
 if (MODE === 'scenes' || MODE === 'subset') {
   for (const [p, n] of ALL) {
     if (MODE === 'subset' && !SUB.includes(n)) continue;

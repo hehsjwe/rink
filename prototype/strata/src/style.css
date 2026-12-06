@@ -17,7 +17,9 @@ button:hover { border-color: rgba(217,212,202,.45); }
 button[aria-pressed="true"] { border-color: var(--gold); color: #ffd9a8; }
 .seg { display: flex; }
 .seg button:first-child { border-radius: 2px 0 0 2px; }
-.seg button:last-child { border-radius: 0 2px 2px 0; border-left: 0; }
+.seg button + button { border-left: 0; }
+.seg button:last-child { border-radius: 0 2px 2px 0; }
+.seg button:not(:first-child):not(:last-child) { border-radius: 0; }
 /* intro: the S1 title, set in the dusk */
 #intro { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; transition: opacity 1.4s, transform 1.4s, visibility 1.4s; }
 #intro h1 { margin: 0; font: 300 clamp(34px, 6.4vw, 74px)/1 var(--serif); letter-spacing: .42em; text-indent: .42em; color: #e6e0d4; text-shadow: 0 2px 30px rgba(0,0,0,.7); }
@@ -79,3 +81,30 @@ html.capture *, html.capture *::before { backdrop-filter: none !important; trans
 html.reduced * { transition-duration: .2s !important; }
 html.reduced #intro.gone { transform: translate(-50%, -50%); }
 html.reduced #chapter { transform: none; }
+
+/* STEP 6: sound control and the quiet entry */
+.snd { display: inline-flex; align-items: center; gap: 0; margin-left: 8px; }
+.snd input[type=range] { width: 0; opacity: 0; transition: width .35s, opacity .35s, margin .35s; accent-color: var(--gold); height: 32px; margin: 0; }
+.snd:hover input[type=range], .snd:focus-within input[type=range] { width: 84px; opacity: 1; margin-left: 8px; }
+#intro .go { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#intro button.quiet { border: 0; background: none; backdrop-filter: none; font-size: 10px; letter-spacing: .22em; color: var(--dim); padding: 4px 8px; min-height: 24px; }
+#intro button.quiet:hover, #intro button.quiet:focus-visible { color: var(--ink); }
+@media (hover: none) { .snd input[type=range] { display: none; } }
+#bench { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(8,8,8,.88); border: 1px solid rgba(217,212,202,.2); padding: 16px 18px; font-size: 12px; max-width: 92vw; z-index: 4; }
+#bench .t { margin: 0 0 10px; color: var(--ink); }
+#bench table { border-collapse: collapse; margin-bottom: 10px; }
+#bench td, #bench th { padding: 3px 10px; text-align: right; border-bottom: 1px solid rgba(217,212,202,.1); font-weight: 400; }
+#bench td:first-child, #bench th:first-child { text-align: left; }
+#bench textarea { width: 100%; background: #0c0c0c; color: var(--dim); border: 1px solid rgba(217,212,202,.15); font: 11px monospace; margin-bottom: 8px; }
+
+/* STEP 6 typography: a hairline above the last line, the way back up, and a quiet scroll cue under the title */
+#end .rule { display: block; width: 1px; height: 0; margin: 0 auto 26px; background: linear-gradient(to bottom, rgba(240,166,80,0), rgba(240,166,80,.75)); transition: height 2.6s .4s; }
+#end.on .rule { height: 64px; }
+#end .l { transform: translateY(8px); transition: transform 2.8s; }
+#end.on .l { transform: none; }
+#again { margin-top: 30px; letter-spacing: .24em; text-transform: uppercase; font-size: 10px; padding: 8px 16px; opacity: 0; transition: opacity 1.6s 2.2s, border-color .3s; pointer-events: none; }
+#end.on #again { opacity: .85; pointer-events: auto; }
+#intro .cue { display: block; width: 1px; height: 46px; margin: 26px auto 0; background: linear-gradient(to bottom, rgba(217,212,202,.5), rgba(217,212,202,0)); transform-origin: top; animation: cue 2.8s ease-in-out infinite; }
+@keyframes cue { 0% { transform: scaleY(0); opacity: 0; } 30% { opacity: 1; } 70% { transform: scaleY(1); opacity: .6; } 100% { transform: scaleY(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #intro .cue { animation: none; } }
+html.reduced #intro .cue, html.capture #intro .cue { animation: none; }

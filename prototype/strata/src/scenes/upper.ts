@@ -5,7 +5,7 @@ import { buildHeightfield } from '@s3/world/heightfield';
 import { runGen } from '@s3/world/assemble';
 import { fbm3, noise3, hash1, smooth, mulberry, ridged3 } from '@s3/world/noise';
 import type { Box } from '@s3/world/layout';
-import { V, ibeam, bolt, radialShell, polarDisk, beam, rod, merge, mergeMetal, gridLines } from '../world/geo';
+import { V, finish, ibeam, bolt, radialShell, polarDisk, beam, rod, merge, mergeMetal, gridLines } from '../world/geo';
 import { facadeGeometry, nicheCells, facadeRecords, type Facade, type ExtraRecord } from '../world/facade';
 import { UPPER, TERRACE, COLONNADE, THROAT1 } from '../world/zones';
 
@@ -29,6 +29,19 @@ export const PLATFORM = { a: 0.55, y: 128, depth: 9, w: 7 };
 const shaftR = (a: number, y: number) => {
   const bx = cx + Math.sin(a) * R, bz = cz + Math.cos(a) * R;
   let d = 1.0 * roughNoise(bx, y, bz) + 0.8 * fbm3(bx * 0.05, y * 0.03, bz * 0.05, 2) + 2.2 * bedRelief(bx, y, bz, 1);
+  // jointed rock (STEP 5): the shaft was sunk through bedded sandstone, so its wall breaks along beds (2.6-4.4 m) and
+  // vertical joints into blocks that stand proud or have dropped out, with chamfered, spalled edges: not a bored pipe
+  {
+    const bedY = y + 1.6 * fbm3(bx * 0.02, y * 0.01, bz * 0.02, 2), H0 = 3.4;
+    const kb = Math.floor(bedY / H0), fb = bedY / H0 - kb, bh = H0 * (0.75 + 0.5 * hash1(kb * 7 + 3));
+    const arc = a * R + kb * 2.37 + 1.3 * fbm3(bx * 0.05, y * 0.05, bz * 0.05, 2), jw = 4.2 + 2.6 * hash1(kb * 11 + 1);
+    const kj = Math.floor(arc / jw), fj = arc / jw - kj;
+    const bedOff = (hash1(kb * 13 + 5) - 0.62) * 1.3, blk = (hash1(kb * 31 + kj * 7 + 9) - 0.6) * 0.9;
+    const drop = hash1(kb * 57 + kj * 19) < 0.06 ? -1.6 * (0.6 + 0.4 * hash1(kj * 3 + kb)) : 0; // a block has fallen out
+    const ey = Math.min(fb, 1 - fb) * bh, ej = Math.min(fj, 1 - fj) * jw;
+    const chamfer = -0.45 * (1 - smooth(0.0, 0.6, ey)) - 0.3 * (1 - smooth(0.0, 0.45, ej));
+    d += bedOff + blk + drop + chamfer;
+  }
   for (const ry of RINGS_U) {
     if (y > ry + 0.1 && y < ry + 3.5) {
       d = -1.5 + 0.15 * fbm3(bx * 0.4, y * 0.4, bz * 0.4, 2);
@@ -66,10 +79,10 @@ export function buildUpper(idBase: number): UpperBuild {
   const rock: UpperBuild['rock'] = [], metal: UpperBuild['metal'] = [];
   const colliders: Box[] = [];
   // ---------------------------------------------------------------- shaft wall
-  const ys = gridLines(UPPER.y0 - 2, UPPER.rim, 2.0, RINGS_U.flatMap((y) => [y - 0.9, y - 0.7, y, y + 0.15, y + 0.3, y + 3.2, y + 3.35, y + 3.5, y + 3.7]).concat([WALL_I.y0 - 3, WALL_I.y0 + WALL_I.h + 3, 6.2, 6.6]));
+  const ys = gridLines(UPPER.y0 - 2, UPPER.rim, 0.85, RINGS_U.flatMap((y) => [y - 0.9, y - 0.7, y, y + 0.15, y + 0.3, y + 3.2, y + 3.35, y + 3.5, y + 3.7]).concat([WALL_I.y0 - 3, WALL_I.y0 + WALL_I.h + 3, 6.2, 6.6]));
   const throatA = Math.PI; // toward -z (the S3 passage)
   const shell = (lo: number, hi: number, key: string) => rock.push({ key, geo: radialShell({
-    cx, cz, ys: ys.filter((y) => y >= lo - 1e-6 && y <= hi + 1e-6), nu: 220, radius: shaftR, ao: ringAO,
+    cx, cz, ys: ys.filter((y) => y >= lo - 1e-6 && y <= hi + 1e-6), nu: 380, radius: shaftR, ao: ringAO,
     skip: (a, y) => {
       let da = Math.abs(a - throatA); da = Math.min(da, Math.PI * 2 - da);
       if (da < 0.072 && y < THROAT1.hOut) return true;
@@ -119,6 +132,7 @@ export function buildUpper(idBase: number): UpperBuild {
   // ---------------------------------------------------------------- colonnade: monolithic piers with cantilevered lintels
   const parts: THREE.BufferGeometry[] = [];
   const pz: number[] = [];
+  const topAt = new Map<number, number>(), ROOF_Z0 = 200;
   for (let z = COLONNADE.z0 + 18; z <= COLONNADE.z1; z += COLONNADE.every) pz.push(z);
   const gy = (x: number, z: number) => terraceH(Math.hypot(x - cx, z - cz), Math.atan2(x - cx, z - cz));
   for (const z of pz) for (const s of [-1, 1]) {
@@ -126,8 +140,97 @@ export function buildUpper(idBase: number): UpperBuild {
     const sz = COLONNADE.size * (0.94 + 0.1 * rnd()), h = COLONNADE.h * (0.97 + 0.06 * rnd());
     parts.push(rockBox(V(sz, h, sz), V(x, base + h / 2, z), V(4, 22, 4), { chipR: 0.3, chip: 0.2, strata: 0.18, spall: 0.5, seed: z + s }));
     colliders.push({ min: V(x - sz / 2, base, z - sz / 2), max: V(x + sz / 2, base + h, z + sz / 2), name: 'pier' });
-    // lintel cantilevered inward over the avenue (the two lintels of a pair never touch: a narrow gap of sky)
-    parts.push(rockBox(V(COLONNADE.x - 0.4, 1.3, sz + 0.6), V(s * (COLONNADE.x / 2 + 0.55), base + h + 0.6, z), V(10, 2, 3), { chipR: 0.22, chip: 0.16, strata: 0.1, seed: z * 2 + s }));
+    // lintel cantilevered inward over the avenue (the two lintels of a pair never touch: a narrow gap of sky);
+    // under the roofed portico (nearest the rim road) a single beam spans the pair instead
+    const fallenL = z > 175 && z < ROOF_Z0; // the two lintel pairs before the portico have come down (the headframe shows above)
+    if (z < ROOF_Z0 && !fallenL) parts.push(rockBox(V(COLONNADE.x - 0.4, 1.3, sz + 0.6), V(s * (COLONNADE.x / 2 + 0.55), base + h + 0.6, z), V(10, 2, 3), { chipR: 0.22, chip: 0.16, strata: 0.1, seed: z * 2 + s }));
+    if (fallenL) {
+      // broken in two where it hit the paving, one end still leaning on the pier's foot
+      const r2 = mulberry(Math.round(z * 5 + s));
+      const L1 = 3.6 + 0.8 * r2(), L2 = COLONNADE.x - 0.4 - L1 - 0.3;
+      const a = rockBox(V(L1, 1.25, sz + 0.5), V(0, 0, 0), V(5, 2, 3), { chipR: 0.25, chip: 0.22, spall: 0.4, seed: z + s * 9 });
+      a.rotateZ(s * (0.32 + 0.1 * r2())); a.rotateY((r2() - 0.5) * 0.3);
+      const ax = s * (COLONNADE.x - sz / 2 - L1 * 0.45), az = z + (r2() - 0.5) * 1.2;
+      a.translate(ax, gy(ax, az) + 1.15, az); parts.push(a);
+      const b = rockBox(V(L2, 1.2, sz + 0.4), V(0, 0, 0), V(4, 2, 3), { chipR: 0.25, chip: 0.25, spall: 0.5, seed: z * 3 + s });
+      b.rotateY((r2() - 0.5) * 0.9); b.rotateX((r2() - 0.5) * 0.12);
+      const bx = s * (COLONNADE.x - sz / 2 - L1 - 0.4), bz = z + (r2() - 0.5) * 2.5 + 1.2;
+      b.translate(bx, gy(bx, bz) + 0.5, bz); parts.push(b);
+      colliders.push({ min: V(Math.min(ax, bx) - 2.5, gy(ax, az), z - 2.5), max: V(Math.max(ax, bx) + 2.5, gy(ax, az) + 2.2, z + 3.5), name: 'rubble' });
+    }
+    topAt.set(z, Math.max(topAt.get(z) ?? -1e9, base + h));
+  }
+  // ---------------------------------------------------------------- the roofed portico (KB-01): beams + slabs, a few fallen
+  {
+    const rz = pz.filter((z) => z >= ROOF_Z0), W = 2 * COLONNADE.x + COLONNADE.size + 1.0;
+    for (const z of rz) {
+      const t = topAt.get(z)!;
+      parts.push(rockBox(V(W, 1.5, COLONNADE.size + 0.5), V(0, t + 0.75, z), V(16, 2, 3), { chipR: 0.25, chip: 0.18, strata: 0.12, spall: 0.3, seed: z * 3.7 }));
+    }
+    for (let i = 0; i < rz.length; i++) {
+      const z0 = rz[i] - (i === 0 ? 0 : COLONNADE.every / 2), z1 = i === rz.length - 1 ? rz[i] + 2.6 : rz[i] + COLONNADE.every / 2;
+      const t = Math.max(topAt.get(rz[i])!, topAt.get(rz[Math.min(rz.length - 1, i + 1)])!) + 1.5;
+      const nS = 4, sw = W / nS;
+      for (let k = 0; k < nS; k++) {
+        const rnd = mulberry(i * 31 + k * 7 + 5);
+        const gone = (i === 1 && k === 2); // two slabs have fallen: patches of sky in the ceiling
+        if (gone) continue;
+        const x = -W / 2 + sw * (k + 0.5), len = z1 - z0 - 0.03 - 0.03 * rnd();
+        const g = rockBox(V(sw - 0.03 - 0.03 * rnd(), 0.62, len), V(0, 0, 0), V(4, 1, 8), { chipR: 0.14, chip: 0.12, erosion: 0.5, seed: i * 9 + k });
+        g.rotateZ((rnd() - 0.5) * 0.02); g.rotateX((rnd() - 0.5) * 0.012);
+        g.translate(x, t + 0.31 - 0.04 * rnd(), (z0 + z1) / 2);
+        parts.push(g);
+      }
+      // the fallen slabs lie broken on the paving below their gaps
+      if (i === 1) {
+        const kx = 2, x = -W / 2 + sw * (kx + 0.5), zc = (z0 + z1) / 2;
+        for (let j = 0; j < 3; j++) {
+          const rnd = mulberry(i * 77 + j);
+          const L = 2.2 + 1.6 * rnd(), Wd = 1.4 + 1.2 * rnd(), cxp = x + (rnd() - 0.5) * 2.6, czp = zc + (j - 1) * 3.1 + (rnd() - 0.5);
+          const g = rockBox(V(Wd, 0.6, L), V(0, 0, 0), V(3, 1, 4), { chipR: 0.18, chip: 0.2, erosion: 0.6, seed: i * 5 + j });
+          g.rotateY(rnd() * 3); g.rotateX((rnd() - 0.5) * 0.5); g.rotateZ((rnd() - 0.5) * 0.4);
+          g.translate(cxp, gy(cxp, czp) + 0.35 + 0.25 * rnd(), czp);
+          parts.push(g);
+          colliders.push({ min: V(cxp - 1.4, gy(cxp, czp), czp - 1.6), max: V(cxp + 1.4, gy(cxp, czp) + 1.0, czp + 1.6), name: 'rubble' });
+        }
+      }
+    }
+  }
+  // ---------------------------------------------------------------- flagstone paving down the avenue, worn and settled
+  {
+    const pave: THREE.BufferGeometry[] = [];
+    const X0 = -COLONNADE.x + COLONNADE.size / 2 + 0.25, X1 = -X0;
+    let z = COLONNADE.z0 + 8, row = 0;
+    while (z < COLONNADE.z1 + 14) {
+      const rr = mulberry(row * 13 + 1), d = 1.05 + 0.5 * rr();
+      let x = X0 + (row % 2 ? -0.4 * rr() : 0);
+      while (x < X1) {
+        const r2 = mulberry(row * 101 + Math.round(x * 10) + 3);
+        const w = Math.min(X1 - x, 0.9 + 0.9 * r2());
+        if (w > 0.3 && r2() > 0.05) {
+          const xc = x + w / 2, zc = z + d / 2, gyc = gy(xc, zc);
+          const worn = Math.abs(xc) < 2.4 ? 0.035 : 0; // the walking line is worn lower
+          const g = rockBox(V(w - 0.07 - 0.05 * r2(), 0.24, d - 0.07 - 0.05 * r2()), V(0, 0, 0), V(2, 1, 2), { chipR: 0.07, chip: 0.06, erosion: 0.18, seed: row * 3 + x });
+          g.rotateX((r2() - 0.5) * 0.035); g.rotateZ((r2() - 0.5) * 0.035);
+          g.translate(xc, gyc + 0.04 - worn - 0.05 * r2(), zc);
+          pave.push(g);
+        }
+        x += w;
+      }
+      z += d; row++;
+    }
+    rock.push({ key: 'u-paving', geo: merge(pave) });
+  }
+  // rubble at the foot of the piers (spalled corners that came down over the centuries)
+  for (const z of pz) for (const sd of [-1, 1]) {
+    const rnd = mulberry(Math.round(z * 3 + sd * 11));
+    for (let j = 0; j < 3; j++) {
+      const sx = 0.25 + 0.5 * rnd(), x = sd * (COLONNADE.x - 1.6 - 0.8 * rnd()), zz = z + (rnd() - 0.5) * 3.2;
+      const g = rockBox(V(sx * (1 + rnd()), sx, sx * (1 + rnd())), V(0, 0, 0), V(2, 2, 2), { chipR: sx * 0.35, chip: 0.2, erosion: 0.4, seed: z + j });
+      g.rotateY(rnd() * 3); g.rotateX((rnd() - 0.5) * 0.6);
+      g.translate(x, gy(x, zz) + sx * 0.35, zz);
+      parts.push(g);
+    }
   }
   // weathered marker stones and the lamp plinth
   const lamp = V(2.6, gy(2.6, 168) + 1.25, 168);
@@ -271,6 +374,33 @@ export function buildUpper(idBase: number): UpperBuild {
     }
     for (const f of feet) parts.push(rockBox(V(3.2, 1.6, 3.2), f.clone().add(V(0, 0.5, 0)), V(2, 2, 2), { chipR: 0.2, chip: 0.1 }));
     rock.push({ key: 'u-footings', geo: merge(parts.slice(-4)) });
+  }
+  // ---------------------------------------------------------------- hoist houses and the boiler chimney beyond the shaft (KB-01):
+  // the far layer of the first frame, low masonry blocks with slab roofs, silhouetted against the afterglow
+  {
+    const hb: THREE.BufferGeometry[] = [];
+    const house = (x: number, z: number, w: number, d: number, h: number, seed: number) => {
+      const y = gy(x, z) - 0.6, rp = 0.55; // roof pitch (rad)
+      hb.push(rockBox(V(w, h, d), V(x, y + h / 2, z), V(6, 4, 4), { chipR: 0.3, chip: 0.2, strata: 0.15, spall: 0.4, seed }));
+      // gable ends and two roof planes
+      const rise = Math.tan(rp) * (d / 2), sl = (d / 2) / Math.cos(rp) + 0.6;
+      for (const sd of [-1, 1]) {
+        const g = rockBox(V(w + 1.0, 0.45, sl), V(0, 0, 0), V(6, 1, 3), { chipR: 0.12, chip: 0.1, erosion: 0.4, seed: seed + sd });
+        g.rotateX(sd * rp); g.translate(x, y + h + rise / 2 + 0.15, z + sd * (d / 4 + 0.1)); hb.push(g);
+        const gab = new THREE.BufferGeometry();
+        const xe = x + sd * (w / 2 - 0.02);
+        gab.setAttribute('position', new THREE.Float32BufferAttribute([xe, y + h, z - d / 2, xe, y + h, z + d / 2, xe, y + h + rise, z], 3));
+        gab.setIndex(sd > 0 ? [0, 2, 1] : [0, 1, 2]); hb.push(finish(gab, [1, 1, 0.9]));
+      }
+    };
+    house(-17, 24, 18, 11, 8.5, 401);
+    house(13, 19, 12, 9, 6.2, 402);
+    house(31, 30, 8, 7, 4.8, 403);
+    // the boiler chimney: tapered masonry, a little out of plumb
+    const ch = new THREE.CylinderGeometry(1.15, 1.75, 27, 14, 10, true);
+    { const pp = ch.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pp.count; i++) { const yy = pp.getY(i) + 13.5; pp.setX(i, pp.getX(i) + yy * 0.006 + 0.06 * noise3(pp.getX(i) * 3, yy * 2, pp.getZ(i) * 3)); } }
+    ch.translate(-31, gy(-31, 31) + 13.2, 31); hb.push(finish(ch));
+    rock.push({ key: 'u-houses', geo: merge(hb) });
   }
   // railing round the shaft lip (KB-01): iron posts every ~2.3 m with a top and a mid rail, leaning a little where the
   // footings have settled; open where the descent passes over the lip (north, a ~ 0) and where sections have fallen

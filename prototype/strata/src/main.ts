@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import './style.css';
 import { StrataTimeline } from './camera';
+import { StrataAudio } from './audio';
 import { CameraRig } from '@s3/engine/camera/CameraRig';
 import { ScrollController } from '@s3/engine/input/ScrollController';
 import { PointerController } from '@s3/engine/input/PointerController';
@@ -39,12 +40,14 @@ if (CAPTURE) document.documentElement.classList.add('capture'); // headless capt
 const touch = matchMedia('(pointer: coarse)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('reduced');
 if (reduced) document.documentElement.classList.add('reduced');
-type ProfileName = 'high' | 'low';
+type ProfileName = 'high' | 'medium' | 'low';
 const PROFILES = {
   high: { ssr: true, dprMax: 1.75, msaa: 4, steps: 28, bloom: true, seekerMap: 1024, sunMap: 4096, dust: 7000, lod0R: 34, grain: 0.035, buildMs: 7, bounce: true, columns: 1 },
+  // STEP 7: a balanced desktop / laptop profile (no SSR, 2x MSAA, 2K sun shadow, fewer march steps)
+  medium: { ssr: false, dprMax: 1.5, msaa: 2, steps: 22, bloom: true, seekerMap: 1024, sunMap: 2048, dust: 4500, lod0R: 28, grain: 0.035, buildMs: 6, bounce: true, columns: 1 },
   low: { ssr: false, dprMax: 1.25, msaa: 0, steps: 16, bloom: false, seekerMap: 512, sunMap: 2048, dust: 2200, lod0R: 20, grain: 0.03, buildMs: 4, bounce: false, columns: 1 },
 };
-function storedProfile(): ProfileName | null { try { const v = localStorage.getItem('strata-q'); return v === 'high' || v === 'low' ? v : null; } catch { return null; } }
+function storedProfile(): ProfileName | null { try { const v = localStorage.getItem('strata-q'); return v === 'high' || v === 'medium' || v === 'low' ? v : null; } catch { return null; } }
 let profileName: ProfileName = (params.get('q') as ProfileName) || storedProfile() || (touch ? 'low' : 'high');
 if (!(profileName in PROFILES)) profileName = 'high';
 let P = PROFILES[profileName];
@@ -99,18 +102,18 @@ const aoBake = loadAoBake(!params.has('nobake'));
 const debrisKit = loadDebrisKit(renderer, !params.has('nodebris'));
 const rock = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 const boreMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
-boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; boreMat.uniforms.uBore.value = 1;
+boreMat.uniforms.uDirScale.value = 0.5; boreMat.uniforms.uAmbScale.value = 1.0; boreMat.uniforms.uBore.value = 1; boreMat.uniforms.uShadowGate.value.set(-175, 0.85); // Bore floor: the shaft term follows the sun's shadow (lit crescent, not an even disc)
 // S1/S2: the same sandstone a little colder and greyer; shaft top light from the open sky 200 m above
 const upperMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 Object.assign(upperMat.uniforms, {});
 upperMat.uniforms.uBore.value = 1; upperMat.uniforms.uShaftC.value.set(UPPER.cx, UPPER.cz); upperMat.uniforms.uShaftY.value.set(-40, 205); upperMat.uniforms.uDirY.value.set(-60, 110);
 upperMat.uniforms.uShaftK.value = 1.9; upperMat.uniforms.uTint.value.setRGB(0.8, 0.77, 0.74); upperMat.uniforms.uSatK.value = 0.95;
-upperMat.uniforms.uUpTint.value = 0.5; upperMat.uniforms.uMacro.value = 1; upperMat.uniforms.uFarAlb.value.setRGB(0.25, 0.225, 0.19);
+upperMat.uniforms.uUpTint.value = 0.5; upperMat.uniforms.uMacro.value = 1; upperMat.uniforms.uFarAlb.value.setRGB(0.19, 0.17, 0.145);
 // S4: basalt (dark grey, almost no hue, no laminae; the scan supplies grain and roughness, the geometry the joints)
 const deepMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
 deepMat.uniforms.uBore.value = 1; deepMat.uniforms.uShaftC.value.set(BOREX.cx, BOREX.cz); deepMat.uniforms.uShaftY.value.set(-340, -60); deepMat.uniforms.uDirY.value.set(-300, -170);
 deepMat.uniforms.uShaftK.value = 1.0; deepMat.uniforms.uTint.value.setRGB(0.4, 0.41, 0.44); deepMat.uniforms.uSatK.value = 0.12; deepMat.uniforms.uLam.value = 0.12;
-deepMat.uniforms.uBasalt.value = 1; deepMat.uniforms.uNrmStrength.value = 0.55; deepMat.uniforms.uMacro.value = 0.5; deepMat.uniforms.uFarAlb.value.setRGB(0.12, 0.12, 0.13); deepMat.uniforms.uFarD.value.set(30, 120);
+deepMat.uniforms.uBasalt.value = 1; deepMat.uniforms.uUpTint.value = 0.7; deepMat.uniforms.uDirScale.value = 0.55; deepMat.uniforms.uNrmStrength.value = 0.55; deepMat.uniforms.uMacro.value = 0.5; deepMat.uniforms.uFarAlb.value.setRGB(0.12, 0.12, 0.13); deepMat.uniforms.uFarD.value.set(30, 120);
 deepMat.uniforms.uSkyFill.value.setRGB(0.42, 0.5, 0.6); deepMat.uniforms.uRadio.value.setRGB(0.05, 0.06, 0.07); deepMat.uniforms.uBounce.value.setRGB(0.12, 0.13, 0.15);
 // S4 upper wall: the sandstone the Bore was cut through, warm and stratified above the basalt (KB-06's warm strata)
 const deepWallMat = makeRockMaterial(maps, rockSet, state.tex, bedLuts);
@@ -136,6 +139,8 @@ const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.62, 
 const seamMat = makeEnergyMaterial(new THREE.Color(1.0, 0.55, 0.16), VAULT.cy - VAULT.r, VAULT.cy + VAULT.r);
 const coreMat = makeEnergyMaterial(new THREE.Color(1.0, 0.6, 0.2), SPINE.y0 - 4, SPINE.y1 + 4);
 coreMat.uniforms.uBase.value = 0.18;
+// S6: the thread of light that leaves the vault up the fissure (the last thing the light does: it goes back up)
+const threadMat = makeEnergyMaterial(new THREE.Color(1.0, 0.66, 0.3), -384, -300);
 seamMat.uniforms.uBase.value = 0.14; // dormant: the radial seams are faint gold lines that draw the sphere
 
 // ---------------------------------------------------------------- lights (fixed set: changing the count would recompile every shader)
@@ -213,7 +218,7 @@ function buildUpperMeshes() {
 const colLod: { hi: THREE.Mesh; lo: THREE.Mesh; c: THREE.Vector3 }[] = [];
 /** Column sectors: full joints near the camera, one prism per column further away (Low: within 16 m only). Whichever is visible casts the shadow. */
 function updateColumnLod(cam: THREE.Vector3) {
-  const R = profileName === 'high' ? 46 : 16;
+  const R = profileName === 'high' ? 46 : profileName === 'medium' ? 30 : 16;
   for (const s of colLod) { if (!s) continue; const near = s.c.distanceTo(cam) < R + 14; s.hi.visible = near; s.lo.visible = !near; }
 }
 function buildDeepMeshes() {
@@ -234,6 +239,10 @@ function buildVaultMeshes() {
   for (const m of vaultB.metal) addMesh(m.geo, metalOf(m.kind), m.key, true, groups.vault);
   const seams = new THREE.Mesh(vaultB.seams, seamMat); seams.name = 'v-seams'; seams.frustumCulled = false; groups.vault.add(seams);
   const core = new THREE.Mesh(vaultB.core, coreMat); core.name = 'v-core'; groups.vault.add(core);
+  {
+    const pts: THREE.Vector3[] = []; for (let y = -384; y <= -300; y += 4) pts.push(new THREE.Vector3(BOREX.cx + 0.9 * Math.sin(y * 0.11) + 0.6, y, BOREX.cz + 0.5 * Math.cos(y * 0.07)));
+    const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.22, 6, false), threadMat); th.name = 'v-thread'; th.frustumCulled = false; groups.vault.add(th);
+  }
   const lg = new THREE.SphereGeometry(0.13, 10, 8);
   const lan = new THREE.InstancedMesh(lg, lampMat, vaultB.lanterns.length); vaultB.lanterns.forEach((p, i) => lan.setMatrixAt(i, new THREE.Matrix4().setPosition(p))); lan.name = 'v-lanterns'; groups.vault.add(lan);
   for (const p of vaultB.plates) {
@@ -293,7 +302,7 @@ function applyProfile(name: ProfileName) {
   if (seeker.light.shadow.mapSize.x !== P.seekerMap) { seeker.light.shadow.mapSize.set(P.seekerMap, P.seekerMap); seeker.light.shadow.map?.dispose(); seeker.light.shadow.map = null; }
   if (sun.shadow.mapSize.x !== P.sunMap) { sun.shadow.mapSize.set(P.sunMap, P.sunMap); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   sun.shadow.needsUpdate = true;
-  for (const n of ['bolts', 'plates', 'pins']) { const o = scene.getObjectByName(n); if (o) o.visible = profileName === 'high'; }
+  for (const n of ['bolts', 'plates', 'pins']) { const o = scene.getObjectByName(n); if (o) o.visible = profileName !== 'low'; }
   dust.points.geometry.setDrawRange(0, P.dust);
   resize();
   document.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === name)));
@@ -314,6 +323,12 @@ pointer.capture = CAPTURE;
 pointer.raw.x = 0.18; pointer.raw.y = -0.05;
 const fsm = new InteractionFSM();
 const seeker = new SeekerLight(scene, camera, colliders);
+// S5: the observation ring's two handrails cap the Seeker when they are close in the cone (no hot white bar)
+for (let i = 0; i < 64; i++) for (const w of [-0.78, 0.78]) {
+  const a0 = (i / 64) * Math.PI * 2, a1 = ((i + 1) / 64) * Math.PI * 2, r = VAULT.ringR + w, y = VAULT.ringY + 1.06;
+  const x0 = BOREX.cx + Math.sin(a0) * r, z0 = BOREX.cz + Math.cos(a0) * r, x1 = BOREX.cx + Math.sin(a1) * r, z1 = BOREX.cz + Math.cos(a1) * r;
+  seeker.nearOnly.push({ min: V(Math.min(x0, x1) - 0.06, y - 1.15, Math.min(z0, z1) - 0.06), max: V(Math.max(x0, x1) + 0.06, y + 0.06, Math.max(z0, z1) + 0.06), name: 'ringRail' });
+}
 seeker.capture = CAPTURE;
 seeker.light.castShadow = true;
 seeker.light.shadow.camera.layers.set(SEEKER_CAST);
@@ -343,7 +358,8 @@ fsm.onEnterFocus = (t) => {
   state.selected = focusRec ? focusRec.id : -1;
 };
 fsm.onFocused = () => showPanel(true);
-fsm.onExitStart = () => { showPanel(false); state.selected = -1; };
+const fsmEnter = fsm.onEnterFocus; fsm.onEnterFocus = (t) => { fsmEnter?.(t); audio.focus(true); };
+fsm.onExitStart = () => { showPanel(false); state.selected = -1; audio.focus(false); };
 fsm.onExited = () => { scroll.unlock(); focusRec = null; };
 scroll.onLockedIntent = (a) => { if (a > 260) fsm.exit(); };
 addEventListener('keydown', (e) => {
@@ -382,7 +398,7 @@ function codexBody() {
   return `Records you have woken with the light: ${woken.size} — Iron ${by.S2}, Carved ${by.S3}, Deep ${by.S4}, Index ${by.S5}. The Spine holds a plate for each stratum; its core is waiting for light.`;
 }
 let codexWake = 0; // 0..1 brief awakening from the button
-wakeBtn.addEventListener('click', () => { codexWake = 1; (panel.querySelector('.b') as HTMLElement).textContent = codexBody() + ' The core answers.'; });
+wakeBtn.addEventListener('click', () => { codexWake = 1; audio.wake(); (panel.querySelector('.b') as HTMLElement).textContent = codexBody() + ' The core answers.'; });
 
 const ray = new THREE.Raycaster();
 function pickAt(x: number, y: number): { rec: RecordInfo | null; codex: boolean } {
@@ -456,7 +472,17 @@ SCENES.forEach((s, i) => {
   b.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(toScroll(s.p), !reduced && !CAPTURE); });
   nav.appendChild(b);
 });
-document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); scroll.scrollToProgress(toScroll(0.012), !reduced); });
+document.getElementById('begin')!.addEventListener('click', () => { introEl.classList.add('gone'); if (!CAPTURE) audio.setMuted(false); scroll.scrollToProgress(toScroll(0.012), !reduced); });
+document.getElementById('again')!.addEventListener('click', () => { if (fsm.focusing) fsm.exit(); scroll.scrollToProgress(0, !reduced && !CAPTURE); introEl.classList.remove('gone'); });
+document.getElementById('begin-quiet')!.addEventListener('click', () => { introEl.classList.add('gone'); audio.setMuted(true); scroll.scrollToProgress(toScroll(0.012), !reduced); });
+// ---------------------------------------------------------------- sound (procedural, starts only from a click / tap / key)
+const audio = new StrataAudio();
+const sndBtn = document.getElementById('snd') as HTMLButtonElement, volEl = document.getElementById('vol') as HTMLInputElement;
+volEl.value = String(audio.volume);
+audio.onState = (on) => sndBtn.setAttribute('aria-pressed', String(on));
+sndBtn.addEventListener('click', () => audio.setMuted(audio.ctx ? !audio.muted : false));
+volEl.addEventListener('input', () => { audio.setVolume(+volEl.value); if (!audio.ctx && !audio.muted) audio.start(); });
+addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLInputElement)) audio.setMuted(audio.ctx ? !audio.muted : false); });
 let lastChapter = '';
 
 // ---------------------------------------------------------------- per-frame stratum logic
@@ -474,6 +500,7 @@ function zoneVisibility(c: THREE.Vector3) {
   groups.fissure.visible = dB < 75 && c.y < -150;
   sky.visible = groups.upper.visible;
 }
+let litNow = 0; // strongest glow of a nearby record (sound)
 function updateGlowLamps(cam: THREE.Vector3) {
   let a = -1, b = -1, la = 0.06, lb = 0.06;
   for (let i = 0; i < records.length; i++) {
@@ -481,6 +508,7 @@ function updateGlowLamps(cam: THREE.Vector3) {
     if (records[i].center.distanceToSquared(cam) > 196) continue;
     if (L > la) { b = a; lb = la; a = i; la = L; } else { b = i; lb = L; }
   }
+  litNow = a >= 0 ? la : 0;
   [a, b].forEach((id, k) => {
     const lamp = glowLamps[k];
     if (id < 0 || (k === 1 && profileName === 'low')) { lamp.intensity = 0; return; }
@@ -550,10 +578,11 @@ function updateStrata(p: number, dt: number) {
     const wake = Math.max(ending, codexWake * 0.5);
     coreMat.uniforms.uProg.value = Math.min(1, ending * 1.2 + codexWake * 0.35);
     seamMat.uniforms.uProg.value = THREE.MathUtils.clamp((ending - 0.25) / 0.65, 0, 1);
+    threadMat.uniforms.uProg.value = THREE.MathUtils.clamp((ending - 0.6) / 0.38, 0, 1); threadMat.uniforms.uTime.value = time;
     const fy = THREE.MathUtils.lerp(SPINE.y0, -330, THREE.MathUtils.smoothstep(ending, 0.05, 0.98));
     pa.position.set(BOREX.cx + 3.2, (SPINE.y0 + SPINE.y1) / 2, BOREX.cz + 3.2); pa.color.setRGB(1, 0.58, 0.22); pa.intensity = 22 + 95 * wake; pa.distance = 55 + 45 * wake; // S6 is lit by the Spine itself (directional falloff), not by a flat fill
     coreTop.set(BOREX.cx + 2, fy, BOREX.cz + 2);
-    if (ending > 0.02) { pb.position.copy(coreTop); pb.color.setRGB(1, 0.62, 0.28); pb.intensity = 34 * Math.sin(Math.PI * Math.min(1, ending * 1.05)) + 10 * ending; pb.distance = 40; }
+    if (ending > 0.02) { pb.position.copy(coreTop); pb.color.setRGB(1, 0.62, 0.28); pb.intensity = 34 * Math.sin(Math.PI * Math.min(1, ending * 1.05)) + 26 * THREE.MathUtils.smoothstep(ending, 0.6, 1); pb.distance = 40 + 25 * THREE.MathUtils.smoothstep(ending, 0.6, 1); }
     else {
       // dormant: the ring lantern nearest the camera lights the plates' engraved faces
       let best = vaultB.lanterns[0], bd = Infinity; for (const L of vaultB.lanterns) { const d = L.distanceToSquared(camera.position); if (d < bd) { bd = d; best = L; } }
@@ -561,6 +590,7 @@ function updateStrata(p: number, dt: number) {
     }
   } else { pa.intensity = 0; pb.intensity = 0; }
   codexWake = Math.max(0, codexWake - dt / 6);
+  if (audio.ctx) audio.update(dt, p, scrollSpeed, keyId as 'upper', state.selected >= 0 ? state.level[state.selected] : litNow, woken.size, Math.max(ending, codexWake * 0.5), ending);
   coreMat.uniforms.uTime.value = time; seamMat.uniforms.uTime.value = time;
   // S6: plates light from the bottom up as the front passes them (scripted on top of the Seeker's exposure)
   if (built.vault) for (const pl of plates) {
@@ -651,7 +681,7 @@ function loop(now: number) {
   // adaptive resolution BEFORE drawing: a resized canvas is cleared, so resizing after render() let the browser show
   // one empty (black) frame until the next draw
   ftAvg += (dt * 1000 - ftAvg) * 0.05; dprCooldown -= dt;
-  const budget = profileName === 'high' ? 1000 / 55 : 1000 / 32;
+  const budget = profileName === 'high' ? 1000 / 55 : profileName === 'medium' ? 1000 / 50 : 1000 / 32;
   if (dprCooldown <= 0 && time > 3) {
     if (ftAvg > budget * 1.2 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.15); resize(); dprCooldown = 2; }
     else if (ftAvg < budget * 0.7 && dpr < Math.min(devicePixelRatio, P.dprMax) - 0.01) { dpr = Math.min(Math.min(devicePixelRatio, P.dprMax), dpr + 0.15); resize(); dprCooldown = 3; }
@@ -778,4 +808,46 @@ const api = {
   if (p0 > 0.006) introEl.classList.add('gone');
   api.ready = true;
   if (!CAPTURE) requestAnimationFrame(loop);
-})();
+})().catch((e) => {
+  // STEP 7: an asset or shader failure during start-up must not leave a silent black page
+  console.error(e);
+  loadEl.classList.add('fail'); loadEl.classList.remove('done');
+  setLoad(0, 'STRATA could not start (' + String((e as Error)?.message ?? e).slice(0, 120) + '). Reload the page; if it persists, choose ?q=low or another browser.');
+});
+// STEP 7: ?bench — a real-time run through the whole descent on THIS device (the only honest fps number we can give):
+// scroll progress advances at a fixed rate in rAF, frame times are bucketed per stratum, results shown and logged.
+if (params.has('bench') && !CAPTURE) {
+  const secs = Math.max(20, +(params.get('bench') || 90) || 90);
+  const wait = () => new Promise<void>((r) => { const t = setInterval(() => { if (api.ready) { clearInterval(t); r(); } }, 100); });
+  void wait().then(async () => {
+    introEl.classList.add('gone');
+    const names = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'] as const, ranges = [RANGES.s1, RANGES.s2, RANGES.s3, RANGES.s4, RANGES.s5, RANGES.s6];
+    const buckets: Record<string, number[]> = Object.fromEntries(names.map((n) => [n, []]));
+    await buildAll();
+    let t0 = -1, last = 0;
+    await new Promise<void>((done) => {
+      const step = (now: number) => {
+        if (t0 < 0) { t0 = now; last = now; }
+        const s = Math.min(1, (now - t0) / 1000 / secs); scroll.scrollToProgress(s);
+        const dt = now - last; last = now;
+        const u = timeline.uOfS(s); const i = ranges.findIndex((r) => u >= r[0] && u <= r[1]);
+        if (dt > 0 && i >= 0 && now - t0 > 500) buckets[names[i]].push(dt);
+        if (s < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+    const rows = names.map((n) => { const a = buckets[n].slice().sort((x, y) => x - y); const avg = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length); const p95 = a[Math.floor(a.length * 0.95)] ?? 0; return { scene: n, frames: a.length, avgMs: +avg.toFixed(1), fps: +(1000 / Math.max(avg, 0.01)).toFixed(1), p95Ms: +p95.toFixed(1), over33ms: a.filter((x) => x > 33.4).length }; });
+    const res = { profile: profileName, dpr, size: [innerWidth, innerHeight], buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], gpu, ua: navigator.userAgent, secs, rows };
+    console.log('STRATA bench', JSON.stringify(res));
+    const box = document.createElement('div'); box.id = 'bench';
+    box.innerHTML = `<p class="t">Benchmark · ${profileName} · ${gl.drawingBufferWidth}×${gl.drawingBufferHeight} · ${gpu}</p><table><tr><th>Stratum</th><th>avg fps</th><th>avg ms</th><th>p95 ms</th><th>&gt;33 ms</th></tr>${rows.map((r) => `<tr><td>${r.scene}</td><td>${r.fps}</td><td>${r.avgMs}</td><td>${r.p95Ms}</td><td>${r.over33ms}/${r.frames}</td></tr>`).join('')}</table><textarea readonly rows="4"></textarea><button type="button">Close</button>`;
+    (box.querySelector('textarea') as HTMLTextAreaElement).value = JSON.stringify(res);
+    box.querySelector('button')!.addEventListener('click', () => box.remove());
+    document.getElementById('ui')!.appendChild(box);
+  });
+}
+// STEP 7: GPU context loss (driver reset, too many tabs): say so, and reload in place when the browser gives it back
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); statusEl.textContent = 'The graphics context was lost. Restoring…'; statusEl.classList.add('on'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { location.reload(); });

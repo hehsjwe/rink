@@ -34,12 +34,25 @@ varying vec3 vMW; varying vec3 vNW; uniform sampler2D tORM; float gRust; float g
   vec3 paint = vec3(0.05, 0.052, 0.05) * (0.8 + 0.4 * fine);
   vec3 rustC = mix(vec3(0.075, 0.042, 0.025), vec3(0.15, 0.075, 0.038), fine) * (0.75 + 0.4 * streak);
   vec3 steelC = vec3(0.3, 0.29, 0.27);
-  diffuseColor.rgb = mix(mix(paint, rustC, rust), steelC, steel);
+  // decks and treads: riveted plates (1.2 x 0.6 m) laid in courses, each weathered on its own, with dark seams and
+  // a raised-pattern wear line where boots went; a bare plank of one colour is what made the walkways read as plastic
+  if (up > 0.5) {
+    vec2 q = uvH / vec2(1.2, 0.6); q.x += 0.5 * mod(floor(q.y), 2.0);
+    vec2 cell = floor(q), f = fract(q);
+    float hcell = fract(sin(dot(cell, vec2(41.3, 289.1))) * 43758.5);
+    float seam = smoothstep(0.0, 0.035, min(min(f.x, 1.0 - f.x) * 1.2, min(f.y, 1.0 - f.y) * 0.6));
+    rust = clamp(rust + (hcell - 0.5) * 0.7, 0.0, 1.0);
+    float tread = step(0.5, fract((uvH.x + uvH.y) * 9.0)) * step(0.5, fract((uvH.x - uvH.y) * 9.0));
+    steel = max(steel, tread * 0.35 * (1.0 - rust) * up);
+    diffuseColor.rgb = mix(mix(paint, rustC, rust), steelC, steel) * mix(0.35, 1.0, seam) * (0.8 + 0.4 * hcell);
+  } else {
+    diffuseColor.rgb = mix(mix(paint, rustC, rust), steelC, steel);
+  }
   gRust = rust; gSteel = steel;
 }`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(mix(0.62, 0.93, gRust), 0.38, gSteel);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = mix(mix(0.25, 0.0, gRust), 0.95, gSteel);`);
   };
-  m.customProgramCacheKey = () => 'strata-iron-v2';
+  m.customProgramCacheKey = () => 'strata-iron-v3';
   return m;
 }
