@@ -1,0 +1,132 @@
+{
+ "desktop": {
+  "slow": {
+   "frames": 110,
+   "maxDegPerS": 5.8,
+   "maxMPerS": 6,
+   "maxFrameDeg": 3.5,
+   "maxFrameDt": 1.418,
+   "nan": 0,
+   "pEnd": 0.1877
+  },
+  "fast_fling": {
+   "frames": 22,
+   "maxDegPerS": 21.6,
+   "maxMPerS": 12.2,
+   "maxFrameDeg": 10.05,
+   "maxFrameDt": 0.7,
+   "nan": 0,
+   "pEnd": 0.2161
+  },
+  "stop_settle": {
+   "frames": 10,
+   "maxDegPerS": 16.6,
+   "maxMPerS": 4.1,
+   "maxFrameDeg": 10.29,
+   "maxFrameDt": 0.696,
+   "nan": 0,
+   "pEnd": 0.2397,
+   "monotonic": true
+  },
+  "reverse": {
+   "frames": 14,
+   "maxDegPerS": 21.5,
+   "maxMPerS": 5.6,
+   "maxFrameDeg": 10.19,
+   "maxFrameDt": 0.683,
+   "nan": 0,
+   "pEnd": 0.2662
+  },
+  "direction_change": {
+   "frames": 26,
+   "maxDegPerS": 24.4,
+   "maxMPerS": 24.3,
+   "maxFrameDeg": 9.96,
+   "maxFrameDt": 1.443,
+   "nan": 0,
+   "pEnd": 0.3061
+  },
+  "focusSel": "enter",
+  "focusState": "FOCUS_ENTERING",
+  "returnState": "IDLE",
+  "focus_return": {
+   "frames": 18,
+   "maxDegPerS": 77.4,
+   "maxMPerS": 60.8,
+   "maxFrameDeg": 44.96,
+   "maxFrameDt": 0.707,
+   "nan": 0,
+   "pEnd": 0.284
+  },
+  "jump_S5": {
+   "frames": 82,
+   "maxDegPerS": 45.8,
+   "maxMPerS": 57,
+   "maxFrameDeg": 23.1,
+   "maxFrameDt": 2.935,
+   "nan": 0,
+   "pEnd": 0.8255,
+   "arrivedP": 0.826
+  },
+  "jump_S1": {
+   "frames": 114,
+   "maxDegPerS": 83.6,
+   "maxMPerS": 63.4,
+   "maxFrameDeg": 23.03,
+   "maxFrameDt": 2.304,
+   "nan": 0,
+   "pEnd": 0,
+   "arrivedP": 0
+  },
+  "resizeCheck": {
+   "landscapeP": 0.45,
+   "portraitP": 0.4499,
+   "backP": 0.45,
+   "canvasPortrait": [
+    270,
+    480
+   ],
+   "poseRestored": "38.219"
+  },
+  "resize": {
+   "frames": 10,
+   "maxDegPerS": 22.4,
+   "maxMPerS": 370.3,
+   "maxFrameDeg": 6.91,
+   "maxFrameDt": 1.33,
+   "nan": 0,
+   "pEnd": 0.45
+  },
+  "freeze_resume": {
+   "frames": 7,
+   "maxDegPerS": 3,
+   "maxMPerS": 0,
+   "maxFrameDeg": 2.29,
+   "maxFrameDt": 0.77,
+   "nan": 0,
+   "pEnd": 0.45
+  },
+  "errors": []
+ },
+ "touch": {
+  "touch_swipes": {
+   "frames": 140,
+   "maxDegPerS": 4.3,
+   "maxMPerS": 1.8,
+   "maxFrameDeg": 2.45,
+   "maxFrameDt": 0.915,
+   "nan": 0,
+   "pEnd": 0.0514
+  },
+  "touch_reverse": {
+   "frames": 92,
+   "maxDegPerS": 5.1,
+   "maxMPerS": 1.8,
+   "maxFrameDeg": 2.49,
+   "maxFrameDt": 0.642,
+   "nan": 0,
+   "pEnd": 0.0103
+  },
+  "errors": []
+ }
+}

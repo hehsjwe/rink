@@ -17,6 +17,12 @@
 - S5: THE INDEX tiers (ledges + leaning tablets) inside the vault; S6: thread of light up the fissure + stronger final light in the funnel.
 - Camera: look-ahead on fast flights (>30 m/1 %u) in camera.ts.
 - Render helper: scratchpad run_list.sh (MODE list in tests/deliver.js). Renders: test-output/e6a, e6b (S1/S4/Bore).
+- Later commits 64db3b9, d61433b, ae74804 (local only): exact turn-budget camera (PAGES 96, max 29.7°/1 %, 0 % above 30), ScrollController braking + resize keeps progress, Bore floor = `d-roof` → roofMat with aperture gate + gSky (indirect ×0.22), S6 black disc = fissure underside behind deepMat Y gate → fissMat, funnel lamps (11, lit bottom-up) + 2 bounce lights (240/90 cd), capHalo point-size cap, S5 fill rebalance, debug API scene3/cam3/uOfS/sOfU, record.cjs s-space keys, record_final.sh, tests resize/audio/robust.
+- Final verification (dist-final): results in `prototype/strata/tests/*_final.result.txt`; S3 slice regression `prototype/s3-slice/tests/verify_final2.result.txt`. Sheets (no KB) `docs/strata_final/`. KB sheets local only (scratchpad cmpA/B/C).
+- Reports: `docs/STEP_5_REPORT.md`, `STEP_6_REPORT.md`, `STEP_7_REPORT.md`, `FINAL_QUALITY_REPORT.md`, `FINAL_PERFORMANCE_REPORT.md`. Scores /100: S1 55, S2 55, S3 65, Bore 60, S4 55, S5 53, S6 60 (avg 57.6; target 80 not met — causes in FINAL_QUALITY_REPORT §3).
+- Demo: 1280×720 30 fps 104 s frame-by-frame (`tests/record_final.sh`, `tests/demo_segment.json`), ~2 h on SwiftShader; 1080p estimated >12 h → not made.
+- Deliverables (scratchpad `deliverables/`, never in repo): STRATA_FINAL_BUILD.zip, STRATA_FINAL_SOURCE.zip, STRATA_FINAL_DEMO.mp4, KB_COMPARE_LOCAL_ONLY_*.jpg.
+- RESUME POINT (if the user asks for more): S4 pit/fissure dark frames (bounce light on pit floor), S5 wall albedo 0.3→0.45 + rib rim light, s4-ledge shaft too wide/white, S3 regular niche grid (jitter niches keeping record IDs, rerun 11 checks), more CC0 scans for near-field rock/iron, real-GPU `?bench` numbers.
 
 ## PREVIOUS MANDATE (2026-12-05 evening): STEP 4+ CINEMATIC QUALITY REFINEMENT — run without interim approval (COMPLETE 2026-12-05 21:25, waiting for user review)
 - Improve visuals only (no new features). S4 first, then Bore, S2 sky, S1/S2 iron, S5/S6, camera (p 0.737), mobile framing.

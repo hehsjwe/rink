@@ -1,0 +1,42 @@
+{
+ "beforeGesture": {
+  "ctx": null,
+  "muted": false,
+  "volume": 0.7
+ },
+ "afterDescend": {
+  "ctx": "running",
+  "muted": false,
+  "volume": 0.7
+ },
+ "afterDescent": {
+  "ctx": "running",
+  "muted": false,
+  "volume": 0.7
+ },
+ "afterM": {
+  "ctx": "running",
+  "muted": true,
+  "volume": 0.7
+ },
+ "afterM2": {
+  "ctx": "running",
+  "muted": false,
+  "volume": 0.7
+ },
+ "afterReload": {
+  "ctx": null,
+  "muted": true,
+  "volume": 0.3
+ },
+ "afterQuiet": {
+  "ctx": null,
+  "muted": true,
+  "volume": 0.3
+ },
+ "sndButton": {
+  "pressed": "false",
+  "label": "Sound"
+ },
+ "errors": []
+}
