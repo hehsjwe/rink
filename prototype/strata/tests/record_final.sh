@@ -5,7 +5,8 @@
 cd "$(dirname "$0")/.."
 OUT=$1; W=$2; H=$3; J=${4:-3}; Q=${5:-high}
 mkdir -p $OUT/frames
-CHUNKS=$(node -e "const s=require('./tests/demo_segment.json'); const c=s.chunks; for (let i=0;i<c.length-1;i++) console.log(c[i]+':'+c[i+1])")
+# longest chunk first so the parallel jobs finish together
+CHUNKS=$(node -e "const s=require('./tests/demo_segment.json'); const c=s.chunks, L=[]; for (let i=0;i<c.length-1;i++) L.push([c[i],c[i+1]]); L.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])); for (const [a,b] of L) console.log(a+':'+b)")
 run() { IFS=: read a b <<< "$1"; P=$((4300 + ${a%.*}))
   node -e "const s=require('./tests/demo_segment.json'); s.t0=$a; s.t1=$b; require('fs').writeFileSync('$OUT/seg_$a.json', JSON.stringify(s))"
   PORT=$P tests/with-server.sh node tests/record.cjs http://localhost:$P $OUT/frames $Q $W $H $OUT/seg_$a.json > $OUT/log_$a.txt 2>&1; echo "chunk $a-$b: $(tail -1 $OUT/log_$a.txt)"; }

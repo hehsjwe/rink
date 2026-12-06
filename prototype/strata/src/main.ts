@@ -248,6 +248,11 @@ interface PlateObj { mesh: THREE.Mesh; base: THREE.Quaternion; ang: number; rec:
 const plates: PlateObj[] = [];
 // small warm lamps far away: a halo sprite around each (the bulb alone is sub-pixel at 30-100 m)
 let haloTex: THREE.Texture | null = null;
+/** Halo sprites shrink with distance; right beside the camera they would balloon into blobs: cap them on screen. */
+function capHalo(m: THREE.PointsMaterial) {
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n  gl_PointSize = min(gl_PointSize, scale * 0.12);'); };
+  return m;
+}
 let funnelLamps: THREE.Vector3[] = [], funnelHalo: THREE.Points | null = null, funnelBulbs: THREE.InstancedMesh | null = null;
 /** Radius of the fissure's neck above the vault (same construction as deep.ts 'd-fissure', without the noise). */
 function funnelR(a: number, y: number) {
@@ -265,7 +270,7 @@ function addHalos(pts: THREE.Vector3[], group: THREE.Group, size: number, name: 
     c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64); haloTex = new THREE.CanvasTexture(cv);
   }
   if (!pts.length) return;
-  const halo = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ size, map: haloTex, color: new THREE.Color(1, 0.7, 0.42), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  const halo = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), capHalo(new THREE.PointsMaterial({ size, map: haloTex, color: new THREE.Color(1, 0.7, 0.42), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })));
   halo.name = name; halo.frustumCulled = false; group.add(halo);
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), lampMat, pts.length); pts.forEach((p, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().setPosition(p))); bulbs.name = name + '-bulbs'; group.add(bulbs);
 }
@@ -289,7 +294,7 @@ function buildVaultMeshes() {
     });
     const g = new THREE.BufferGeometry().setFromPoints(funnelLamps); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(funnelLamps.length * 3), 3));
     addHalos([], groups.vault, 0, ''); // make sure the halo texture exists
-    funnelHalo = new THREE.Points(g, new THREE.PointsMaterial({ size: 4.4, map: haloTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    funnelHalo = new THREE.Points(g, capHalo(new THREE.PointsMaterial({ size: 4.4, map: haloTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })));
     funnelHalo.name = 'v-funnellamps'; funnelHalo.frustumCulled = false; groups.fissure.add(funnelHalo);
     funnelBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), funnelLamps.length);
     const bk: THREE.BufferGeometry[] = [];
